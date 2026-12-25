@@ -19,13 +19,17 @@ from aiogram.webhook.aiohttp_server import (
 )
 
 
-# ===== НАСТРОЙКИ =====
+# =====================================
+# НАСТРОЙКИ
+# =====================================
 
 TOKEN = os.getenv("BOT_TOKEN")
+
 BASE_URL = (
     os.getenv("WEBHOOK_BASE_URL")
     or os.getenv("RENDER_EXTERNAL_URL")
 )
+
 SECRET = os.getenv("WEBHOOK_SECRET")
 
 PATH = "/telegram-webhook"
@@ -40,18 +44,22 @@ if not SECRET:
     raise RuntimeError("WEBHOOK_SECRET is missing")
 
 
-# ===== БОТ =====
+# =====================================
+# СОЗДАНИЕ БОТА
+# =====================================
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
-# Активные игры
 games = {}
 
 
-# ===== КЛАВИАТУРЫ =====
+# =====================================
+# КЛАВИАТУРА КАМЕНЬ, НОЖНИЦЫ, БУМАГА
+# =====================================
 
 def rps_keyboard(gid):
+
     return InlineKeyboardMarkup(
         inline_keyboard=[[
             InlineKeyboardButton(
@@ -70,7 +78,12 @@ def rps_keyboard(gid):
     )
 
 
+# =====================================
+# КЛАВИАТУРА КРЕСТИКИ-НОЛИКИ
+# =====================================
+
 def ttt_keyboard(gid, board):
+
     buttons = [
         InlineKeyboardButton(
             text=board[i] or "▫️",
@@ -88,7 +101,9 @@ def ttt_keyboard(gid, board):
     )
 
 
-# ===== INLINE МЕНЮ =====
+# =====================================
+# INLINE МЕНЮ
+# =====================================
 
 @dp.inline_query()
 async def inline_games(query: InlineQuery):
@@ -96,6 +111,7 @@ async def inline_games(query: InlineQuery):
     results = []
 
     # Камень, ножницы, бумага
+
     gid = uuid.uuid4().hex[:8]
 
     games[gid] = {
@@ -120,6 +136,7 @@ async def inline_games(query: InlineQuery):
     )
 
     # Крестики-нолики
+
     gid = uuid.uuid4().hex[:8]
 
     games[gid] = {
@@ -152,7 +169,9 @@ async def inline_games(query: InlineQuery):
     )
 
 
-# ===== ЛОГИКА КАМЕНЬ-НОЖНИЦЫ-БУМАГА =====
+# =====================================
+# РЕЗУЛЬТАТ КАМЕНЬ, НОЖНИЦЫ, БУМАГА
+# =====================================
 
 def rps_winner(a, b):
 
@@ -171,6 +190,10 @@ def rps_winner(a, b):
     return "🏆 Победил второй игрок!"
 
 
+# =====================================
+# ИГРА КАМЕНЬ, НОЖНИЦЫ, БУМАГА
+# =====================================
+
 @dp.callback_query(F.data.startswith("r:"))
 async def rps_game(call: CallbackQuery):
 
@@ -188,6 +211,10 @@ async def rps_game(call: CallbackQuery):
     moves = game["moves"]
     user = call.from_user.id
 
+    if move not in ("rock", "paper", "scissors"):
+        await call.answer("Неверный ход.")
+        return
+
     if user in moves:
         await call.answer("Ты уже сделал ход!")
         return
@@ -200,7 +227,8 @@ async def rps_game(call: CallbackQuery):
 
     await call.answer("Ход принят! Он скрыт.")
 
-    # Ждём второго игрока
+    # Ожидание второго игрока
+
     if len(moves) == 1:
 
         await bot.edit_message_text(
@@ -215,6 +243,7 @@ async def rps_game(call: CallbackQuery):
         return
 
     # Оба игрока сделали ход
+
     values = list(moves.values())
 
     names = {
@@ -237,7 +266,34 @@ async def rps_game(call: CallbackQuery):
     games.pop(gid, None)
 
 
-# ===== ЛОГИКА КРЕСТИКИ-НОЛИКИ =====
+# =====================================
+# ПРОВЕРКА ПОБЕДЫ В КРЕСТИКАХ-НОЛИКАХ
+# =====================================
+
+def check_winner(board):
+
+    lines = [
+        (0, 1, 2),
+        (3, 4, 5),
+        (6, 7, 8),
+        (0, 3, 6),
+        (1, 4, 7),
+        (2, 5, 8),
+        (0, 4, 8),
+        (2, 4, 6)
+    ]
+
+    for a, b, c in lines:
+
+        if board[a] == board[b] == board[c] != "":
+            return board[a]
+
+    return None
+
+
+# =====================================
+# ИГРА КРЕСТИКИ-НОЛИКИ
+# =====================================
 
 @dp.callback_query(F.data.startswith("t:"))
 async def ttt_game(call: CallbackQuery):
@@ -260,6 +316,7 @@ async def ttt_game(call: CallbackQuery):
     user = call.from_user.id
 
     # Определяем игрока
+
     if user not in players:
 
         if len(players) >= 2:
@@ -276,54 +333,41 @@ async def ttt_game(call: CallbackQuery):
     symbol = players[user]
 
     # Проверяем очередь
+
     if symbol != game["turn"]:
         await call.answer("Сейчас ход другого игрока.")
         return
 
     # Проверяем клетку
+
     if board[cell]:
         await call.answer("Клетка занята.")
         return
 
     board[cell] = symbol
 
-    # Все возможные выигрышные комбинации
-    lines = [
-        (0, 1, 2),
-        (3, 4, 5),
-        (6, 7, 8),
-        (0, 3, 6),
-        (1, 4, 7),
-        (2, 5, 8),
-        (0, 4, 8),
-        (2, 4, 6)
-    ]
+    # Проверяем победу
 
-    winner = None
+    winner = check_winner(board)
 
-    for a, b, c in lines:
-
-        if board[a] == board[b] == board[c] != "":
-            winner = symbol
-            break
-
-    # Победа
     if winner:
 
         await bot.edit_message_text(
             inline_message_id=call.inline_message_id,
             text=(
-                "🏆 ПОБЕДА!\n\n"
+                "🏆 ИГРА ЗАВЕРШЕНА!\n\n"
                 f"Победили {'❌' if winner == 'X' else '⭕'}!"
             ),
             reply_markup=None
         )
 
         games.pop(gid, None)
+
         await call.answer("Победа!")
         return
 
-    # Ничья
+    # Проверяем ничью
+
     if all(board):
 
         await bot.edit_message_text(
@@ -333,10 +377,12 @@ async def ttt_game(call: CallbackQuery):
         )
 
         games.pop(gid, None)
+
         await call.answer()
         return
 
     # Передаём ход
+
     game["turn"] = (
         "O" if symbol == "X" else "X"
     )
@@ -357,7 +403,9 @@ async def ttt_game(call: CallbackQuery):
     await call.answer("Ход сделан!")
 
 
-# ===== ПРОВЕРКА РАБОТЫ СЕРВЕРА =====
+# =====================================
+# ПРОВЕРКА РАБОТЫ СЕРВЕРА
+# =====================================
 
 async def health(request):
 
@@ -366,7 +414,9 @@ async def health(request):
     )
 
 
-# ===== WEBHOOK =====
+# =====================================
+# WEBHOOK
+# =====================================
 
 async def on_startup(app):
 
@@ -374,8 +424,11 @@ async def on_startup(app):
 
     await bot.set_webhook(
         url=webhook_url,
-        secret_token=SECRET
+        secret_token=SECRET,
+        allowed_updates=dp.resolve_used_update_types()
     )
+
+    print("Webhook установлен:", webhook_url)
 
 
 async def on_shutdown(app):
@@ -384,7 +437,9 @@ async def on_shutdown(app):
     await bot.session.close()
 
 
-# ===== ЗАПУСК СЕРВЕРА =====
+# =====================================
+# ЗАПУСК СЕРВЕРА
+# =====================================
 
 async def main():
 
