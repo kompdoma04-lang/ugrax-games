@@ -219,6 +219,15 @@ def animal_join_keyboard(gid):
     ]])
 
 
+def box_open_keyboard(gid):
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(
+            text="🔓 Открыть коробку",
+            callback_data=f"b:{gid}"
+        )
+    ]])
+
+
 # =====================================
 # ВЫБОР ЖИВОТНОГО — 4 В РЯД
 # =====================================
@@ -330,6 +339,107 @@ async def inline_games(query: InlineQuery):
     search = query.query.strip().lower()
     results = []
 
+    # =================================
+    # ПЕРСОНАЛЬНАЯ ИЛИ ОБЩАЯ КОРОБКА
+    # =================================
+
+    if search.startswith("бокс ") or search.startswith("коробка "):
+
+        parts = query.query.strip().split(maxsplit=2)
+
+        command = parts[0].lower()
+
+        if command == "бокс":
+            # Формат:
+            # бокс @username секрет
+
+            if len(parts) < 3:
+                await query.answer([], cache_time=0)
+                return
+
+            target = parts[1].strip()
+            secret_text = parts[2].strip()
+
+            if not target.startswith("@"):
+                await query.answer([], cache_time=0)
+                return
+
+            target_username = target[1:].lower()
+
+            if not target_username:
+                await query.answer([], cache_time=0)
+                return
+
+            private_box = True
+
+        else:
+            # Формат:
+            # коробка секрет
+
+            if len(parts) < 2:
+                await query.answer([], cache_time=0)
+                return
+
+            secret_text = " ".join(parts[1:]).strip()
+            target_username = None
+            private_box = False
+
+        if not secret_text:
+            await query.answer([], cache_time=0)
+            return
+
+        # Всплывающее окно Telegram ограничено по длине.
+        # Оставляем запас для заголовка.
+        if len(secret_text) > 160:
+            await query.answer([], cache_time=0)
+            return
+
+        gid = new_id()
+
+        games[gid] = {
+            "type": "box",
+            "secret": secret_text,
+            "owner": query.from_user.id,
+            "target_username": target_username,
+            "private": private_box,
+            "opened": False,
+            "created": time.time()
+        }
+
+        if private_box:
+            description = f"Только для @{target_username}"
+        else:
+            description = "Открыть может любой участник чата"
+
+        results.append(InlineQueryResultArticle(
+            id=gid,
+            title="📦 Секретная коробка",
+            description=description,
+            input_message_content=InputTextMessageContent(
+                message_text=(
+                    "📦 СЕКРЕТНАЯ КОРОБКА\n\n"
+                    + (
+                        f"🔒 Только для @{target_username}\n\n"
+                        if private_box else
+                        "🌍 Открытая коробка\n\n"
+                    )
+                    + "🎁 Внутри спрятан секрет!"
+                )
+            ),
+            reply_markup=box_open_keyboard(gid)
+        ))
+
+        await query.answer(
+            results,
+            cache_time=0,
+            is_personal=True
+        )
+        return
+
+    # =================================
+    # КУБИКИ
+    # =================================
+
     if search in ("кубик", "кубики", "dice"):
         gid = new_id()
 
@@ -359,6 +469,10 @@ async def inline_games(query: InlineQuery):
 
         await query.answer(results, cache_time=0, is_personal=True)
         return
+
+    # =================================
+    # ОРЁЛ ИЛИ РЕШКА
+    # =================================
 
     if search in ("орел", "орёл", "решка", "монетка"):
         gid = new_id()
@@ -391,6 +505,10 @@ async def inline_games(query: InlineQuery):
         await query.answer(results, cache_time=0, is_personal=True)
         return
 
+    # =================================
+    # УГАДАЙ ЖИВОТНОЕ
+    # =================================
+
     if search in ("угадай животное", "животное", "животные"):
         gid = create_animal_game(query.from_user)
 
@@ -411,7 +529,9 @@ async def inline_games(query: InlineQuery):
         await query.answer(results, cache_time=0, is_personal=True)
         return
 
+    # =================================
     # КАМЕНЬ, НОЖНИЦЫ, БУМАГА
+    # =================================
 
     gid = new_id()
 
@@ -436,7 +556,9 @@ async def inline_games(query: InlineQuery):
         reply_markup=rps_keyboard(gid)
     ))
 
+    # =================================
     # КРЕСТИКИ-НОЛИКИ
+    # =================================
 
     gid = new_id()
 
@@ -463,7 +585,9 @@ async def inline_games(query: InlineQuery):
         reply_markup=ttt_keyboard(gid, [""] * 9)
     ))
 
+    # =================================
     # ЖИВОТНЫЕ
+    # =================================
 
     gid = create_animal_game(query.from_user)
 
@@ -481,7 +605,9 @@ async def inline_games(query: InlineQuery):
         reply_markup=animal_join_keyboard(gid)
     ))
 
+    # =================================
     # КУБИКИ
+    # =================================
 
     gid = new_id()
 
@@ -509,7 +635,9 @@ async def inline_games(query: InlineQuery):
         reply_markup=dice_join_keyboard(gid)
     ))
 
+    # =================================
     # ОРЁЛ ИЛИ РЕШКА
+    # =================================
 
     gid = new_id()
 
@@ -539,6 +667,79 @@ async def inline_games(query: InlineQuery):
     ))
 
     await query.answer(results, cache_time=0, is_personal=True)
+
+
+# =====================================
+# СЕКРЕТНАЯ КОРОБКА
+# =====================================
+
+@dp.callback_query(F.data.startswith("b:"))
+async def open_box(call: CallbackQuery):
+    try:
+        _, gid = call.data.split(":")
+    except ValueError:
+        await call.answer("Ошибка коробки.")
+        return
+
+    async with game_lock:
+        game = games.get(gid)
+
+        if not game or game["type"] != "box":
+            await call.answer(
+                "Коробка уже недоступна.",
+                show_alert=True
+            )
+            return
+
+        if game["opened"]:
+            await call.answer(
+                "Коробка уже открыта!",
+                show_alert=True
+            )
+            return
+
+        # Проверяем адресата персональной коробки
+
+        if game["private"]:
+            username = call.from_user.username
+
+            if not username or username.lower() != game["target_username"]:
+                await call.answer(
+                    "⛔ Вам нельзя это смотреть!",
+                    show_alert=True
+                )
+                return
+
+        secret = game["secret"]
+        private_box = game["private"]
+
+        game["opened"] = True
+
+    if private_box:
+        # Секрет видит только нажавший адресат.
+        await call.answer(
+            "🎁 ТВОЯ СЕКРЕТНАЯ КОРОБКА\n\n" + secret,
+            show_alert=True
+        )
+
+        # В общем чате секрет не показываем.
+        await safe_edit(
+            call,
+            "📦 СЕКРЕТНАЯ КОРОБКА\n\n"
+            "🔓 Адресат открыл свою коробку!\n"
+            "🔒 Содержимое осталось секретным."
+        )
+
+    else:
+        # Обычная коробка открывается для всех.
+        await safe_edit(
+            call,
+            "🎁 КОРОБКА ОТКРЫТА!\n\n"
+            f"{secret}\n\n"
+            "📦 Секрет раскрыт!"
+        )
+
+        await call.answer("Коробка открыта!")
 
 
 # =====================================
@@ -1185,7 +1386,11 @@ async def start_command(message: Message):
         "🪙 Орёл или решка:\n"
         "@UGRAXGamesBot орёл\n\n"
         "🎲 Кубики:\n"
-        "@UGRAXGamesBot кубики"
+        "@UGRAXGamesBot кубики\n\n"
+        "📦 Открытая коробка:\n"
+        "@UGRAXGamesBot коробка Привет!\n\n"
+        "🔒 Личная коробка:\n"
+        "@UGRAXGamesBot бокс @username Секрет!"
     )
 
 
