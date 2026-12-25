@@ -18,26 +18,56 @@ from aiogram.webhook.aiohttp_server import (
     setup_application
 )
 
-TOKEN = os.getenv("BOT_TOKEN")
-BASE_URL = os.getenv("WEBHOOK_BASE_URL")
-SECRET = os.getenv("WEBHOOK_SECRET")
 
-if not TOKEN or not BASE_URL or not SECRET:
-    raise RuntimeError("Missing environment variables")
+# ===== НАСТРОЙКИ =====
+
+TOKEN = os.getenv("BOT_TOKEN")
+BASE_URL = (
+    os.getenv("WEBHOOK_BASE_URL")
+    or os.getenv("RENDER_EXTERNAL_URL")
+)
+SECRET = os.getenv("WEBHOOK_SECRET")
 
 PATH = "/telegram-webhook"
 
+if not TOKEN:
+    raise RuntimeError("BOT_TOKEN is missing")
+
+if not BASE_URL:
+    raise RuntimeError("WEBHOOK_BASE_URL or RENDER_EXTERNAL_URL is missing")
+
+if not SECRET:
+    raise RuntimeError("WEBHOOK_SECRET is missing")
+
+
+# ===== БОТ =====
+
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
+
+# Активные игры
 games = {}
 
 
+# ===== КЛАВИАТУРЫ =====
+
 def rps_keyboard(gid):
-    return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="✊ Камень", callback_data=f"r:{gid}:rock"),
-        InlineKeyboardButton(text="✋ Бумага", callback_data=f"r:{gid}:paper"),
-        InlineKeyboardButton(text="✌️ Ножницы", callback_data=f"r:{gid}:scissors")
-    ]])
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[
+            InlineKeyboardButton(
+                text="✊ Камень",
+                callback_data=f"r:{gid}:rock"
+            ),
+            InlineKeyboardButton(
+                text="✋ Бумага",
+                callback_data=f"r:{gid}:paper"
+            ),
+            InlineKeyboardButton(
+                text="✌️ Ножницы",
+                callback_data=f"r:{gid}:scissors"
+            )
+        ]]
+    )
 
 
 def ttt_keyboard(gid, board):
@@ -48,57 +78,84 @@ def ttt_keyboard(gid, board):
         )
         for i in range(9)
     ]
-    return InlineKeyboardMarkup(inline_keyboard=[
-        buttons[:3], buttons[3:6], buttons[6:]
-    ])
 
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            buttons[:3],
+            buttons[3:6],
+            buttons[6:9]
+        ]
+    )
+
+
+# ===== INLINE МЕНЮ =====
 
 @dp.inline_query()
 async def inline_games(query: InlineQuery):
+
     results = []
 
-    for kind, title, description in [
-        ("rps", "✊ Камень, ножницы, бумага", "Играй с другом"),
-        ("ttt", "❌ Крестики-нолики", "Играй с другом")
-    ]:
-        gid = uuid.uuid4().hex[:8]
+    # Камень, ножницы, бумага
+    gid = uuid.uuid4().hex[:8]
 
-        if kind == "rps":
-            games[gid] = {"type": "rps", "moves": {}}
-            text = (
-                "✊ КАМЕНЬ, НОЖНИЦЫ, БУМАГА\n\n"
-                "Оба игрока выбирают ход!\n"
-                "Выборы раскроются одновременно."
-            )
-            keyboard = rps_keyboard(gid)
-        else:
-            games[gid] = {
-                "type": "ttt",
-                "board": [""] * 9,
-                "players": {},
-                "turn": "X"
-            }
-            text = (
-                "❌ КРЕСТИКИ-НОЛИКИ\n\n"
-                "Первый ход — ❌.\n"
-                "Нажмите на клетку, чтобы сделать ход."
-            )
-            keyboard = ttt_keyboard(gid, [""] * 9)
+    games[gid] = {
+        "type": "rps",
+        "moves": {}
+    }
 
-        results.append(InlineQueryResultArticle(
+    results.append(
+        InlineQueryResultArticle(
             id=gid,
-            title=title,
-            description=description,
+            title="✊ Камень, ножницы, бумага",
+            description="Играй с другом",
             input_message_content=InputTextMessageContent(
-                message_text=text
+                message_text=(
+                    "✊ КАМЕНЬ, НОЖНИЦЫ, БУМАГА\n\n"
+                    "Оба игрока выбирают ход!\n"
+                    "Выборы раскроются одновременно."
+                )
             ),
-            reply_markup=keyboard
-        ))
+            reply_markup=rps_keyboard(gid)
+        )
+    )
 
-    await query.answer(results, cache_time=0, is_personal=True)
+    # Крестики-нолики
+    gid = uuid.uuid4().hex[:8]
 
+    games[gid] = {
+        "type": "ttt",
+        "board": [""] * 9,
+        "players": {},
+        "turn": "X"
+    }
+
+    results.append(
+        InlineQueryResultArticle(
+            id=gid,
+            title="❌ Крестики-нолики",
+            description="Играй с другом",
+            input_message_content=InputTextMessageContent(
+                message_text=(
+                    "❌ КРЕСТИКИ-НОЛИКИ\n\n"
+                    "Первый ход — ❌.\n"
+                    "Нажмите на клетку, чтобы сделать ход."
+                )
+            ),
+            reply_markup=ttt_keyboard(gid, [""] * 9)
+        )
+    )
+
+    await query.answer(
+        results,
+        cache_time=0,
+        is_personal=True
+    )
+
+
+# ===== ЛОГИКА КАМЕНЬ-НОЖНИЦЫ-БУМАГА =====
 
 def rps_winner(a, b):
+
     if a == b:
         return "🤝 Ничья!"
 
@@ -108,20 +165,24 @@ def rps_winner(a, b):
         "paper": "rock"
     }
 
-    return (
-        "🏆 Победил первый игрок!"
-        if wins[a] == b
-        else "🏆 Победил второй игрок!"
-    )
+    if wins[a] == b:
+        return "🏆 Победил первый игрок!"
+
+    return "🏆 Победил второй игрок!"
 
 
 @dp.callback_query(F.data.startswith("r:"))
 async def rps_game(call: CallbackQuery):
+
     _, gid, move = call.data.split(":")
+
     game = games.get(gid)
 
     if not game or game["type"] != "rps":
-        await call.answer("Игра завершена.", show_alert=True)
+        await call.answer(
+            "Игра завершена.",
+            show_alert=True
+        )
         return
 
     moves = game["moves"]
@@ -136,17 +197,26 @@ async def rps_game(call: CallbackQuery):
         return
 
     moves[user] = move
+
     await call.answer("Ход принят! Он скрыт.")
 
+    # Ждём второго игрока
     if len(moves) == 1:
+
         await bot.edit_message_text(
             inline_message_id=call.inline_message_id,
-            text="✊ ИГРА ИДЁТ\n\n⏳ Ожидаем второго игрока...",
+            text=(
+                "✊ ИГРА ИДЁТ\n\n"
+                "⏳ Ожидаем второго игрока..."
+            ),
             reply_markup=rps_keyboard(gid)
         )
+
         return
 
+    # Оба игрока сделали ход
     values = list(moves.values())
+
     names = {
         "rock": "✊ Камень",
         "paper": "✋ Бумага",
@@ -167,8 +237,11 @@ async def rps_game(call: CallbackQuery):
     games.pop(gid, None)
 
 
+# ===== ЛОГИКА КРЕСТИКИ-НОЛИКИ =====
+
 @dp.callback_query(F.data.startswith("t:"))
 async def ttt_game(call: CallbackQuery):
+
     _, gid, cell = call.data.split(":")
     cell = int(cell)
 
@@ -178,113 +251,183 @@ async def ttt_game(call: CallbackQuery):
         await call.answer("Игра завершена.")
         return
 
+    if cell < 0 or cell > 8:
+        await call.answer("Неверная клетка.")
+        return
+
     board = game["board"]
     players = game["players"]
     user = call.from_user.id
 
+    # Определяем игрока
     if user not in players:
+
         if len(players) >= 2:
-            await call.answer("Уже играют два человека.")
+            await call.answer(
+                "Уже играют два человека.",
+                show_alert=True
+            )
             return
 
-        players[user] = "X" if len(players) == 0 else "O"
+        players[user] = (
+            "X" if len(players) == 0 else "O"
+        )
 
     symbol = players[user]
 
+    # Проверяем очередь
     if symbol != game["turn"]:
         await call.answer("Сейчас ход другого игрока.")
         return
 
+    # Проверяем клетку
     if board[cell]:
         await call.answer("Клетка занята.")
         return
 
     board[cell] = symbol
 
+    # Все возможные выигрышные комбинации
     lines = [
-        (0, 1, 2), (3, 4, 5), (6, 7, 8),
-        (0, 3, 6), (1, 4, 7), (2, 5, 8),
-        (0, 4, 8), (2, 4, 6)
+        (0, 1, 2),
+        (3, 4, 5),
+        (6, 7, 8),
+        (0, 3, 6),
+        (1, 4, 7),
+        (2, 5, 8),
+        (0, 4, 8),
+        (2, 4, 6)
     ]
 
     winner = None
+
     for a, b, c in lines:
+
         if board[a] == board[b] == board[c] != "":
             winner = symbol
+            break
 
+    # Победа
     if winner:
+
         await bot.edit_message_text(
             inline_message_id=call.inline_message_id,
-            text=f"🏆 Победили {'❌' if winner == 'X' else '⭕'}!",
+            text=(
+                "🏆 ПОБЕДА!\n\n"
+                f"Победили {'❌' if winner == 'X' else '⭕'}!"
+            ),
             reply_markup=None
         )
+
         games.pop(gid, None)
         await call.answer("Победа!")
         return
 
+    # Ничья
     if all(board):
+
         await bot.edit_message_text(
             inline_message_id=call.inline_message_id,
-            text="🤝 Ничья!",
+            text="🤝 Игра закончилась ничьей!",
             reply_markup=None
         )
+
         games.pop(gid, None)
         await call.answer()
         return
 
-    game["turn"] = "O" if symbol == "X" else "X"
-    next_symbol = "❌" if game["turn"] == "X" else "⭕"
+    # Передаём ход
+    game["turn"] = (
+        "O" if symbol == "X" else "X"
+    )
+
+    next_symbol = (
+        "❌" if game["turn"] == "X" else "⭕"
+    )
 
     await bot.edit_message_text(
         inline_message_id=call.inline_message_id,
-        text=f"❌ КРЕСТИКИ-НОЛИКИ\n\nХод: {next_symbol}",
+        text=(
+            "❌ КРЕСТИКИ-НОЛИКИ\n\n"
+            f"Ход: {next_symbol}"
+        ),
         reply_markup=ttt_keyboard(gid, board)
     )
 
     await call.answer("Ход сделан!")
 
 
-async def health(request):
-    return web.Response(text="UGRA X Games is running!")
+# ===== ПРОВЕРКА РАБОТЫ СЕРВЕРА =====
 
+async def health(request):
+
+    return web.Response(
+        text="UGRA X Games is running!"
+    )
+
+
+# ===== WEBHOOK =====
 
 async def on_startup(app):
+
+    webhook_url = BASE_URL.rstrip("/") + PATH
+
     await bot.set_webhook(
-        url=BASE_URL.rstrip("/") + PATH,
+        url=webhook_url,
         secret_token=SECRET
     )
 
 
 async def on_shutdown(app):
+
     await bot.delete_webhook()
     await bot.session.close()
 
 
+# ===== ЗАПУСК СЕРВЕРА =====
+
 async def main():
+
     app = web.Application()
+
     app.router.add_get("/", health)
 
     SimpleRequestHandler(
         dispatcher=dp,
         bot=bot,
         secret_token=SECRET
-    ).register(app, path=PATH)
+    ).register(
+        app,
+        path=PATH
+    )
 
-    setup_application(app, dp, bot=bot)
+    setup_application(
+        app,
+        dp,
+        bot=bot
+    )
 
     app.on_startup.append(on_startup)
     app.on_shutdown.append(on_shutdown)
 
     port = int(os.getenv("PORT", "10000"))
+
     runner = web.AppRunner(app)
+
     await runner.setup()
 
-    site = web.TCPSite(runner, "0.0.0.0", port)
+    site = web.TCPSite(
+        runner,
+        "0.0.0.0",
+        port
+    )
+
     await site.start()
+
+    print("UGRA X Games запущен!")
 
     await asyncio.Event().wait()
 
 
 if __name__ == "__main__":
     asyncio.run(main())
-
