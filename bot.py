@@ -4,6 +4,8 @@ import asyncio
 import random
 import uuid
 import time
+import sqlite3
+from pathlib import Path
 
 from aiohttp import web
 from aiogram import Bot, Dispatcher, F
@@ -31,19 +33,125 @@ BASE_URL = os.getenv("WEBHOOK_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL")
 SECRET = os.getenv("WEBHOOK_SECRET")
 
 WEBHOOK_PATH = "/telegram-webhook"
+
+# Срок жизни коробки — 3 часа
 GAME_TTL = 3 * 60 * 60
+
+# Для Render с Persistent Disk укажи:
+# BOX_DB_PATH=/var/data/boxes.db
+DB_PATH = os.getenv("BOX_DB_PATH", "boxes.db")
 
 if not TOKEN:
     raise RuntimeError("BOT_TOKEN is missing")
+
 if not BASE_URL:
     raise RuntimeError("WEBHOOK_BASE_URL is missing")
+
 if not SECRET:
     raise RuntimeError("WEBHOOK_SECRET is missing")
+
 
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
 games = {}
+
+
+# =============== DATABASE ===============
+
+def db_connect():
+    return sqlite3.connect(DB_PATH)
+
+
+def init_database():
+    db_file = Path(DB_PATH)
+    db_file.parent.mkdir(parents=True, exist_ok=True)
+
+    with db_connect() as db:
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS boxes (
+                id TEXT PRIMARY KEY,
+                secret TEXT NOT NULL,
+                target TEXT,
+                private INTEGER NOT NULL,
+                created REAL NOT NULL,
+                expires REAL NOT NULL
+            )
+        """)
+
+        db.commit()
+
+    print("Boxes database initialized!")
+
+
+def create_box(gid, secret_text, private=False, target=None):
+    now = time.time()
+
+    with db_connect() as db:
+        db.execute("""
+            INSERT INTO boxes
+            (id, secret, target, private, created, expires)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (
+            gid,
+            secret_text,
+            target,
+            1 if private else 0,
+            now,
+            now + GAME_TTL,
+        ))
+
+        db.commit()
+
+
+def get_box(gid):
+    now = time.time()
+
+    with db_connect() as db:
+        row = db.execute("""
+            SELECT id, secret, target, private, created, expires
+            FROM boxes
+            WHERE id = ?
+        """, (gid,)).fetchone()
+
+        if not row:
+            return None
+
+        if now >= row[5]:
+            db.execute("DELETE FROM boxes WHERE id = ?", (gid,))
+            db.commit()
+            return None
+
+        return {
+            "id": row[0],
+            "secret": row[1],
+            "target": row[2],
+            "private": bool(row[3]),
+            "created": row[4],
+            "expires": row[5],
+        }
+
+
+def delete_box(gid):
+    with db_connect() as db:
+        db.execute("DELETE FROM boxes WHERE id = ?", (gid,))
+        db.commit()
+
+
+def format_remaining(expires):
+    seconds = max(0, int(expires - time.time()))
+
+    hours = seconds // 3600
+    minutes = (seconds % 3600) // 60
+    secs = seconds % 60
+
+    if hours:
+        return f"{hours} ч. {minutes} мин."
+
+    if minutes:
+        return f"{minutes} мин. {secs} сек."
+
+    return f"{secs} сек."
 
 
 # =============== HELPERS ===============
@@ -197,7 +305,8 @@ async def inline_games(query: InlineQuery):
             "Формат: бокс @username секрет",
             "📦 Создать личную коробку:\n\n"
             "@UGRAXGamesBot бокс @username секрет\n\n"
-            "Открыть её сможет только указанный пользователь."
+            "Открыть её сможет только указанный пользователь.\n"
+            "⏳ Коробка действует 3 часа."
         ))
 
         await query.answer(results, cache_time=0, is_personal=True)
@@ -221,20 +330,20 @@ async def inline_games(query: InlineQuery):
                 secret_text = parts[2][:160]
                 gid = new_id()
 
-                games[gid] = {
-                    "type": "box",
-                    "created": time.time(),
-                    "secret": secret_text,
-                    "target": target,
-                    "private": True,
-                }
+                create_box(
+                    gid,
+                    secret_text,
+                    private=True,
+                    target=target,
+                )
 
                 results.append(make_article(
                     f"box_{gid}",
                     "📦 Личная коробка",
                     f"Открыть сможет только @{target}",
-                    "📦 Тебе отправили личную коробку!\n"
-                    "Нажми кнопку, чтобы открыть её.",
+                    "📦 Тебе отправили личную коробку!\n\n"
+                    "Нажми кнопку, чтобы открыть её.\n"
+                    "⏳ Срок действия — 3 часа.",
                     InlineKeyboardMarkup(inline_keyboard=[[
                         InlineKeyboardButton(
                             text="🔓 Открыть коробку",
@@ -255,18 +364,18 @@ async def inline_games(query: InlineQuery):
                 secret_text = " ".join(parts[1:])[:160]
                 gid = new_id()
 
-                games[gid] = {
-                    "type": "box",
-                    "created": time.time(),
-                    "secret": secret_text,
-                    "private": False,
-                }
+                create_box(
+                    gid,
+                    secret_text,
+                    private=False,
+                )
 
                 results.append(make_article(
                     f"box_{gid}",
                     "📦 Коробка с сюрпризом",
                     "Нажми, чтобы открыть",
-                    "📦 Здесь спрятан сюрприз!",
+                    "📦 Здесь спрятан сюрприз!\n\n"
+                    "⏳ Коробка действует 3 часа.",
                     InlineKeyboardMarkup(inline_keyboard=[[
                         InlineKeyboardButton(
                             text="🔓 Открыть",
@@ -346,9 +455,7 @@ async def inline_games(query: InlineQuery):
     # Main menu
     elif not search:
 
-        # Rock-paper-scissors
         gid = new_id()
-
         games[gid] = {
             "type": "rps",
             "created": time.time(),
@@ -366,9 +473,7 @@ async def inline_games(query: InlineQuery):
             join_keyboard("r", gid, "✊ Играть")
         ))
 
-        # Tic-tac-toe
         gid = new_id()
-
         games[gid] = {
             "type": "ttt",
             "created": time.time(),
@@ -386,9 +491,7 @@ async def inline_games(query: InlineQuery):
             join_keyboard("t", gid, "⭕ Играть")
         ))
 
-        # Animals
         gid = new_id()
-
         games[gid] = {
             "type": "animal",
             "created": time.time(),
@@ -407,9 +510,7 @@ async def inline_games(query: InlineQuery):
             join_keyboard("a", gid, "🐾 Играть")
         ))
 
-        # Dice
         gid = new_id()
-
         games[gid] = {
             "type": "dice",
             "created": time.time(),
@@ -426,9 +527,7 @@ async def inline_games(query: InlineQuery):
             join_keyboard("d", gid, "🎲 Играть")
         ))
 
-        # Coin
         gid = new_id()
-
         games[gid] = {
             "type": "coin",
             "created": time.time(),
@@ -445,7 +544,6 @@ async def inline_games(query: InlineQuery):
             join_keyboard("c", gid, "🪙 Играть")
         ))
 
-        # Box
         results.append(make_article(
             "box_menu",
             "📦 Личная коробка",
@@ -453,7 +551,8 @@ async def inline_games(query: InlineQuery):
             "📦 Личная коробка:\n"
             "@UGRAXGamesBot бокс @username секрет\n\n"
             "📦 Обычная коробка:\n"
-            "@UGRAXGamesBot коробка секрет"
+            "@UGRAXGamesBot коробка секрет\n\n"
+            "⏳ Коробки действуют 3 часа."
         ))
 
     await query.answer(results, cache_time=0, is_personal=True)
@@ -967,34 +1066,43 @@ async def animal_callback(call: CallbackQuery):
 @dp.callback_query(F.data.startswith("b:open:"))
 async def open_box(call: CallbackQuery):
     gid = call.data.split(":")[2]
-    game = get_game(gid)
+    box = get_box(gid)
 
-    if not game or game["type"] != "box":
-        await call.answer("Коробка уже недоступна.", show_alert=True)
+    if not box:
+        await call.answer(
+            "⌛ Срок действия коробки истёк или она недоступна.",
+            show_alert=True
+        )
         return
 
-    if game["private"]:
+    if box["private"]:
         username = (call.from_user.username or "").lower()
 
-        if username != game["target"]:
+        if username != box["target"]:
             await call.answer(
                 "⛔ Вам нельзя это смотреть!",
                 show_alert=True
             )
             return
 
+        remaining = format_remaining(box["expires"])
+
         await call.answer(
-            "📦 Секрет:\n\n" + game["secret"],
+            f"📦 Секрет:\n\n{box['secret']}\n\n"
+            f"⏳ Осталось: {remaining}",
             show_alert=True
         )
         return
 
+    remaining = format_remaining(box["expires"])
+
     await call.answer(
-        "📦 Сюрприз:\n\n" + game["secret"],
+        f"📦 Сюрприз:\n\n{box['secret']}\n\n"
+        f"⏳ Осталось: {remaining}",
         show_alert=True
     )
 
-    games.pop(gid, None)
+    delete_box(gid)
 
 
 # =============== START ===============
@@ -1008,7 +1116,8 @@ async def start(message: Message):
         "📦 Личная коробка:\n"
         "@UGRAXGamesBot бокс @username секрет\n\n"
         "📦 Обычная коробка:\n"
-        "@UGRAXGamesBot коробка секрет"
+        "@UGRAXGamesBot коробка секрет\n\n"
+        "⏳ Коробки действуют 3 часа."
     )
 
 
@@ -1019,6 +1128,8 @@ async def health(request):
 
 
 async def on_startup(app):
+    init_database()
+
     await bot.set_webhook(
         url=f"{BASE_URL.rstrip('/')}{WEBHOOK_PATH}",
         secret_token=SECRET,
@@ -1056,9 +1167,7 @@ async def main():
 
     port = int(os.getenv("PORT", 10000))
 
-    # Правильный запуск aiohttp внутри уже работающего asyncio loop
     runner = web.AppRunner(app)
-
     await runner.setup()
 
     site = web.TCPSite(
