@@ -37,8 +37,10 @@ GAME_TTL = 3 * 60 * 60
 
 if not TOKEN:
     raise RuntimeError("BOT_TOKEN is missing")
+
 if not BASE_URL:
     raise RuntimeError("WEBHOOK_BASE_URL is missing")
+
 if not SECRET:
     raise RuntimeError("WEBHOOK_SECRET is missing")
 
@@ -137,9 +139,18 @@ ANIMALS = [
 
 def rps_keyboard(gid):
     return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="✊ Камень", callback_data=f"r:{gid}:rock"),
-        InlineKeyboardButton(text="✋ Бумага", callback_data=f"r:{gid}:paper"),
-        InlineKeyboardButton(text="✌️ Ножницы", callback_data=f"r:{gid}:scissors")
+        InlineKeyboardButton(
+            text="✊ Камень",
+            callback_data=f"r:{gid}:rock"
+        ),
+        InlineKeyboardButton(
+            text="✋ Бумага",
+            callback_data=f"r:{gid}:paper"
+        ),
+        InlineKeyboardButton(
+            text="✌️ Ножницы",
+            callback_data=f"r:{gid}:scissors"
+        )
     ]])
 
 
@@ -208,6 +219,10 @@ def animal_join_keyboard(gid):
     ]])
 
 
+# =====================================
+# ВЫБОР ЖИВОТНОГО — 4 В РЯД
+# =====================================
+
 def animal_pick_keyboard(gid):
     buttons = []
 
@@ -220,12 +235,16 @@ def animal_pick_keyboard(gid):
         )
 
     rows = [
-        buttons[i:i + 2]
-        for i in range(0, len(buttons), 2)
+        buttons[i:i + 4]
+        for i in range(0, len(buttons), 4)
     ]
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
+
+# =====================================
+# ИГРОВОЙ СПИСОК — 4 В РЯД
+# =====================================
 
 def animal_play_keyboard(gid, game):
     rows = [[
@@ -255,8 +274,8 @@ def animal_play_keyboard(gid, game):
         )
 
     rows.extend([
-        buttons[i:i + 2]
-        for i in range(0, len(buttons), 2)
+        buttons[i:i + 4]
+        for i in range(0, len(buttons), 4)
     ])
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -378,7 +397,7 @@ async def inline_games(query: InlineQuery):
         results.append(InlineQueryResultArticle(
             id=gid,
             title="🐾 Угадай животное",
-            description="24 животных на одной странице",
+            description="24 животных, 4 в ряд",
             input_message_content=InputTextMessageContent(
                 message_text=(
                     "🐾 УГАДАЙ ЖИВОТНОЕ\n\n"
@@ -451,7 +470,7 @@ async def inline_games(query: InlineQuery):
     results.append(InlineQueryResultArticle(
         id=gid,
         title="🐾 Угадай животное",
-        description="24 животных на одной странице",
+        description="24 животных, 4 в ряд",
         input_message_content=InputTextMessageContent(
             message_text=(
                 "🐾 УГАДАЙ ЖИВОТНОЕ\n\n"
