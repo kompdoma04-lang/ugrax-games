@@ -1,3 +1,4 @@
+
 import os
 import asyncio
 import random
@@ -52,7 +53,7 @@ games = {}
 # =============== DATABASE ===============
 
 def db_connect():
-    return sqlite3.connect(DB_PATH)
+    return sqlite3.connect(DB_PATH, timeout=30)
 
 
 def init_database():
@@ -78,16 +79,18 @@ def init_database():
             )
         """)
 
-        # Поддержка старой таблицы коробок
         columns = [
-            row[1] for row in
-            db.execute("PRAGMA table_info(boxes)").fetchall()
+            row[1]
+            for row in db.execute(
+                "PRAGMA table_info(boxes)"
+            ).fetchall()
         ]
 
         if "private" not in columns:
-            db.execute(
-                "ALTER TABLE boxes ADD COLUMN private INTEGER NOT NULL DEFAULT 1"
-            )
+            db.execute("""
+                ALTER TABLE boxes
+                ADD COLUMN private INTEGER NOT NULL DEFAULT 1
+            """)
 
         db.commit()
 
@@ -103,13 +106,22 @@ def save_game(gid):
     if not game:
         return
 
-    data = json.dumps(game, ensure_ascii=False, default=list)
+    data = json.dumps(
+        game,
+        ensure_ascii=False,
+        default=list
+    )
 
     with db_connect() as db:
         db.execute("""
-            INSERT OR REPLACE INTO games (id, data, created)
+            INSERT OR REPLACE INTO games
+            (id, data, created)
             VALUES (?, ?, ?)
-        """, (gid, data, game["created"]))
+        """, (
+            gid,
+            data,
+            game["created"]
+        ))
         db.commit()
 
 
@@ -117,9 +129,10 @@ def load_games():
     now = time.time()
 
     with db_connect() as db:
-        rows = db.execute(
-            "SELECT id, data, created FROM games"
-        ).fetchall()
+        rows = db.execute("""
+            SELECT id, data, created
+            FROM games
+        """).fetchall()
 
         db.execute(
             "DELETE FROM games WHERE created < ?",
@@ -134,11 +147,23 @@ def load_games():
         try:
             game = json.loads(raw_data)
 
-            # Восстанавливаем множества и числовые ID
             if "rolling" in game:
-                game["rolling"] = set(game["rolling"])
+                rolling = set(game["rolling"])
 
-            for field in ("names", "choices", "rolled", "coin_choices"):
+                # Если сервер перезапустился во время броска,
+                # завершаем прерванные броски автоматически.
+                for uid in rolling:
+                    if uid not in game["rolled"]:
+                        game["rolled"][uid] = random.randint(1, 6)
+
+                game["rolling"] = set()
+
+            for field in (
+                "names",
+                "choices",
+                "rolled",
+                "coin_choices"
+            ):
                 if field in game:
                     game[field] = {
                         int(key): value
@@ -157,7 +182,10 @@ def remove_game(gid):
     games.pop(gid, None)
 
     with db_connect() as db:
-        db.execute("DELETE FROM games WHERE id = ?", (gid,))
+        db.execute(
+            "DELETE FROM games WHERE id = ?",
+            (gid,)
+        )
         db.commit()
 
 
@@ -189,14 +217,18 @@ def get_box(gid):
     with db_connect() as db:
         row = db.execute("""
             SELECT id, secret, target, private, created, expires
-            FROM boxes WHERE id = ?
+            FROM boxes
+            WHERE id = ?
         """, (gid,)).fetchone()
 
         if not row:
             return None
 
         if now >= row[5]:
-            db.execute("DELETE FROM boxes WHERE id = ?", (gid,))
+            db.execute(
+                "DELETE FROM boxes WHERE id = ?",
+                (gid,)
+            )
             db.commit()
             return None
 
@@ -212,20 +244,26 @@ def get_box(gid):
 
 def delete_box(gid):
     with db_connect() as db:
-        db.execute("DELETE FROM boxes WHERE id = ?", (gid,))
+        db.execute(
+            "DELETE FROM boxes WHERE id = ?",
+            (gid,)
+        )
         db.commit()
 
 
 def format_remaining(expires):
     seconds = max(0, int(expires - time.time()))
+
     hours = seconds // 3600
     minutes = (seconds % 3600) // 60
     secs = seconds % 60
 
     if hours:
         return f"{hours} ч. {minutes} мин."
+
     if minutes:
         return f"{minutes} мин. {secs} сек."
+
     return f"{secs} сек."
 
 
@@ -323,7 +361,6 @@ def rps_keyboard(gid):
 
 def ttt_keyboard(gid, board, winning_line=None):
     buttons = []
-
     winning_line = winning_line or []
 
     for i, value in enumerate(board):
@@ -359,33 +396,186 @@ def coin_keyboard(gid):
     ]])
 
 
-ANIMALS = [
-    "🐶 Собака", "🐱 Кошка", "🐻 Медведь", "🦊 Лиса",
-    "🐺 Волк", "🐰 Кролик", "🦁 Лев", "🐯 Тигр",
-    "🐸 Лягушка", "🐵 Обезьяна", "🐼 Панда", "🐨 Коала",
-    "🐮 Корова", "🐷 Свинья", "🐴 Лошадь", "🐘 Слон",
-    "🦒 Жираф", "🦓 Зебра", "🐧 Пингвин", "🐬 Дельфин",
+# =============== ANIMALS DATABASE ===============
+
+ANIMAL_POOL = [
+    "🐶 Собака",
+    "🐱 Кошка",
+    "🐻 Медведь",
+    "🦊 Лиса",
+    "🐺 Волк",
+    "🐰 Кролик",
+    "🦁 Лев",
+    "🐯 Тигр",
+    "🐸 Лягушка",
+    "🐵 Обезьяна",
+    "🐼 Панда",
+    "🐨 Коала",
+    "🐮 Корова",
+    "🐷 Свинья",
+    "🐴 Лошадь",
+    "🐘 Слон",
+    "🦒 Жираф",
+    "🦓 Зебра",
+    "🐧 Пингвин",
+    "🐬 Дельфин",
+    "🦈 Акула",
+    "🐊 Крокодил",
+    "🐢 Черепаха",
+    "🐍 Змея",
+    "🦅 Орёл",
+    "🦉 Сова",
+    "🦜 Попугай",
+    "🦚 Павлин",
+    "🦩 Фламинго",
+    "🦢 Лебедь",
+    "🦆 Утка",
+    "🐔 Курица",
+    "🐓 Петух",
+    "🦃 Индейка",
+    "🦇 Летучая мышь",
+    "🐿️ Белка",
+    "🦔 Ёж",
+    "🦝 Енот",
+    "🦡 Барсук",
+    "🦨 Скунс",
+    "🦦 Выдра",
+    "🦥 Ленивец",
+    "🦘 Кенгуру",
+    "🐪 Верблюд",
+    "🦏 Носорог",
+    "🦛 Бегемот",
+    "🐃 Буйвол",
+    "🐂 Бык",
+    "🐑 Овца",
+    "🐐 Коза",
+    "🦌 Олень",
+    "🫎 Лось",
+    "🐗 Кабан",
+    "🐀 Крыса",
+    "🐁 Мышь",
+    "🐹 Хомяк",
+    "🦫 Бобр",
+    "🦙 Лама",
+    "🦣 Мамонт",
+    "🐆 Леопард",
+    "🐅 Ягуар",
+    "🐆 Гепард",
+    "🦍 Горилла",
+    "🦧 Орангутан",
+    "🐒 Мартышка",
+    "🐜 Муравей",
+    "🐝 Пчела",
+    "🦋 Бабочка",
+    "🐌 Улитка",
+    "🪲 Жук",
+    "🦂 Скорпион",
+    "🕷️ Паук",
+    "🐙 Осьминог",
+    "🦑 Кальмар",
+    "🦀 Краб",
+    "🦞 Лобстер",
+    "🦐 Креветка",
+    "🐠 Рыба",
+    "🐡 Рыба-шар",
+    "🐳 Кит",
+    "🐋 Синий кит",
+    "🦭 Тюлень",
+    "🦎 Ящерица",
+    "🦖 Динозавр",
+    "🦕 Длинношеий динозавр",
+    "🦤 Дронт",
+    "🐦 Воробей",
+    "🐦‍⬛ Ворон",
+    "🦬 Зубр",
+    "🦙 Альпака",
+    "🐏 Баран",
+    "🐎 Мустанг",
+    "🦫 Капибара",
+    "🐒 Лемур",
+    "🦔 Дикобраз",
+    "🐦 Журавль",
+    "🐦 Аист",
+    "🦉 Филин",
+    "🐩 Пудель",
+    "🐈‍⬛ Чёрная кошка",
+    "🦌 Северный олень",
+    "🐕 Дикая собака",
+    "🦮 Собака-поводырь",
+    "🐦 Тукан",
+    "🦚 Фазан",
+    "🦇 Крылан",
+    "🐊 Аллигатор",
+    "🐍 Питон",
+    "🦎 Хамелеон",
+    "🐟 Лосось",
+    "🐟 Форель",
+    "🐠 Рыба-клоун",
+    "🐬 Морская свинья",
+    "🦜 Какаду",
+    "🐦 Синица",
+    "🐦 Голубь",
+    "🦅 Сокол",
+    "🦅 Ястреб",
+    "🦢 Гусь",
+    "🐐 Горный козёл",
+    "🦌 Косуля",
+    "🐾 Росомаха",
+    "🦦 Морская выдра",
+    "🐿️ Бурундук",
+    "🐀 Песчанка",
+    "🐹 Морская свинка",
+    "🐒 Шимпанзе",
+    "🦍 Орангутан",
+    "🐜 Термит",
+    "🪰 Муха",
+    "🦟 Комар",
+    "🪳 Таракан",
+    "🦗 Сверчок",
+    "🐛 Гусеница",
+    "🐞 Божья коровка",
+    "🪱 Червь",
+    "🪼 Медуза",
+    "🪸 Коралловый полип",
+    "🐚 Морская раковина",
+    "🐌 Морской слизень",
 ]
 
+ANIMAL_COUNT = 20
 
-def animal_secret_keyboard(gid):
+
+def create_animal_game():
+    selected = random.sample(ANIMAL_POOL, ANIMAL_COUNT)
+
+    return create_game(
+        "animal",
+        secret=None,
+        animals=selected,
+        remaining=list(range(ANIMAL_COUNT)),
+        answers=0,
+    )
+
+
+def animal_secret_keyboard(gid, animals):
     rows = []
 
-    for i in range(0, len(ANIMALS), 4):
+    for i in range(0, len(animals), 4):
         row = []
 
-        for index in range(i, min(i + 4, len(ANIMALS))):
-            row.append(InlineKeyboardButton(
-                text=ANIMALS[index],
-                callback_data=f"a:secret:{gid}:{index}"
-            ))
+        for index in range(i, min(i + 4, len(animals))):
+            row.append(
+                InlineKeyboardButton(
+                    text=animals[index],
+                    callback_data=f"a:secret:{gid}:{index}"
+                )
+            )
 
         rows.append(row)
 
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def animal_play_keyboard(gid, remaining):
+def animal_play_keyboard(gid, animals, remaining):
     rows = [[
         InlineKeyboardButton(
             text="✅ Да",
@@ -397,14 +587,21 @@ def animal_play_keyboard(gid, remaining):
         ),
     ]]
 
-    for i in range(0, len(remaining), 4):
+    for i in range(0, len(animals), 4):
         row = []
 
-        for index in remaining[i:i + 4]:
-            row.append(InlineKeyboardButton(
-                text=ANIMALS[index],
-                callback_data=f"a:remove:{gid}:{index}"
-            ))
+        for index in range(i, min(i + 4, len(animals))):
+            if index in remaining:
+                label = animals[index]
+            else:
+                label = "❌"
+
+            row.append(
+                InlineKeyboardButton(
+                    text=label,
+                    callback_data=f"a:remove:{gid}:{index}"
+                )
+            )
 
         rows.append(row)
 
@@ -430,7 +627,11 @@ async def inline_games(query: InlineQuery):
             "⏳ Коробка действует 3 часа."
         ))
 
-        await query.answer(results, cache_time=0, is_personal=True)
+        await query.answer(
+            results,
+            cache_time=0,
+            is_personal=True
+        )
         return
 
     if search == "коробка":
@@ -444,7 +645,11 @@ async def inline_games(query: InlineQuery):
             "⏳ Коробка действует 3 часа."
         ))
 
-        await query.answer(results, cache_time=0, is_personal=True)
+        await query.answer(
+            results,
+            cache_time=0,
+            is_personal=True
+        )
         return
 
     # Создание коробок
@@ -465,6 +670,7 @@ async def inline_games(query: InlineQuery):
         elif command == "коробка":
             secret_text = " ".join(parts[1:])[:160]
             gid = new_id()
+
             create_box(gid, secret_text)
 
             results.append(make_article(
@@ -514,7 +720,11 @@ async def inline_games(query: InlineQuery):
                     ]])
                 ))
 
-        await query.answer(results, cache_time=0, is_personal=True)
+        await query.answer(
+            results,
+            cache_time=0,
+            is_personal=True
+        )
         return
 
     # Кубик
@@ -536,7 +746,11 @@ async def inline_games(query: InlineQuery):
 
     # Монетка
     elif search in ("орел", "орёл", "решка", "монетка", "монета"):
-        gid = create_game("coin", coin_choices={})
+        gid = create_game(
+            "coin",
+            coin_choices={},
+            resolving=False,
+        )
 
         results.append(make_article(
             f"coin_{gid}",
@@ -549,13 +763,12 @@ async def inline_games(query: InlineQuery):
         ))
 
     # Угадай животное
-    elif search in ("животное", "животные", "угадай животное"):
-        gid = create_game(
-            "animal",
-            secret=None,
-            remaining=list(range(len(ANIMALS))),
-            answers=0,
-        )
+    elif search in (
+        "животное",
+        "животные",
+        "угадай животное"
+    ):
+        gid = create_animal_game()
 
         results.append(make_article(
             f"animal_{gid}",
@@ -595,12 +808,7 @@ async def inline_games(query: InlineQuery):
             join_keyboard("t", gid, "⭕ Играть")
         ))
 
-        gid = create_game(
-            "animal",
-            secret=None,
-            remaining=list(range(len(ANIMALS))),
-            answers=0,
-        )
+        gid = create_animal_game()
 
         results.append(make_article(
             f"animal_{gid}",
@@ -626,7 +834,11 @@ async def inline_games(query: InlineQuery):
             join_keyboard("d", gid, "🎲 Играть")
         ))
 
-        gid = create_game("coin", coin_choices={})
+        gid = create_game(
+            "coin",
+            coin_choices={},
+            resolving=False,
+        )
 
         results.append(make_article(
             f"coin_{gid}",
@@ -650,7 +862,11 @@ async def inline_games(query: InlineQuery):
             "@UGRAXGamesBot бокс @username секрет"
         ))
 
-    await query.answer(results, cache_time=0, is_personal=True)
+    await query.answer(
+        results,
+        cache_time=0,
+        is_personal=True
+    )
 
 
 # =============== ROCK PAPER SCISSORS ===============
@@ -661,7 +877,10 @@ async def rps_callback(call: CallbackQuery):
     game = get_game(gid)
 
     if not game or game["type"] != "rps":
-        await call.answer("Игра уже недоступна. Создай новую!", show_alert=True)
+        await call.answer(
+            "Игра уже недоступна. Создай новую!",
+            show_alert=True
+        )
         return
 
     uid = call.from_user.id
@@ -672,7 +891,10 @@ async def rps_callback(call: CallbackQuery):
             return
 
         if len(game["players"]) >= 2:
-            await call.answer("Игра уже заполнена.", show_alert=True)
+            await call.answer(
+                "Игра уже заполнена.",
+                show_alert=True
+            )
             return
 
         game["players"].append(uid)
@@ -704,19 +926,31 @@ async def rps_callback(call: CallbackQuery):
         choice = extra[0]
 
         if uid not in game["players"]:
-            await call.answer("Сначала присоединись к игре.", show_alert=True)
+            await call.answer(
+                "Сначала присоединись к игре.",
+                show_alert=True
+            )
             return
 
         if len(game["players"]) < 2:
-            await call.answer("Ожидаем второго игрока.", show_alert=True)
+            await call.answer(
+                "Ожидаем второго игрока.",
+                show_alert=True
+            )
             return
 
         if uid in game["choices"]:
-            await call.answer("Ты уже сделал выбор!", show_alert=True)
+            await call.answer(
+                "Ты уже сделал выбор!",
+                show_alert=True
+            )
             return
 
         if choice not in ("rock", "paper", "scissors"):
-            await call.answer("Неверный выбор.", show_alert=True)
+            await call.answer(
+                "Неверный выбор.",
+                show_alert=True
+            )
             return
 
         game["choices"][uid] = choice
@@ -735,7 +969,8 @@ async def rps_callback(call: CallbackQuery):
             return
 
         p1, p2 = game["players"]
-        c1, c2 = game["choices"][p1], game["choices"][p2]
+        c1 = game["choices"][p1]
+        c2 = game["choices"][p2]
 
         names = {
             "rock": "🪨 Камень",
@@ -773,7 +1008,10 @@ async def ttt_callback(call: CallbackQuery):
     game = get_game(gid)
 
     if not game or game["type"] != "ttt":
-        await call.answer("Игра уже недоступна. Создай новую!", show_alert=True)
+        await call.answer(
+            "Игра уже недоступна. Создай новую!",
+            show_alert=True
+        )
         return
 
     uid = call.from_user.id
@@ -784,7 +1022,10 @@ async def ttt_callback(call: CallbackQuery):
             return
 
         if len(game["players"]) >= 2:
-            await call.answer("Игра заполнена.", show_alert=True)
+            await call.answer(
+                "Игра заполнена.",
+                show_alert=True
+            )
             return
 
         game["players"].append(uid)
@@ -806,40 +1047,65 @@ async def ttt_callback(call: CallbackQuery):
 
     if action == "move":
         if len(game["players"]) < 2:
-            await call.answer("Ожидаем второго игрока.", show_alert=True)
+            await call.answer(
+                "Ожидаем второго игрока.",
+                show_alert=True
+            )
             return
 
         if uid not in game["players"]:
-            await call.answer("Ты не участвуешь в игре.", show_alert=True)
+            await call.answer(
+                "Ты не участвуешь в игре.",
+                show_alert=True
+            )
             return
 
         try:
             index = int(extra[0])
         except (ValueError, IndexError):
-            await call.answer("Неверный ход.", show_alert=True)
+            await call.answer(
+                "Неверный ход.",
+                show_alert=True
+            )
             return
 
         if not 0 <= index < 9:
-            await call.answer("Неверная клетка.", show_alert=True)
+            await call.answer(
+                "Неверная клетка.",
+                show_alert=True
+            )
             return
 
         if game["board"][index]:
-            await call.answer("Клетка занята!", show_alert=True)
+            await call.answer(
+                "Клетка занята!",
+                show_alert=True
+            )
             return
 
-        expected = game["players"][0 if game["turn"] == "X" else 1]
+        expected = game["players"][
+            0 if game["turn"] == "X" else 1
+        ]
 
         if uid != expected:
-            await call.answer("Сейчас не твой ход!", show_alert=True)
+            await call.answer(
+                "Сейчас не твой ход!",
+                show_alert=True
+            )
             return
 
         game["board"][index] = game["turn"]
         board = game["board"]
 
         wins = [
-            (0, 1, 2), (3, 4, 5), (6, 7, 8),
-            (0, 3, 6), (1, 4, 7), (2, 5, 8),
-            (0, 4, 8), (2, 4, 6),
+            (0, 1, 2),
+            (3, 4, 5),
+            (6, 7, 8),
+            (0, 3, 6),
+            (1, 4, 7),
+            (2, 5, 8),
+            (0, 4, 8),
+            (2, 4, 6),
         ]
 
         winning_line = None
@@ -847,13 +1113,16 @@ async def ttt_callback(call: CallbackQuery):
 
         for line in wins:
             a, b, c = line
+
             if board[a] and board[a] == board[b] == board[c]:
                 winner = board[a]
                 winning_line = line
                 break
 
         if winner:
-            winner_id = game["players"][0 if winner == "X" else 1]
+            winner_id = game["players"][
+                0 if winner == "X" else 1
+            ]
 
             await call.answer("Победа!")
 
@@ -869,15 +1138,20 @@ async def ttt_callback(call: CallbackQuery):
 
         if all(board):
             await call.answer("Ничья!")
+
             await safe_edit(
                 call,
                 "🤝 Ничья!",
                 ttt_keyboard(gid, board)
             )
+
             remove_game(gid)
             return
 
-        game["turn"] = "O" if game["turn"] == "X" else "X"
+        game["turn"] = (
+            "O" if game["turn"] == "X" else "X"
+        )
+
         save_game(gid)
 
         await call.answer("Ход сделан!")
@@ -900,11 +1174,17 @@ async def dice_callback(call: CallbackQuery):
     game = get_game(gid)
 
     if not game or game["type"] != "dice":
-        await call.answer("Игра уже недоступна. Создай новую!", show_alert=True)
+        await call.answer(
+            "Игра уже недоступна. Создай новую!",
+            show_alert=True
+        )
         return
 
     if action != "join":
-        await call.answer("Неизвестное действие.", show_alert=True)
+        await call.answer(
+            "Неизвестное действие.",
+            show_alert=True
+        )
         return
 
     uid = call.from_user.id
@@ -915,7 +1195,10 @@ async def dice_callback(call: CallbackQuery):
 
     if uid not in game["players"]:
         if len(game["players"]) >= 2:
-            await call.answer("Игра заполнена.", show_alert=True)
+            await call.answer(
+                "Игра заполнена.",
+                show_alert=True
+            )
             return
 
         game["players"].append(uid)
@@ -926,32 +1209,41 @@ async def dice_callback(call: CallbackQuery):
 
     await call.answer("🎲 Кидается...")
 
+    # Кнопка остаётся доступной второму игроку,
+    # пока первый бросает кубик.
     await safe_edit(
         call,
         f"🎲 {game['names'][uid]} бросает кубик...\n\n"
-        "🎲 Кидается..."
+        "Ожидаем бросок второго игрока!",
+        join_keyboard("d", gid, "🎲 Присоединиться и бросить")
     )
 
     await asyncio.sleep(2)
 
     game = get_game(gid)
+
     if game is None:
         return
 
     game["rolling"].discard(uid)
-    game["rolled"][uid] = random.randint(1, 6)
+
+    if uid not in game["rolled"]:
+        game["rolled"][uid] = random.randint(1, 6)
+
     save_game(gid)
 
     if len(game["rolled"]) < 2:
         await safe_edit(
             call,
-            f"🎲 {game['names'][uid]} выбросил: {game['rolled'][uid]}\n\n"
+            f"🎲 {game['names'][uid]} выбросил: "
+            f"{game['rolled'][uid]}\n\n"
             "Ожидаем второго игрока...",
             join_keyboard("d", gid, "🎲 Присоединиться и бросить")
         )
         return
 
     p1, p2 = game["players"]
+
     n1 = game["rolled"][p1]
     n2 = game["rolled"][p2]
 
@@ -981,7 +1273,10 @@ async def coin_callback(call: CallbackQuery):
     game = get_game(gid)
 
     if not game or game["type"] != "coin":
-        await call.answer("Игра уже недоступна. Создай новую!", show_alert=True)
+        await call.answer(
+            "Игра уже недоступна. Создай новую!",
+            show_alert=True
+        )
         return
 
     uid = call.from_user.id
@@ -992,7 +1287,10 @@ async def coin_callback(call: CallbackQuery):
             return
 
         if len(game["players"]) >= 2:
-            await call.answer("Игра заполнена.", show_alert=True)
+            await call.answer(
+                "Игра заполнена.",
+                show_alert=True
+            )
             return
 
         game["players"].append(uid)
@@ -1013,22 +1311,41 @@ async def coin_callback(call: CallbackQuery):
         return
 
     if action == "pick":
+        if game.get("resolving"):
+            await call.answer(
+                "Монетка уже подбрасывается!",
+                show_alert=True
+            )
+            return
+
         if len(game["players"]) < 2:
-            await call.answer("Ожидаем второго игрока.", show_alert=True)
+            await call.answer(
+                "Ожидаем второго игрока.",
+                show_alert=True
+            )
             return
 
         if uid not in game["players"]:
-            await call.answer("Ты не участвуешь в игре.", show_alert=True)
+            await call.answer(
+                "Ты не участвуешь в игре.",
+                show_alert=True
+            )
             return
 
         if uid in game["coin_choices"]:
-            await call.answer("Ты уже выбрал сторону!", show_alert=True)
+            await call.answer(
+                "Ты уже выбрал сторону!",
+                show_alert=True
+            )
             return
 
         chosen = extra[0]
 
         if chosen not in ("heads", "tails"):
-            await call.answer("Неверный выбор.", show_alert=True)
+            await call.answer(
+                "Неверный выбор.",
+                show_alert=True
+            )
             return
 
         game["coin_choices"][uid] = chosen
@@ -1046,7 +1363,12 @@ async def coin_callback(call: CallbackQuery):
             )
             return
 
+        # Защита от повторного подбрасывания
+        game["resolving"] = True
+        save_game(gid)
+
         p1, p2 = game["players"]
+
         c1 = game["coin_choices"][p1]
         c2 = game["coin_choices"][p2]
 
@@ -1066,6 +1388,7 @@ async def coin_callback(call: CallbackQuery):
         await asyncio.sleep(1)
 
         game = get_game(gid)
+
         if game is None:
             return
 
@@ -1107,9 +1430,24 @@ async def animal_callback(call: CallbackQuery):
     game = get_game(gid)
 
     if not game or game["type"] != "animal":
-        await call.answer("Игра уже недоступна. Создай новую!", show_alert=True)
+        await call.answer(
+            "Игра уже недоступна. Создай новую!",
+            show_alert=True
+        )
         return
 
+    # Поддержка старых сохранённых игр
+    if not game.get("animals"):
+        game["animals"] = random.sample(
+            ANIMAL_POOL,
+            ANIMAL_COUNT
+        )
+        game["remaining"] = list(range(ANIMAL_COUNT))
+        game["secret"] = None
+        game["answers"] = 0
+        save_game(gid)
+
+    animals = game["animals"]
     uid = call.from_user.id
 
     # Присоединение
@@ -1119,7 +1457,10 @@ async def animal_callback(call: CallbackQuery):
             return
 
         if len(game["players"]) >= 2:
-            await call.answer("Игра заполнена.", show_alert=True)
+            await call.answer(
+                "Игра заполнена.",
+                show_alert=True
+            )
             return
 
         game["players"].append(uid)
@@ -1136,7 +1477,7 @@ async def animal_callback(call: CallbackQuery):
                 f"Второй игрок: {game['names'][game['players'][1]]}\n\n"
                 "Первый игрок, выбери животное тайно.\n"
                 "Второй игрок пока ожидает.",
-                animal_secret_keyboard(gid)
+                animal_secret_keyboard(gid, animals)
             )
         else:
             await safe_edit(
@@ -1146,12 +1487,16 @@ async def animal_callback(call: CallbackQuery):
                 "Первый отвечает кнопками Да/Нет.\n\n"
                 "Убирай неподходящих животных нажатием на них.\n\n"
                 f"Осталось животных: {len(game['remaining'])}",
-                animal_play_keyboard(gid, game["remaining"])
+                animal_play_keyboard(
+                    gid,
+                    animals,
+                    game["remaining"]
+                )
             )
 
         return
 
-    # Выбор животного
+    # Выбор загаданного животного
     if action == "secret":
         if not game["players"] or uid != game["players"][0]:
             await call.answer(
@@ -1161,17 +1506,25 @@ async def animal_callback(call: CallbackQuery):
             return
 
         if game["secret"] is not None:
-            await call.answer("Животное уже загадано!")
+            await call.answer(
+                "Животное уже загадано!"
+            )
             return
 
         try:
             index = int(extra[0])
         except (ValueError, IndexError):
-            await call.answer("Неверный выбор.", show_alert=True)
+            await call.answer(
+                "Неверный выбор.",
+                show_alert=True
+            )
             return
 
-        if not 0 <= index < len(ANIMALS):
-            await call.answer("Неверное животное.", show_alert=True)
+        if not 0 <= index < len(animals):
+            await call.answer(
+                "Неверное животное.",
+                show_alert=True
+            )
             return
 
         game["secret"] = index
@@ -1195,7 +1548,11 @@ async def animal_callback(call: CallbackQuery):
                 "Первый отвечает кнопками Да/Нет.\n\n"
                 "Убирай неподходящих животных нажатием на них.\n\n"
                 f"Осталось животных: {len(game['remaining'])}",
-                animal_play_keyboard(gid, game["remaining"])
+                animal_play_keyboard(
+                    gid,
+                    animals,
+                    game["remaining"]
+                )
             )
 
         return
@@ -1203,7 +1560,10 @@ async def animal_callback(call: CallbackQuery):
     # Ответ Да / Нет от первого игрока
     if action == "answer":
         if len(game["players"]) < 2:
-            await call.answer("Ожидаем второго игрока.", show_alert=True)
+            await call.answer(
+                "Ожидаем второго игрока.",
+                show_alert=True
+            )
             return
 
         if uid != game["players"][0]:
@@ -1214,19 +1574,27 @@ async def animal_callback(call: CallbackQuery):
             return
 
         if game["secret"] is None:
-            await call.answer("Сначала загадай животное.", show_alert=True)
+            await call.answer(
+                "Сначала загадай животное.",
+                show_alert=True
+            )
             return
 
         answer = extra[0]
 
         if answer not in ("yes", "no"):
-            await call.answer("Неверный ответ.", show_alert=True)
+            await call.answer(
+                "Неверный ответ.",
+                show_alert=True
+            )
             return
 
         game["answers"] += 1
         save_game(gid)
 
-        answer_text = "✅ Да" if answer == "yes" else "❌ Нет"
+        answer_text = (
+            "✅ Да" if answer == "yes" else "❌ Нет"
+        )
 
         await call.answer("Ответ отправлен!")
 
@@ -1238,7 +1606,11 @@ async def animal_callback(call: CallbackQuery):
             "Задавай следующий вопрос и убирай "
             "неподходящих животных.\n\n"
             f"Осталось животных: {len(game['remaining'])}",
-            animal_play_keyboard(gid, game["remaining"])
+            animal_play_keyboard(
+                gid,
+                animals,
+                game["remaining"]
+            )
         )
 
         return
@@ -1262,7 +1634,10 @@ async def animal_callback(call: CallbackQuery):
         try:
             index = int(extra[0])
         except (ValueError, IndexError):
-            await call.answer("Неверный выбор.", show_alert=True)
+            await call.answer(
+                "Неверный выбор.",
+                show_alert=True
+            )
             return
 
         remaining = game["remaining"]
@@ -1274,7 +1649,6 @@ async def animal_callback(call: CallbackQuery):
             )
             return
 
-        # Не разрешаем сразу проверять вариант без вопросов
         if game["answers"] < 1:
             await call.answer(
                 "Сначала задай вопрос и дождись ответа!",
@@ -1282,70 +1656,59 @@ async def animal_callback(call: CallbackQuery):
             )
             return
 
-        if len(remaining) == 1:
-            chosen = ANIMALS[index]
-            secret = ANIMALS[game["secret"]]
+        chosen = animals[index]
+        secret = animals[game["secret"]]
 
-            await call.answer("Проверяем ответ!")
-
-            if index == game["secret"]:
-                result = "🎉 Правильно! Ты угадал животное!"
-            else:
-                result = f"❌ Неверно! Было загадано: {secret}"
-
-            await safe_edit(
-                call,
-                "🐾 Игра окончена!\n\n"
-                f"Твой ответ: {chosen}\n"
-                f"Количество вопросов: {game['answers']}\n\n"
-                f"{result}"
-            )
-
-            remove_game(gid)
-            return
-
+        # Правильная догадка
         if index == game["secret"]:
-            secret = ANIMALS[game["secret"]]
-
-            await call.answer(
-                "Ты убрал загаданное животное!",
-                show_alert=True
-            )
+            await call.answer("🎉 Правильно!")
 
             await safe_edit(
                 call,
                 "🐾 Игра окончена!\n\n"
-                f"Ты убрал загаданное животное: {secret}\n\n"
-                "❌ Ты проиграл!"
+                f"Ты угадал: {chosen}\n\n"
+                f"Вопросов задано: {game['answers']}\n\n"
+                "🎉 Поздравляем! Ты победил!"
             )
 
             remove_game(gid)
             return
 
+        # Неправильный вариант
         remaining.remove(index)
         save_game(gid)
 
         await call.answer("Животное убрано!")
 
+        # Если осталось последнее животное,
+        # оно обязательно является загаданным.
         if len(remaining) == 1:
-            text = (
+            last_index = remaining[0]
+            last_animal = animals[last_index]
+
+            await safe_edit(
+                call,
                 "🐾 Осталось последнее животное!\n\n"
-                "Нажми на него, чтобы проверить догадку.\n\n"
-                f"Вопросов задано: {game['answers']}"
+                f"Загаданное животное: {last_animal}\n\n"
+                f"Вопросов задано: {game['answers']}\n\n"
+                "🎉 Победа! Ты нашёл загаданное животное!"
             )
-        else:
-            text = (
-                "🐾 Угадай животное!\n\n"
-                "Животное убрано из списка.\n"
-                "Задавай вопросы и продолжай исключать варианты.\n\n"
-                f"Осталось животных: {len(remaining)}\n"
-                f"Вопросов задано: {game['answers']}"
-            )
+
+            remove_game(gid)
+            return
 
         await safe_edit(
             call,
-            text,
-            animal_play_keyboard(gid, remaining)
+            "🐾 Угадай животное!\n\n"
+            "❌ Животное убрано из списка.\n"
+            "Задавай вопросы и продолжай исключать варианты.\n\n"
+            f"Осталось животных: {len(remaining)}\n"
+            f"Вопросов задано: {game['answers']}",
+            animal_play_keyboard(
+                gid,
+                animals,
+                remaining
+            )
         )
 
 
@@ -1378,7 +1741,9 @@ async def open_box(call: CallbackQuery):
         return
 
     # Личная коробка
-    username = (call.from_user.username or "").lower()
+    username = (
+        call.from_user.username or ""
+    ).lower()
 
     if not username or username != box["target"]:
         await call.answer(
@@ -1415,7 +1780,9 @@ async def start(message: Message):
 # =============== WEBHOOK ===============
 
 async def health(request):
-    return web.Response(text="UGRAX Games is running!")
+    return web.Response(
+        text="UGRAX Games is running!"
+    )
 
 
 async def on_startup(app):
@@ -1449,8 +1816,16 @@ async def main():
         secret_token=SECRET,
     )
 
-    handler.register(app, path=WEBHOOK_PATH)
-    setup_application(app, dp, bot=bot)
+    handler.register(
+        app,
+        path=WEBHOOK_PATH
+    )
+
+    setup_application(
+        app,
+        dp,
+        bot=bot
+    )
 
     app.on_startup.append(on_startup)
     app.on_shutdown.append(on_shutdown)
@@ -1467,6 +1842,7 @@ async def main():
     )
 
     await site.start()
+
     print(f"Server started on port {port}")
 
     try:
