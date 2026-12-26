@@ -115,6 +115,11 @@
 .ludo-square.is-center{border-radius:5px;box-shadow:inset 0 0 0 1px #ffffff88,0 0 12px #ffffff22}
 .ludo-start-mark{color:#fff;font-size:clamp(9px,1.65vw,16px);font-weight:1000;text-shadow:0 1px 4px #000a}
 .ludo-center-mark{font-size:clamp(8px,1.6vw,15px);filter:drop-shadow(0 1px 2px #0009)}
+.ludo-home-label{display:grid;place-items:center;width:100%;height:100%;color:#ffffffa8;font-size:clamp(5px,1vw,9px);font-weight:1000;letter-spacing:.08em;text-shadow:0 1px 3px #0009}
+.ludo-token.just-moved{animation:ludo-piece-arrive .42s cubic-bezier(.2,.8,.2,1) both}
+.ludo-dice-face.rolling{animation:ludo-dice-shake .68s cubic-bezier(.2,.7,.2,1)}
+@keyframes ludo-piece-arrive{0%{transform:scale(.45) translateY(-9px);filter:brightness(1.6)}65%{transform:scale(1.18) translateY(1px)}100%{transform:scale(1);filter:brightness(1)}}
+@keyframes ludo-dice-shake{0%{transform:rotate(0) scale(1)}15%{transform:rotate(-18deg) scale(1.12)}32%{transform:rotate(20deg) scale(.96)}50%{transform:rotate(-14deg) scale(1.08)}68%{transform:rotate(12deg) scale(.98)}84%{transform:rotate(-5deg)}100%{transform:rotate(0) scale(1)}}
 .ludo-token-stack{display:grid;place-items:center;width:100%;height:100%;padding:1px}
 .ludo-token-stack.multiple{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:0}
 .ludo-token{display:grid;place-items:center;width:80%;height:80%;min-width:0;max-width:30px;max-height:30px;padding:0;border:2px solid #ffffffcf;border-radius:50%;font-size:clamp(6px,1.55vw,10px);font-weight:950;color:#fff;text-shadow:0 1px 2px #000b;box-shadow:inset 0 1px 2px #ffffff55,0 2px 5px #0009;line-height:1;transition:filter .15s,transform .15s}
@@ -1430,85 +1435,206 @@ function secureIndex(length){const max=0x100000000-(0x100000000%length);const a=
 function partyTargets(exceptId,aliveOnly=false){return (roomState.players||[]).filter(p=>p.id!==exceptId&&(!aliveOnly||p.alive!==false));}
 
 const LUDO_TRACK=[
-[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
-[0,9],[1,9],[2,9],[3,9],[4,9],[5,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
-[9,14],[9,13],[9,12],[9,11],[9,10],[10,9],[11,9],[12,9],[13,9],[14,9],[14,8],[14,7],[14,6],
-[13,6],[12,6],[11,6],[10,6],[9,6],[9,5],[9,4],[9,3],[9,2],[9,1],[8,0],[7,0],[6,0]
+  [6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
+  [0,9],[1,9],[2,9],[3,9],[4,9],[5,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
+  [9,14],[9,13],[9,12],[9,11],[9,10],[10,9],[11,9],[12,9],[13,9],[14,9],[14,8],[14,7],[14,6],
+  [13,6],[12,6],[11,6],[10,6],[9,6],[9,5],[9,4],[9,3],[9,2],[9,1],[8,0],[7,0],[6,0]
 ];
-const LUDO_LANES=[[[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],[[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]];
-const LUDO_YARDS=[[[1,1],[1,3],[3,1],[3,3]],[[1,11],[1,13],[3,11],[3,13]],[[11,11],[11,13],[13,11],[13,13]],[[11,1],[11,3],[13,1],[13,3]]];
+const LUDO_LANES=[
+  [[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],
+  [[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],
+  [[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],
+  [[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]
+];
+const LUDO_YARDS=[
+  [[1,1],[1,3],[3,1],[3,3]],
+  [[1,11],[1,13],[3,11],[3,13]],
+  [[11,11],[11,13],[13,11],[13,13]],
+  [[11,1],[11,3],[13,1],[13,3]]
+];
+const LUDO_HOME_LABELS=[
+  {row:2,col:2,label:'ДОМ'},
+  {row:2,col:12,label:'ДОМ'},
+  {row:12,col:12,label:'ДОМ'},
+  {row:12,col:2,label:'ДОМ'}
+];
 const LUDO_COLORS=['#e0525e','#39b9a2','#e7b94c','#668ee8'];
 const LUDO_NAMES=['Красные','Зелёные','Жёлтые','Синие'];
 const LUDO_DICE=['','⚀','⚁','⚂','⚃','⚄','⚅'];
-function renderLudo(s){
-  const players=roomState.players||[], order=s.order||players.map(p=>p.id), tokens=s.tokens||{}, legal=new Set(s.legal_tokens||[]);
-  const seatById=new Map(order.map((id,index)=>[id,index]));
-  const myTurn=s.turn===roomState.you, dice=Number(s.dice||0);
+let ludoRenderRoomId=null;
+let ludoLastAnimatedMoveId=null;
+let ludoLastSeenRollId=null;
+let ludoRollAnimationTimer=null;
+let ludoRollingUntil=0;
+
+function ludoCellForToken(seat,tokenIndex,step){
+  if(step===-1)return LUDO_YARDS[seat]?.[tokenIndex]||null;
+  if(step>=0&&step<=51)return LUDO_TRACK[(seat*13+step)%52]||null;
+  if(step>=52&&step<=57)return LUDO_LANES[seat]?.[step-52]||null;
+  return null;
+}
+function ludoYardBackground(row,col){
+  if(row<=4&&col<=4)return LUDO_COLORS[0]+'28';
+  if(row<=4&&col>=10)return LUDO_COLORS[1]+'28';
+  if(row>=10&&col>=10)return LUDO_COLORS[2]+'28';
+  if(row>=10&&col<=4)return LUDO_COLORS[3]+'28';
+  return '';
+}
+function ludoBuildBoard(state,players,seatById,legal,animateMove){
   const occupants=new Map();
-  const addToken=(r,c,token)=>{const key=r+','+c;if(!occupants.has(key))occupants.set(key,[]);occupants.get(key).push(token);};
-  players.forEach(p=>{
-    const seat=seatById.get(p.id);if(seat===undefined)return;
-    const pieces=tokens[p.id]||[-1,-1,-1,-1];
-    pieces.forEach((step,index)=>{
-      let cell;
-      if(step===-1)cell=LUDO_YARDS[seat][index];
-      else if(step<=51)cell=LUDO_TRACK[(seat*13+step)%52];
-      else cell=LUDO_LANES[seat][Math.min(5,step-52)];
-      if(cell)addToken(cell[0],cell[1],{pid:p.id,index,seat,selectable:p.id===roomState.you&&myTurn&&dice>0&&legal.has(index)});
+  const tokens=state.tokens&&typeof state.tokens==='object'?state.tokens:{};
+  for(const player of players){
+    const seat=seatById.get(player.id);
+    if(!Number.isInteger(seat)||seat<0||seat>3)continue;
+    const pieces=Array.isArray(tokens[player.id])?tokens[player.id]:[-1,-1,-1,-1];
+    pieces.slice(0,4).forEach((rawStep,index)=>{
+      const step=Number(rawStep);
+      const cell=ludoCellForToken(seat,index,step);
+      if(!cell)return;
+      const key=cell[0]+','+cell[1];
+      if(!occupants.has(key))occupants.set(key,[]);
+      occupants.get(key).push({
+        playerId:player.id,
+        seat,
+        index,
+        selectable:player.id===roomState.you&&state.turn===roomState.you&&Number(state.dice)>0&&legal.has(index),
+        justMoved:animateMove&&state.last_move?.player_id===player.id&&Number(state.last_move?.token)===index
+      });
     });
-  });
-  const trackSet=new Set(LUDO_TRACK.map(([r,c])=>r+','+c));
-  const laneOwner=new Map();
-  LUDO_LANES.forEach((lane,seat)=>lane.forEach(([r,c])=>laneOwner.set(r+','+c,seat)));
-  const startCells=new Map([[LUDO_TRACK[0].join(','),0],[LUDO_TRACK[13].join(','),1],[LUDO_TRACK[26].join(','),2],[LUDO_TRACK[39].join(','),3]]);
-  const yardStyle=(r,c)=>{
-    if(r<=4&&c<=4)return LUDO_COLORS[0]+'22';
-    if(r<=4&&c>=10)return LUDO_COLORS[1]+'22';
-    if(r>=10&&c>=10)return LUDO_COLORS[2]+'22';
-    if(r>=10&&c<=4)return LUDO_COLORS[3]+'22';
-    return '';
-  };
-  let board='';
-  for(let r=0;r<15;r++)for(let c=0;c<15;c++){
-    const key=r+','+c, here=occupants.get(key)||[];
-    const isTrack=trackSet.has(key), lane=laneOwner.get(key), startSeat=startCells.get(key);
-    const isCenter=r===7&&c===7;
-    const yard=yardStyle(r,c);
-    let background=yard||'#172235',border='1px solid #ffffff08';
-    if(isTrack){background='#e8edf5';border='1px solid #aeb9ca';}
-    if(lane!==undefined){background=LUDO_COLORS[lane]+'b8';border='1px solid #ffffff66';}
-    if(startSeat!==undefined){background=LUDO_COLORS[startSeat];border='2px solid #fff';}
-    if(isCenter){background='linear-gradient(135deg,#e0525e 0 25%,#39b9a2 25% 50%,#e7b94c 50% 75%,#668ee8 75%)';border='1px solid #71819a';}
-    const cellClasses=['ludo-square',isTrack?'is-track':'',lane!==undefined?'is-lane':'',startSeat!==undefined?'is-safe':'',isCenter?'is-center':'',here.length?'has-tokens':''].filter(Boolean).join(' ');
-    const tokensHtml=here.length?'<div class="ludo-token-stack '+(here.length>1?'multiple':'single')+'">'+here.map(t=>'<button class="ludo-token '+(t.selectable?'selectable':'')+'" style="background:'+LUDO_COLORS[t.seat]+'" title="'+LUDO_NAMES[t.seat]+' · фишка '+(t.index+1)+'" aria-label="'+LUDO_NAMES[t.seat]+', фишка '+(t.index+1)+'" '+(t.selectable?'':'disabled')+' onclick="action({action:\'ludo_move\',token:'+t.index+'})">'+(t.index+1)+'</button>').join('')+'</div>':'';
-    const centerIcon=isCenter?'<span class="ludo-center-mark" aria-hidden="true">🏁</span>':'';
-    const trackMark=startSeat!==undefined&&!here.length?'<span class="ludo-start-mark" aria-hidden="true">★</span>':'';
-    const cellContent=tokensHtml||centerIcon||trackMark;
-    board+='<div class="'+cellClasses+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';background:'+background+';border:'+border+'">'+cellContent+'</div>';
   }
 
-  const current=players.find(p=>p.id===s.turn);
+  const track=new Set(LUDO_TRACK.map(([row,col])=>row+','+col));
+  const laneOwner=new Map();
+  LUDO_LANES.forEach((lane,seat)=>lane.forEach(([row,col])=>laneOwner.set(row+','+col,seat)));
+  const startOwner=new Map([[0,0],[13,1],[26,2],[39,3]]);
+  const center=(row===7&&col===7);
+  const houseCenters=new Map(LUDO_HOME_LABELS.map((item,seat)=>[item.row+','+item.col,seat]));
+  let markup='';
+
+  for(let row=0;row<15;row++){
+    for(let col=0;col<15;col++){
+      const key=row+','+col;
+      const here=occupants.get(key)||[];
+      const isTrack=track.has(key);
+      const lane=laneOwner.get(key);
+      const isCenter=row===7&&col===7;
+      const yard=ludoYardBackground(row,col);
+      let background=yard||'#172235';
+      let border='1px solid #ffffff08';
+      if(isTrack){background='#e8edf5';border='1px solid #aeb9ca';}
+      if(lane!==undefined){background=LUDO_COLORS[lane]+'c9';border='1px solid #ffffff88';}
+      const startSeat=Array.from(startOwner.entries()).find(([trackIndex])=>{
+        const coord=LUDO_TRACK[trackIndex];
+        return coord&&coord[0]===row&&coord[1]===col;
+      })?.[1];
+      if(startSeat!==undefined){background=LUDO_COLORS[startSeat];border='2px solid #fff';}
+      if(isCenter){background='linear-gradient(135deg,#e0525e 0 25%,#39b9a2 25% 50%,#e7b94c 50% 75%,#668ee8 75%)';border='1px solid #ffffffaa';}
+
+      const classes=['ludo-square'];
+      if(isTrack)classes.push('is-track');
+      if(lane!==undefined)classes.push('is-lane');
+      if(startSeat!==undefined)classes.push('is-safe');
+      if(isCenter)classes.push('is-center');
+      if(here.length)classes.push('has-tokens');
+
+      let cellContent='';
+      if(here.length){
+        cellContent='<div class="ludo-token-stack '+(here.length>1?'multiple':'single')+'">'+here.map(token=>{
+          const tokenClass=['ludo-token',token.selectable?'selectable':'',token.justMoved?'just-moved':''].filter(Boolean).join(' ');
+          const title=LUDO_NAMES[token.seat]+' · фишка '+(token.index+1);
+          return '<button class="'+tokenClass+'" style="background:'+LUDO_COLORS[token.seat]+'" title="'+title+'" aria-label="'+title+'" '+(token.selectable?'':'disabled')+' onclick="action({action:\'ludo_move\',token:'+token.index+'})">'+(token.index+1)+'</button>';
+        }).join('')+'</div>';
+      }else if(isCenter){
+        cellContent='<span class="ludo-center-mark" aria-hidden="true">🏁</span>';
+      }else if(startSeat!==undefined){
+        cellContent='<span class="ludo-start-mark" aria-hidden="true">★</span>';
+      }else if(houseCenters.has(key)){
+        const seat=houseCenters.get(key);
+        cellContent='<span class="ludo-home-label" style="color:'+LUDO_COLORS[seat]+'">ДОМ</span>';
+      }else if(lane!==undefined&&row===LUDO_LANES[lane][5][0]&&col===LUDO_LANES[lane][5][1]){
+        cellContent='<span class="ludo-start-mark" aria-hidden="true">◆</span>';
+      }
+
+      markup+='<div class="'+classes.join(' ')+'" style="grid-row:'+(row+1)+';grid-column:'+(col+1)+';background:'+background+';border:'+border+'" aria-label="'+(here.length?here.length+' фишек':'клетка')+'">'+cellContent+'</div>';
+    }
+  }
+  return markup;
+}
+function renderLudo(state){
+  const players=Array.isArray(roomState.players)?roomState.players:[];
+  const order=Array.isArray(state.order)?state.order:players.map(player=>player.id);
+  const seatById=new Map(order.map((id,index)=>[id,index]));
+  const tokens=state.tokens&&typeof state.tokens==='object'?state.tokens:{};
+  const legal=new Set(Array.isArray(state.legal_tokens)?state.legal_tokens:[]);
+  const dice=Number(state.dice)||0;
+  const myTurn=state.turn===roomState.you&&!roomState.finished;
+
+  if(ludoRenderRoomId!==roomId){
+    ludoRenderRoomId=roomId;
+    ludoLastAnimatedMoveId=null;
+    ludoLastSeenRollId=null;
+    ludoRollingUntil=0;
+    if(ludoRollAnimationTimer){clearTimeout(ludoRollAnimationTimer);ludoRollAnimationTimer=null;}
+  }
+  const moveId=state.last_move?.move_id||null;
+  const animateMove=!!moveId&&moveId!==ludoLastAnimatedMoveId;
+  if(moveId!==ludoLastAnimatedMoveId)ludoLastAnimatedMoveId=moveId;
+
+  let animateRoll=false;
+  const rollId=Number(state.roll_id)||0;
+  if(ludoLastSeenRollId===null)ludoLastSeenRollId=rollId;
+  else if(rollId!==ludoLastSeenRollId){
+    ludoLastSeenRollId=rollId;
+    if(dice>0){
+      animateRoll=true;
+      ludoRollingUntil=Date.now()+680;
+      if(ludoRollAnimationTimer)clearTimeout(ludoRollAnimationTimer);
+      ludoRollAnimationTimer=setTimeout(()=>{
+        ludoRollAnimationTimer=null;
+        if(currentGame==='ludo'&&roomState)renderLudo(roomState.state||{});
+      },710);
+    }
+  }
+  const rolling=animateRoll||Date.now()<ludoRollingUntil;
+
+  const current=players.find(player=>player.id===state.turn);
   const currentName=current?escapeHtml(current.name):'соперника';
   const turnClass=roomState.finished?'finished':myTurn?'my-turn':'waiting';
   const headline=roomState.finished?'Партия завершена':myTurn?(dice?'Выбери фишку':'Твой ход'):'Ход соперника';
-  const subline=roomState.finished?'Победитель определён — результат ниже.':myTurn?(dice?'Нажми на одну из подсвеченных фишек.':'Брось кубик, чтобы начать ход.'):'Сейчас ходит '+currentName+'.';
-  const lastMessage=s.last_message?escapeHtml(s.last_message):'';
-  const rollButton=myTurn&&!roomState.finished&&!dice?'<button class="ludo-roll-button" onclick="action({action:\'ludo_roll\'})">🎲 Бросить</button>':'';
+  const subline=roomState.finished
+    ?'Победитель определён — результат ниже.'
+    :myTurn
+      ?(dice?'Нажми на одну из подсвеченных фишек.':'Брось кубик, чтобы начать ход.')
+      :'Сейчас ходит '+currentName+'.';
+  const lastMessage=state.last_message?escapeHtml(state.last_message):'';
+  const rollButton=myTurn&&!dice
+    ?'<button class="ludo-roll-button" onclick="action({action:\'ludo_roll\'})">🎲 Бросить кубик</button>'
+    :'';
   const diceFace=dice?(LUDO_DICE[dice]||'🎲'):'🎲';
   const diceLabel=dice?'Выпало '+dice:myTurn?'Твой бросок':'Ожидание хода';
 
-  const playerCards=players.map(p=>{
-    const seat=seatById.get(p.id),color=LUDO_COLORS[seat]||'#fff',pieces=tokens[p.id]||[-1,-1,-1,-1];
-    const home=pieces.filter(position=>position===57).length;
-    const onBoard=pieces.filter(position=>position>=0&&position<57).length;
-    const dots=pieces.map(position=>'<i class="'+(position===57?'done':'')+'"></i>').join('');
-    const isActive=p.id===s.turn&&!roomState.finished;
-    return '<div class="ludo-player-card '+(isActive?'active':'')+'" style="--player-color:'+color+'"><div class="ludo-player-line"><div class="ludo-player-name"><i class="ludo-dot"></i><span>'+escapeHtml(p.name)+'</span></div><span class="ludo-player-state">'+(p.id===roomState.you?'ТЫ':isActive?'ХОДИТ':'')+'</span></div><div class="ludo-progress-dots">'+dots+'</div><div class="ludo-player-meta"><span>В доме: '+home+'/4</span><span>На пути: '+onBoard+'</span></div></div>';
+  const playerCards=players.map(player=>{
+    const seat=seatById.get(player.id);
+    const color=LUDO_COLORS[seat]||'#fff';
+    const pieces=Array.isArray(tokens[player.id])?tokens[player.id]:[-1,-1,-1,-1];
+    const finished=pieces.filter(position=>Number(position)===57).length;
+    const onTrack=pieces.filter(position=>Number(position)>=0&&Number(position)<=56).length;
+    const inYard=pieces.filter(position=>Number(position)===-1).length;
+    const dots=Array.from({length:4},(_,index)=>'<i class="'+(Number(pieces[index])===57?'done':'')+'"></i>').join('');
+    const active=player.id===state.turn&&!roomState.finished;
+    const you=player.id===roomState.you;
+    const name=escapeHtml(player.name);
+    const label=active?'ХОДИТ':you?'ТЫ':'';
+    return '<div class="ludo-player-card '+(active?'active':'')+'" style="--player-color:'+color+'"><div class="ludo-player-line"><div class="ludo-player-name"><i class="ludo-dot"></i><span>'+name+'</span></div><span class="ludo-player-state">'+label+'</span></div><div class="ludo-progress-dots">'+dots+'</div><div class="ludo-player-meta"><span>В доме: '+finished+'/4</span><span>В пути: '+onTrack+'</span><span>В старте: '+inYard+'</span></div></div>';
   }).join('');
 
-  let out='<div class="ludo-panel"><div class="ludo-heading"><div class="ludo-title"><span class="ludo-mark">🎲</span><div><div class="ludo-eyebrow">ОНЛАЙН · 2–4 ИГРОКА</div><b>Лудо</b><small>Проведи все четыре фишки к финишу</small></div></div><span class="ludo-heading-badge">🏁 Гонка к дому</span></div><div class="ludo-command-row"><div class="ludo-turnbar '+turnClass+'"><i class="ludo-turn-dot"></i><div class="ludo-turn-copy"><b>'+headline+'</b><small>'+subline+(lastMessage?' '+lastMessage:'')+'</small></div></div><div class="ludo-dice-widget"><div class="ludo-dice-face" aria-label="'+diceLabel+'">'+diceFace+'</div><div class="ludo-dice-info"><small>ИГРОВОЙ КУБИК</small><b>'+diceLabel+'</b></div>'+rollButton+'</div></div><div class="ludo-player-grid">'+playerCards+'</div><div class="ludo-board-wrap"><div class="ludo-board" role="group" aria-label="Игровое поле Лудо">'+board+'</div></div><div class="ludo-rules"><div class="ludo-rule"><b>6</b><span>Выход из дома и ещё один ход</span></div><div class="ludo-rule"><b>↗</b><span>Наступи на соперника, чтобы отправить его домой</span></div><div class="ludo-rule"><b>🏁</b><span>Для финиша нужно точное число</span></div><div class="ludo-rule"><b>★</b><span>Стартовые клетки защищены</span></div></div></div>';
-  if(roomState.finished)out+=renderEnd(s);
-  $('gameArea').innerHTML=out;
+  const board=ludoBuildBoard(state,players,seatById,legal,animateMove);
+  const turnMessage=lastMessage?'<small>'+lastMessage+'</small>':'';
+  const help='<div class="ludo-rules"><div class="ludo-rule"><b>6</b><span>Выход из дома и дополнительный ход</span></div><div class="ludo-rule"><b>↗</b><span>Сбивай фишки соперников на обычных клетках</span></div><div class="ludo-rule"><b>🏁</b><span>Для финиша нужно точное число</span></div><div class="ludo-rule"><b>★</b><span>Стартовые клетки защищены</span></div></div>';
+
+  let html='<div class="ludo-panel"><div class="ludo-heading"><div class="ludo-title"><span class="ludo-mark">🎲</span><div><div class="ludo-eyebrow">ОНЛАЙН · 2–4 ИГРОКА</div><b>Лудо</b><small>Проведи все четыре фишки к финишу</small></div></div><span class="ludo-heading-badge">🏁 Гонка к дому</span></div><div class="ludo-command-row"><div class="ludo-turnbar '+turnClass+'"><i class="ludo-turn-dot"></i><div class="ludo-turn-copy"><b>'+headline+'</b><small>'+subline+'</small>'+turnMessage+'</div></div><div class="ludo-dice-widget"><div class="ludo-dice-face '+(rolling?'rolling':'')+'" aria-label="'+diceLabel+'">'+diceFace+'</div><div class="ludo-dice-info"><small>ИГРОВОЙ КУБИК</small><b>'+diceLabel+'</b></div>'+rollButton+'</div></div><div class="ludo-player-grid">'+playerCards+'</div><div class="ludo-board-wrap"><div class="ludo-board" role="group" aria-label="Игровое поле Лудо">'+board+'</div></div>'+help+'</div>';
+  if(roomState.finished)html+=renderEnd(state);
+  $('gameArea').innerHTML=html;
 }
 function renderFour(s){
   const board=s.board||Array.from({length:6},()=>Array(7).fill(null));
