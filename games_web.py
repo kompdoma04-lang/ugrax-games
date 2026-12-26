@@ -83,9 +83,10 @@ MAGIC_ANSWERS = [
     "Однозначно!",
 ]
 
+# Index 0 is the green zero sector; sectors 1–12 follow after it.
 COLOR_WHEEL_SECTOR_COLORS = [
-    "red", "black", "red", "green", "black", "red",
-    "green", "black", "red", "green", "black", "green",
+    "green", "red", "black", "red", "green", "black", "red",
+    "green", "black", "red", "green", "black", "red",
 ]
 
 ROOMS = {}
@@ -118,7 +119,10 @@ def _initial_game_state(game):
     if game == "four":
         return {"board": [[None] * 7 for _ in range(6)], "turn": None, "moves": 0}
     if game == "battleship":
-        return {"boards": {}, "shots": [], "turn": None}
+        return {
+            "phase": "placing", "placements": {}, "ready": {},
+            "boards": {}, "shots": [], "turn": None,
+        }
     if game == "trivia":
         return {
             "phase": "lobby", "questions": [], "question_index": 0,
@@ -127,7 +131,8 @@ def _initial_game_state(game):
     if game == "colorwheel":
         return {
             "phase": "choose", "round": 1, "total_rounds": 10,
-            "picks": {}, "scores": {}, "result_color": None,
+            "match_id": _new_id(8), "picks": {}, "scores": {},
+            "round_awards": {}, "result_color": None,
             "result_slot": None, "last_result": None,
         }
     if game == "blackwhite":
@@ -206,11 +211,22 @@ def _safe_state(room, player_id):
     game = room["game"]
 
     if game == "battleship":
-        boards = room["state"].get("boards", {})
-        shots = room["state"].get("shots", [])
+        raw = room["state"]
+        boards = raw.get("boards", {})
+        placements = raw.get("placements", {})
+        ready = raw.get("ready", {})
+        shots = raw.get("shots", [])
+        own_placements = [list(ship) for ship in placements.get(player_id, [])]
         state.pop("boards", None)
         state.pop("shots", None)
-        state["my_ships"] = list(boards.get(player_id, []))
+        state.pop("placements", None)
+        state.pop("ready", None)
+        state["my_placements"] = own_placements
+        state["my_ships"] = list(boards.get(
+            player_id, [cell for ship in own_placements for cell in ship]
+        ))
+        state["placement_ready"] = bool(ready.get(player_id))
+        state["ready_count"] = sum(1 for value in ready.values() if value)
         state["my_incoming"] = [
             {"index": shot["index"], "hit": shot["hit"]}
             for shot in shots if shot["target"] == player_id
@@ -219,7 +235,7 @@ def _safe_state(room, player_id):
             {"index": shot["index"], "hit": shot["hit"]}
             for shot in shots if shot["by"] == player_id
         ]
-        state["my_turn"] = room["state"].get("turn") == player_id
+        state["my_turn"] = raw.get("turn") == player_id
 
     if game == "colorwheel":
         raw_picks = room["state"].get("picks", {})
@@ -306,6 +322,9 @@ def _safe_state(room, player_id):
             "name": p["name"],
             "online": p.get("ws") is not None,
         }
+        if game == "battleship":
+            item["ships_placed"] = len(room["state"].get("placements", {}).get(p["id"], []))
+            item["placement_ready"] = bool(room["state"].get("ready", {}).get(p["id"]))
         if game == "mafia":
             item["alive"] = bool(room["state"].get("alive", {}).get(p["id"], True))
         if game == "crocodile":
@@ -410,29 +429,24 @@ def _start_spy(room):
     room["rematch_ready"] = []
 
 
-def _random_battleship_fleet():
-    rng = secrets.SystemRandom()
-    occupied = set()
-    for length in (3, 2, 1):
-        placed = False
-        for _ in range(200):
-            horizontal = rng.choice((True, False))
-            if horizontal:
-                row = rng.randrange(5)
-                col = rng.randrange(6 - length)
-                cells = [row * 5 + col + offset for offset in range(length)]
-            else:
-                row = rng.randrange(6 - length)
-                col = rng.randrange(5)
-                cells = [(row + offset) * 5 + col for offset in range(length)]
-            if not occupied.intersection(cells):
-                occupied.update(cells)
-                placed = True
-                break
-        if not placed:
-            # Very unlikely fallback: preserve a valid six-cell fleet.
-            occupied.update(rng.sample([cell for cell in range(25) if cell not in occupied], length))
-    return sorted(occupied)
+def _valid_battleship_ship(cells, expected_length):
+    """Accept only an in-bounds, straight, contiguous ship of the requested length."""
+    if not isinstance(cells, list) or len(cells) != expected_length:
+        return False
+    if any(type(cell) is not int or not 0 <= cell < 25 for cell in cells):
+        return False
+    if len(set(cells)) != expected_length:
+        return False
+
+    rows = {cell // 5 for cell in cells}
+    cols = {cell % 5 for cell in cells}
+    if len(rows) == 1:
+        ordered = sorted(cell % 5 for cell in cells)
+        return ordered == list(range(ordered[0], ordered[0] + expected_length))
+    if len(cols) == 1:
+        ordered = sorted(cell // 5 for cell in cells)
+        return ordered == list(range(ordered[0], ordered[0] + expected_length))
+    return False
 
 
 def _start_battleship(room):
@@ -440,9 +454,12 @@ def _start_battleship(room):
     if len(player_ids) != 2:
         return
     room["state"] = {
-        "boards": {pid: _random_battleship_fleet() for pid in player_ids},
+        "phase": "placing",
+        "placements": {pid: [] for pid in player_ids},
+        "ready": {pid: False for pid in player_ids},
+        "boards": {},
         "shots": [],
-        "turn": player_ids[0],
+        "turn": None,
     }
     room["started"] = True
     room["finished"] = False
@@ -820,7 +837,60 @@ async def _handle_room_action(room, player_id, action, data):
         room["last_active"] = _now()
         return None
 
+    if room["game"] == "battleship" and action in {
+        "battleship_place_ship", "battleship_undo", "battleship_ready"
+    }:
+        if state.get("phase") != "placing":
+            return "Расстановка уже завершена. Начался морской бой."
+        placements = state.setdefault("placements", {})
+        ready = state.setdefault("ready", {})
+        own = placements.setdefault(player_id, [])
+        if ready.get(player_id):
+            return "Ты уже готов. Дождись второго игрока."
+
+        if action == "battleship_place_ship":
+            ship_lengths = (3, 2, 1)
+            if len(own) >= len(ship_lengths):
+                return "Все корабли уже размещены. Нажми «Готов к бою»."
+            expected_length = ship_lengths[len(own)]
+            try:
+                length = int(data.get("length"))
+            except (TypeError, ValueError):
+                return "Не удалось определить размер корабля."
+            cells = data.get("cells")
+            if length != expected_length or not _valid_battleship_ship(cells, expected_length):
+                return f"Поставь следующий корабль длиной {expected_length} клетки ровно по горизонтали или вертикали."
+            occupied = {cell for ship in own for cell in ship}
+            if occupied.intersection(cells):
+                return "Корабли не должны пересекаться. Выбери другие клетки."
+            own.append(sorted(cells))
+            room["last_active"] = _now()
+            return None
+
+        if action == "battleship_undo":
+            if not own:
+                return "Пока нечего отменять."
+            own.pop()
+            room["last_active"] = _now()
+            return None
+
+        if len(own) != 3:
+            return "Сначала размести все три корабля: 3, 2 и 1 клетка."
+        ready[player_id] = True
+        player_ids = [p["id"] for p in players]
+        if all(ready.get(pid) for pid in player_ids):
+            state["boards"] = {
+                pid: sorted(cell for ship in placements.get(pid, []) for cell in ship)
+                for pid in player_ids
+            }
+            state["phase"] = "battle"
+            state["turn"] = secrets.choice(player_ids)
+        room["last_active"] = _now()
+        return None
+
     if room["game"] == "battleship" and action == "fire":
+        if state.get("phase") != "battle":
+            return "Сначала оба игрока должны расставить корабли."
         if state.get("turn") != player_id:
             return "Сейчас ход другого игрока."
         try:
@@ -906,26 +976,27 @@ async def _handle_room_action(room, player_id, action, data):
                 try:
                     number = int(data.get("number"))
                 except (TypeError, ValueError):
-                    return "Выбери номер сектора от 1 до 12."
-                if not 1 <= number <= 12:
-                    return "Номер сектора должен быть от 1 до 12."
+                    return "Выбери номер сектора от 0 до 12."
+                if not 0 <= number <= 12:
+                    return "Номер сектора должен быть от 0 до 12."
                 pick = {"kind": "number", "value": number}
             state["picks"][player_id] = pick
             if len(state["picks"]) == len(players):
-                result_slot = secrets.randbelow(12) + 1
-                result_color = COLOR_WHEEL_SECTOR_COLORS[result_slot - 1]
+                result_slot = secrets.randbelow(len(COLOR_WHEEL_SECTOR_COLORS))
+                result_color = COLOR_WHEEL_SECTOR_COLORS[result_slot]
                 state["result_slot"] = result_slot
                 state["result_color"] = result_color
                 state["phase"] = "reveal"
                 state["last_result"] = {"color": result_color, "slot": result_slot}
+                state["round_awards"] = {}
                 for pid, guess in state["picks"].items():
-                    correct = (
-                        guess.get("kind") == "number" and int(guess.get("value", 0)) == result_slot
-                    ) or (
-                        guess.get("kind") == "color" and guess.get("value") == result_color
-                    )
-                    if correct:
-                        state["scores"][pid] = state["scores"].get(pid, 0) + 1
+                    reward = 0
+                    if guess.get("kind") == "number" and int(guess.get("value", -1)) == result_slot:
+                        reward = 3
+                    elif guess.get("kind") == "color" and guess.get("value") == result_color:
+                        reward = 2
+                    state["round_awards"][pid] = reward
+                    state["scores"][pid] = state["scores"].get(pid, 0) + reward
                 if state.get("round", 1) >= state.get("total_rounds", 10):
                     room["finished"] = True
                     best = max(state["scores"].values()) if state["scores"] else 0
@@ -945,6 +1016,7 @@ async def _handle_room_action(room, player_id, action, data):
             state["result_color"] = None
             state["result_slot"] = None
             state["last_result"] = None
+            state["round_awards"] = {}
             state["phase"] = "choose"
             room["last_active"] = _now()
             return None
