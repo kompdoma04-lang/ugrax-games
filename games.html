@@ -30,7 +30,7 @@
 @keyframes sea-hit-pop{0%{transform:scale(.45);opacity:.35}75%{transform:scale(1.16)}100%{transform:scale(1);opacity:1}}
 .sea-board-foot{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;color:#8da9c0;font-size:11px}
 @media(max-width:620px){.sea-battle-layout{grid-template-columns:1fr;max-width:390px;gap:10px}.sea-board-card{padding:12px}.sea-board-card .sea-grid{width:min(100%,300px)}.sea-placement-card{padding:13px}.sea-board-top h3{font-size:15px}}.score-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}.score-chip{border:1px solid var(--stroke);border-radius:999px;padding:7px 11px;color:#d9def0;background:#171e2b}.answer-option{display:block;width:100%;text-align:left;padding:13px 15px;margin:8px 0;border:1px solid var(--stroke);border-radius:13px;background:#1a2231;color:white}.answer-option:disabled{opacity:.7}.answer-option:hover:not(:disabled){border-color:var(--accent)}
-.memory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-width:460px;margin:18px auto}.memory-tile{aspect-ratio:1;border:1px solid #3b4660;background:#1a2231;border-radius:14px;color:#fff;font-size:clamp(22px,5vw,36px)}.memory-tile:disabled{opacity:1;cursor:default}.mini-stat{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0;color:#cbd4e6}.mini-stat span{background:#1b2333;border:1px solid var(--stroke);border-radius:11px;padding:8px 12px}.big-number{font-size:clamp(42px,8vw,72px);font-weight:900;text-align:center;color:#b9aaff;margin:18px 0}.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.quiz-option{padding:14px;border:1px solid var(--stroke);border-radius:13px;background:#1a2231;color:white;text-align:left}.quiz-option:hover:not(:disabled){border-color:var(--accent)}.quiz-option:disabled{cursor:default;opacity:1}.party-box{border:1px solid var(--stroke);background:#151d2b;border-radius:16px;padding:14px;margin:12px 0}.party-roster{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}.role-card{border:1px solid #6e61bd;background:#211e3b;border-radius:16px;padding:18px;text-align:center;margin:14px 0}.role-card b{display:block;font-size:25px;margin:6px 0}.alive-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.alive-pill{padding:7px 10px;border:1px solid var(--stroke);border-radius:999px;background:#1a2231}.alive-pill.dead{opacity:.45;text-decoration:line-through}.draw-canvas{display:block;width:100%;max-width:900px;aspect-ratio:16/9;background:#f4f4f4;border-radius:14px;touch-action:none;border:1px solid #48536a;margin:12px auto}.draw-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:10px 0}.color-dot{width:30px;height:30px;border-radius:50%;border:2px solid #77839b}.color-dot.active{outline:2px solid white;outline-offset:2px}
+.memory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-width:460px;margin:18px auto}.memory-tile{aspect-ratio:1;border:1px solid #3b4660;background:#1a2231;border-radius:14px;color:#fff;font-size:clamp(22px,5vw,36px)}.memory-tile:disabled{opacity:1;cursor:default}.mini-stat{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0;color:#cbd4e6}.mini-stat span{background:#1b2333;border:1px solid var(--stroke);border-radius:11px;padding:8px 12px}.big-number{font-size:clamp(42px,8vw,72px);font-weight:900;text-align:center;color:#b9aaff;margin:18px 0}.party-box{border:1px solid var(--stroke);background:#151d2b;border-radius:16px;padding:14px;margin:12px 0}.party-roster{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}.role-card{border:1px solid #6e61bd;background:#211e3b;border-radius:16px;padding:18px;text-align:center;margin:14px 0}.role-card b{display:block;font-size:25px;margin:6px 0}.alive-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.alive-pill{padding:7px 10px;border:1px solid var(--stroke);border-radius:999px;background:#1a2231}.alive-pill.dead{opacity:.45;text-decoration:line-through}.draw-canvas{display:block;width:100%;max-width:900px;aspect-ratio:16/9;background:#f4f4f4;border-radius:14px;touch-action:none;border:1px solid #48536a;margin:12px auto}.draw-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:10px 0}.color-dot{width:30px;height:30px;border-radius:50%;border:2px solid #77839b}.color-dot.active{outline:2px solid white;outline-offset:2px}
 .shared-canvas-wrap{position:relative;width:100%;max-width:900px;aspect-ratio:16/9;margin:12px auto;overflow:hidden;border:1px solid #48536a;border-radius:14px;background:#f4f4f4;box-shadow:0 12px 30px #0003;touch-action:none}
 .shared-canvas-wrap .draw-canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;margin:0;border:0;border-radius:0;background:transparent;touch-action:none}
 .shared-preview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -46,7 +46,7 @@
 @media(max-width:600px){.shared-toolbar{padding:10px}.shared-palette{grid-template-columns:repeat(8,minmax(22px,1fr));gap:7px}.shared-size{width:100%;justify-content:center}.shared-size input{flex:1;max-width:190px}.shared-tool-row{gap:7px}.shared-tool{padding:8px 10px;font-size:12px}}
 .scoreboard{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.score-chip{border:1px solid var(--stroke);background:#192233;border-radius:11px;padding:7px 10px;font-size:12px}.role-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.party-action{width:100%;text-align:left;padding:12px;border:1px solid var(--stroke);border-radius:12px;background:#1a2231;color:white;margin:4px 0}.party-action:hover{border-color:var(--accent)}.party-action:disabled{opacity:.4}.draw-timer{font-size:22px;font-weight:850;text-align:center;color:#b9aaff}.game-progress{height:8px;background:#222b3c;border-radius:99px;overflow:hidden;margin:12px 0}.game-progress>i{display:block;height:100%;background:linear-gradient(90deg,#8d79ff,#5ed8e6)}.players{display:flex;gap:8px;flex-wrap:wrap}.player{border:1px solid var(--stroke);padding:7px 10px;border-radius:99px;color:#c5cde0;font-size:12px}.player.me{border-color:#8277dc;color:#c8bdff}.footer{text-align:center;color:#66738b;font-size:12px;margin-top:42px}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222a3c;border:1px solid #3a4762;color:white;padding:11px 17px;border-radius:14px;box-shadow:var(--shadow);z-index:10;max-width:90vw;text-align:center}.back{margin-top:18px}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:32px 25px}.hero:after{right:5px;font-size:150px}.animal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:480px){.quiz-options{grid-template-columns:1fr}.shell{padding:16px 14px 48px}.top{padding-bottom:22px}.hero{padding:27px 20px;border-radius:22px}.grid{gap:9px}.card{min-height:155px;padding:14px}.card .emoji{font-size:30px}.section-head h2{font-size:20px}.panel{padding:16px}.status{font-size:10px}.animal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.shell{padding:16px 14px 48px}.top{padding-bottom:22px}.hero{padding:27px 20px;border-radius:22px}.grid{gap:9px}.card{min-height:155px;padding:14px}.card .emoji{font-size:30px}.section-head h2{font-size:20px}.panel{padding:16px}.status{font-size:10px}.animal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .color-game-felt{max-width:900px;margin:12px auto;padding:18px;border:2px solid #78b987;border-radius:20px;background:linear-gradient(145deg,#07531a,#003d10);box-shadow:inset 0 0 0 5px #ffffff12,0 14px 36px #0007;color:#f8fff8}
 .color-wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;margin:16px auto}
@@ -368,7 +368,7 @@ body[data-theme-mode="night"] .visual-spark{
       <div class="visual-spark spark-one">✦</div><div class="visual-spark spark-two">✧</div>
     </div>
   </section>
-  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>20</b> игр <i>·</i> выбери и начни</span></div>
+  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>18</b> игр <i>·</i> выбери и начни</span></div>
   <section class="grid" id="catalog">
     <button class="card" onclick="openGame('ttt')"><span class="arrow">↗</span><span class="emoji">⭕</span><b>Крестики-нолики</b><small>Два игрока · Комната по ссылке</small></button>
     <button class="card" onclick="openGame('rps')"><span class="arrow">↗</span><span class="emoji">✊</span><b>Камень, ножницы, бумага</b><small>Два игрока · Кто победит?</small></button>
@@ -379,8 +379,6 @@ body[data-theme-mode="night"] .visual-spark{
     <button class="card" onclick="openGame('memory')"><span class="arrow">↗</span><span class="emoji">🧠</span><b>Память</b><small>Найди одинаковые пары</small></button>
     <button class="card" onclick="openGame('guess')"><span class="arrow">↗</span><span class="emoji">🔢</span><b>Угадай число</b><small>Число от 1 до 100</small></button>
     <button class="card" onclick="openGame('reaction')"><span class="arrow">↗</span><span class="emoji">⚡</span><b>Тест реакции</b><small>Проверь скорость нажатия</small></button>
-    <button class="card" onclick="openGame('clicker')"><span class="arrow">↗</span><span class="emoji">🎯</span><b>Кликер</b><small>Клики за 10 секунд</small></button>
-    <button class="card" onclick="openGame('quiz')"><span class="arrow">↗</span><span class="emoji">❓</span><b>Викторина</b><small>10 вопросов на знания</small></button>
     <button class="card" onclick="openGame('mafia')"><span class="arrow">↗</span><span class="emoji">🕵️</span><b>Мафия</b><small>4–8 игроков · Найди мафию</small></button>
     <button class="card" onclick="openGame('crocodile')"><span class="arrow">↗</span><span class="emoji">🎨</span><b>Крокодил</b><small>3–8 игроков · Рисуй и угадывай</small></button>
     <button class="card" onclick="openGame('canvas')"><span class="arrow">↗</span><span class="emoji">🖌️</span><b>Общий холст</b><small>2–8 игроков · Рисуйте вместе</small></button>
@@ -479,7 +477,7 @@ function applyProfileLossPenalty(s){
   return {deducted};
 }
 updateProfilePointsDisplay();
-const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],clicker:['🎯 Кликер','Набери как можно больше кликов за 10 секунд.'],quiz:['❓ Викторина','Ответь на 10 случайных вопросов.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],trivia:['⚡ Блиц-викторина','Соревнуйтесь вдвоём или втроём в 10 вопросах.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.']};
+const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],trivia:['⚡ Блиц-викторина','Соревнуйтесь вдвоём или втроём в 10 вопросах.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.']};
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
 let lastColorWheelAnimationKey=null;
 let battleshipOrientation="horizontal";
@@ -539,7 +537,7 @@ function openGame(game){
   $('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';
   $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
   if(game==='magic')renderMagic();if(game==='memory')startMemory();if(game==='guess')renderGuess();
-  if(game==='reaction')renderReaction();if(game==='clicker')renderClicker();if(game==='quiz')startQuiz();
+  if(game==='reaction')renderReaction();
 }
 function closeGame(){stopMiniTimers();currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
 function handleMessage(m){if(m.type==='error'){notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share"><code>${roomLink(roomId)}</code><button class="secondary" onclick="copyInvite()">Скопировать приглашение</button></div>`;return}if(m.type==='state'){roomState=m;renderRoom();return}if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
@@ -1101,61 +1099,6 @@ function reactionAction(){
     result.textContent=(ms<reactionAiMs?'🏆 Ты быстрее! ':'🤖 ИИ быстрее. ')+ms+' мс · ИИ: '+reactionAiMs+' мс.';
   }
 }
-
-// Ten-second clicker.
-let clickCount=0,clickDeadline=0,clickAiCount=0;
-function renderClicker(){
-  stopMiniTimers();clickCount=0;
-  $('gameArea').innerHTML='<div class="big-number" id="clickCount">0</div><div class="mini-stat"><span id="clickTime">Время: 10.0 с</span></div><div class="game-progress"><i id="clickProgress" style="width:100%"></i></div><div class="choices"><button id="clickButton" class="primary" style="min-width:190px;padding:24px" onclick="tapClicker()" disabled>Сначала нажми «Старт»</button></div><div class="choices"><button class="secondary" onclick="startClicker()">▶ Старт на 10 секунд</button></div><div id="clickResult" class="notice">Нажимай как можно быстрее!</div>';
-}
-function startClicker(){
-  stopMiniTimers();clickCount=0;clickAiCount=55+Math.floor(Math.random()*36);clickDeadline=Date.now()+10000;
-  $('clickCount').textContent='0';$('clickTime').textContent='Время: 10.0 с';$('clickProgress').style.width='100%';$('clickButton').disabled=false;$('clickButton').textContent='НАЖИМАЙ!';$('clickResult').textContent='Поехали!';
-  miniInterval=setInterval(()=>{
-    const left=Math.max(0,clickDeadline-Date.now());$('clickTime').textContent='Время: '+(left/1000).toFixed(1)+' с';$('clickProgress').style.width=(left/10000*100)+'%';
-    if(left<=0){stopMiniTimers();$('clickButton').disabled=true;$('clickButton').textContent='Время вышло';$('clickResult').textContent='Ты: '+clickCount+' кликов · 🤖 ИИ: '+clickAiCount+'. '+(clickCount>clickAiCount?'🏆 Ты победил!':clickCount<clickAiCount?'ИИ победил!':'Ничья!');}
-  },50);
-}
-function tapClicker(){if(Date.now()>=clickDeadline||!miniInterval)return;clickCount++;$('clickCount').textContent=String(clickCount);}
-
-// Ten-question quiz.
-const quizBank=[
-  ['Сколько планет в Солнечной системе?',['8','7','9','10'],0],
-  ['Какой океан самый большой?',['Атлантический','Тихий','Индийский','Северный Ледовитый'],1],
-  ['Сколько сторон у шестиугольника?',['5','6','7','8'],1],
-  ['Как называется столица Франции?',['Рим','Мадрид','Париж','Берлин'],2],
-  ['Какое животное самое крупное на Земле?',['Синий кит','Слон','Жираф','Белая акула'],0],
-  ['Сколько минут в одном часе?',['30','45','60','100'],2],
-  ['Какой газ растения поглощают из воздуха?',['Кислород','Углекислый газ','Азот','Водород'],1],
-  ['Какой континент самый большой?',['Африка','Европа','Австралия','Азия'],3],
-  ['Сколько будет 9 × 7?',['56','63','72','49'],1],
-  ['Какая планета известна как Красная планета?',['Венера','Марс','Юпитер','Меркурий'],1],
-  ['Как называется замёрзшая вода?',['Пар','Туман','Лёд','Роса'],2],
-  ['Сколько цветов обычно выделяют в радуге?',['5','6','7','8'],2],
-  ['Какая птица не умеет летать и живёт в Антарктиде?',['Орёл','Пингвин','Ласточка','Сова'],1],
-  ['Какой металл жидкий при комнатной температуре?',['Железо','Алюминий','Ртуть','Медь'],2],
-  ['Сколько дней в високосном году?',['364','365','366','367'],2],
-  ['Какая звезда ближе всего к Земле?',['Сириус','Солнце','Полярная звезда','Вега'],1],
-  ['Какой прибор измеряет температуру?',['Барометр','Термометр','Компас','Микроскоп'],1],
-  ['Сколько будет 12 × 2?',['12','24','120','144'],1]
-];
-let quizQuestions=[],quizIndex=0,quizScore=0,quizAiScore=0,quizAiCorrect=false,quizLocked=false;
-function startQuiz(){quizQuestions=shuffled(quizBank).slice(0,10);quizIndex=0;quizScore=0;quizAiScore=0;quizAiCorrect=false;quizLocked=false;renderQuiz();}
-function renderQuiz(){
-  if(quizIndex>=quizQuestions.length){
-    $('gameArea').innerHTML='<div class="big-number">'+quizScore+'/10</div><div class="notice">🤖 ИИ: '+quizAiScore+'/10 · '+(quizScore>quizAiScore?'🏆 Ты победил!':quizScore<quizAiScore?'ИИ победил!':'Ничья!')+'</div><div class="notice">'+(quizScore===10?'Идеально! Ни одной ошибки.':quizScore>=7?'Отличный результат!':quizScore>=4?'Неплохо! Можно попробовать ещё.':'Попробуй ещё раз — получится лучше!')+'</div><div class="choices"><button class="primary" onclick="startQuiz()">🔄 Новая викторина</button></div>';
-    return;
-  }
-  const q=quizQuestions[quizIndex];let html='<div class="mini-stat"><span>Вопрос '+(quizIndex+1)+' из 10</span><span>Правильно: '+quizScore+'</span></div><div class="game-progress"><i style="width:'+((quizIndex)/10*100)+'%"></i></div><h3 style="text-align:center;margin:22px 0">'+escapeHtml(q[0])+'</h3><div class="quiz-options">';
-  q[1].forEach((option,i)=>{html+='<button class="quiz-option" onclick="answerQuiz('+i+')">'+escapeHtml(option)+'</button>';});
-  html+='</div><div id="quizFeedback"></div>';$('gameArea').innerHTML=html;
-}
-function answerQuiz(index){
-  if(quizLocked)return;quizLocked=true;const q=quizQuestions[quizIndex],correct=index===q[2];quizAiCorrect=Math.random()<0.76;if(correct)quizScore++;if(quizAiCorrect)quizAiScore++;
-  document.querySelectorAll('.quiz-option').forEach((b,i)=>{b.disabled=true;if(i===q[2])b.style.borderColor='#70d6a0';else if(i===index)b.style.borderColor='#ff778e';});
-  $('quizFeedback').innerHTML='<div class="notice">'+(correct?'✅ Верно!':'❌ Не совсем. Правильный ответ: '+escapeHtml(q[1][q[2]]))+'</div><div class="notice">🤖 ИИ '+(quizAiCorrect?'ответил верно.':'ошибся.')+' · Счёт ИИ: '+quizAiScore+'</div><div class="choices"><button class="primary" onclick="nextQuiz()">Дальше →</button></div>';
-}
-function nextQuiz(){quizIndex++;quizLocked=false;renderQuiz();}
 
 window.addEventListener('load',()=>{const room=params.get('room')||localStorage.getItem('ugrax:lastRoom');if(room)startJoin(room);else connect().catch(()=>{});});
 </script>
