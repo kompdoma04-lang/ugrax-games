@@ -921,6 +921,111 @@ body:not([data-theme-mode="night"]) .toast{
   body:not([data-theme-mode="night"]) .card{background:rgba(235,238,244,.78)}
 }
 
+
+/* UGRAX DEEPER GREY DAY THEME */
+body:not([data-theme-mode="night"]){
+  --bg:#c6c9d1;
+  --panel:rgba(187,191,201,.88);
+  --panel2:rgba(198,202,211,.92);
+  --stroke:rgba(67,77,96,.23);
+  --text:#303847;
+  --muted:#626d80;
+  --shadow:0 20px 48px rgba(48,57,73,.13);
+  background:
+    radial-gradient(ellipse at 12% -8%,rgba(245,246,249,.18),transparent 38%),
+    radial-gradient(ellipse at 94% 10%,rgba(160,168,184,.20),transparent 34%),
+    linear-gradient(145deg,#c1c4cc,#cdd0d7 55%,#bec2cb);
+  color:var(--text);
+}
+body:not([data-theme-mode="night"]) .hero{
+  background:linear-gradient(125deg,rgba(190,194,204,.68),rgba(176,182,195,.57) 58%,rgba(193,198,208,.64));
+  border-color:rgba(76,86,105,.20);
+  box-shadow:0 20px 46px rgba(48,57,73,.12),inset 0 1px 0 rgba(255,255,255,.22);
+}
+body:not([data-theme-mode="night"]) .float-card,
+body:not([data-theme-mode="night"]) .status,
+body:not([data-theme-mode="night"]) .game-count,
+body:not([data-theme-mode="night"]) .moon-theme-switch{
+  background:rgba(168,174,187,.36);
+  border-color:rgba(67,77,96,.22);
+  box-shadow:0 8px 22px rgba(48,57,73,.08),inset 0 1px 0 rgba(255,255,255,.18);
+}
+body:not([data-theme-mode="night"]) .card{
+  color:#303847;
+  border:1px solid rgba(61,72,91,.25);
+  background:rgba(91,101,120,.095);
+  box-shadow:0 8px 22px rgba(48,57,73,.08),inset 0 1px 0 rgba(255,255,255,.13);
+  backdrop-filter:blur(20px) saturate(115%);
+  -webkit-backdrop-filter:blur(20px) saturate(115%);
+}
+body:not([data-theme-mode="night"]) .card:before{
+  background:linear-gradient(125deg,rgba(255,255,255,.10),transparent 42%,transparent 72%,rgba(255,255,255,.035));
+}
+body:not([data-theme-mode="night"]) .card:hover{
+  border-color:rgba(61,72,91,.38);
+  background:rgba(255,255,255,.13);
+  box-shadow:0 13px 28px rgba(48,57,73,.12),inset 0 1px 0 rgba(255,255,255,.20);
+}
+body:not([data-theme-mode="night"]) .panel,
+body:not([data-theme-mode="night"]) #gameStage #gamePanel,
+body:not([data-theme-mode="night"]) .share,
+body:not([data-theme-mode="night"]) .notice,
+body:not([data-theme-mode="night"]) .ai-mode-card,
+body:not([data-theme-mode="night"]) .party-box,
+body:not([data-theme-mode="night"]) .role-card,
+body:not([data-theme-mode="night"]) .shared-toolbar{
+  background:rgba(183,188,199,.78);
+  border-color:rgba(67,77,96,.22);
+  box-shadow:0 12px 28px rgba(48,57,73,.09),inset 0 1px 0 rgba(255,255,255,.20);
+}
+body:not([data-theme-mode="night"]) #gameStage #gamePanel{
+  background:rgba(190,194,204,.97);
+}
+body:not([data-theme-mode="night"]) .secondary,
+body:not([data-theme-mode="night"]) .ghost,
+body:not([data-theme-mode="night"]) .choice,
+body:not([data-theme-mode="night"]) .animal,
+body:not([data-theme-mode="night"]) .four-drop,
+body:not([data-theme-mode="night"]) .cell,
+body:not([data-theme-mode="night"]) .four-cell,
+body:not([data-theme-mode="night"]) .memory-tile,
+body:not([data-theme-mode="night"]) .party-action,
+body:not([data-theme-mode="night"]) .alive-pill,
+body:not([data-theme-mode="night"]) .player,
+body:not([data-theme-mode="night"]) .score-chip,
+body:not([data-theme-mode="night"]) .mini-stat span,
+body:not([data-theme-mode="night"]) .shared-tool{
+  color:#354052;
+  background:rgba(151,158,173,.34);
+  border-color:rgba(67,77,96,.23);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.17),0 5px 13px rgba(48,57,73,.055);
+}
+body:not([data-theme-mode="night"]) .field,
+body:not([data-theme-mode="night"]) input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+body:not([data-theme-mode="night"]) textarea{
+  color:#303847;
+  background:rgba(205,208,216,.72);
+  border-color:rgba(67,77,96,.25);
+}
+body:not([data-theme-mode="night"]) .field::placeholder,
+body:not([data-theme-mode="night"]) input::placeholder,
+body:not([data-theme-mode="night"]) textarea::placeholder{color:#697487}
+body:not([data-theme-mode="night"]) .profile-points{
+  background:linear-gradient(125deg,rgba(183,188,199,.82),rgba(164,171,184,.70));
+  border-color:rgba(67,77,96,.22);
+}
+body:not([data-theme-mode="night"]) .toast{
+  color:#303847;
+  background:rgba(192,196,206,.96);
+  border-color:rgba(67,77,96,.23);
+}
+body:not([data-theme-mode="night"]) .section-head h2,
+body:not([data-theme-mode="night"]) .game-title h2,
+body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  body:not([data-theme-mode="night"]) .card{background:rgba(150,156,169,.48)}
+}
+
 </style>
 </head>
 <body>
@@ -1004,7 +1109,7 @@ function applyThemeMode(mode,save=true){
     button.setAttribute('title',night?'Выключить ночную тему':'Включить ночную тему');
   }
   const themeColor=document.querySelector('meta[name="theme-color"]');
-  if(themeColor)themeColor.setAttribute('content',night?'#050505':'#e7e9ef');
+  if(themeColor)themeColor.setAttribute('content',night?'#050505':'#c6c9d1');
   if(save){try{localStorage.setItem(NIGHT_MODE_KEY,night?'night':'normal');}catch{}}
 }
 function toggleNightMode(){
