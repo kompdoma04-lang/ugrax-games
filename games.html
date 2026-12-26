@@ -791,18 +791,19 @@ function renderBlackWhite(s){
   const scoreHtml='<div class="blackwhite-score">'+ranking.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.score||0} очк.</span>`).join('')+'</div>';
   const roundKey=`${roomId||''}:${s.round||1}`;
   if(s.phase==='reveal'&&blackWhiteSpinDoneKey!==roundKey){
-    if(blackWhiteAnimationKey!==roundKey){
-      blackWhiteAnimationKey=roundKey;
-      if(blackWhiteSpinTimer)clearTimeout(blackWhiteSpinTimer);
-      blackWhiteSpinTimer=setTimeout(()=>{
+    // Keep the existing DOM animation intact if another room-state packet arrives.
+    // Replacing innerHTML here would restart the CSS animation from frame zero.
+    if(blackWhiteAnimationKey===roundKey)return;
+    blackWhiteAnimationKey=roundKey;
+    if(blackWhiteSpinTimer)clearTimeout(blackWhiteSpinTimer);
+    blackWhiteSpinTimer=setTimeout(()=>{
         blackWhiteSpinTimer=null;
         const latestState=roomState?.state||{};
         if(currentGame==='blackwhite'&&latestState.phase==='reveal'&&`${roomId||''}:${latestState.round||1}`===roundKey){
           blackWhiteSpinDoneKey=roundKey;
           renderBlackWhite(latestState);
         }
-      },4300);
-    }
+    },4300);
     const target=s.result_color==='white'?90:270;
     const targetRotation=7*360+target;
     $('gameArea').innerHTML=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span></div><div class="bw-spin-caption">ВСЕ ВЫБРАЛИ · БАРАБАН КРУТИТСЯ</div><div class="bw-wheel-stage"><div class="bw-wheel-pointer"></div><div class="bw-wheel-disk spinning" style="--bw-target:${targetRotation}deg"><div class="bw-wheel-center">UGRAX</div></div></div><div class="bw-wheel-legend"><span class="black">⚫ ЧЁРНОЕ</span><span class="white">⚪ БЕЛОЕ</span></div><div class="notice">Барабан выбирает цвет…</div></div>`;
