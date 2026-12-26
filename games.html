@@ -65,7 +65,23 @@
 .color-choice-row{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin:12px auto}
 .color-choice{min-width:110px;border:2px solid #e7f8e9;border-radius:10px;padding:12px 18px;background:#151515;color:#fff;font-weight:850}
 .color-choice:disabled{opacity:.5;cursor:default}.color-choice.red{background:#d51f2b}.color-choice.black{background:#111}.color-choice.green{background:#087d2c}
-.color-choice-title{text-align:center;color:#e8f6e9;font-weight:750;margin:12px 0 6px}.blackwhite-panel{max-width:760px;margin:12px auto;padding:18px;border:1px solid #d5e0dc;border-radius:16px;background:linear-gradient(145deg,#102018,#07110c);color:#fff}.blackwhite-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:520px;margin:18px auto}.blackwhite-choice{min-height:84px;border:2px solid #fff;border-radius:14px;font-size:23px;font-weight:900;color:#fff;box-shadow:0 7px 18px #0005}.blackwhite-choice.black{background:#101010}.blackwhite-choice.white{background:#f4f4f4;color:#121212;border-color:#cfd5dc}.blackwhite-choice:disabled{opacity:.55;cursor:default}.blackwhite-result{max-width:440px;margin:18px auto;padding:22px;text-align:center;border:3px solid #fff;border-radius:16px;font-weight:900;font-size:30px;box-shadow:0 10px 24px #0006}.blackwhite-result.black{background:#101010;color:#fff}.blackwhite-result.white{background:#fff;color:#111}.blackwhite-score{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.color-choice-title{text-align:center;color:#e8f6e9;font-weight:750;margin:12px 0 6px}
+.ludo-panel{max-width:900px;margin:12px auto;padding:16px;border:1px solid #35445e;border-radius:20px;background:linear-gradient(145deg,#172235,#101827);color:#eef4ff}
+.ludo-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ludo-dice{display:inline-grid;place-items:center;min-width:52px;height:52px;border:1px solid #7283a0;border-radius:14px;background:#202d42;font-size:30px;box-shadow:inset 0 1px 0 #ffffff20}
+.ludo-board{width:min(94vw,570px);aspect-ratio:1;margin:14px auto;padding:6px;display:grid;grid-template-columns:repeat(15,minmax(0,1fr));grid-template-rows:repeat(15,minmax(0,1fr));gap:2px;border:2px solid #34445d;border-radius:13px;background:#26344a;box-shadow:0 12px 28px #0005}
+.ludo-square{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px;border-radius:3px;overflow:hidden}
+.ludo-token{display:grid;place-items:center;width:78%;height:78%;min-width:10px;max-width:27px;max-height:27px;padding:0;border:2px solid #ffffffb8;border-radius:50%;font-size:clamp(7px,1.8vw,11px);font-weight:950;color:#fff;text-shadow:0 1px 2px #000a;box-shadow:0 1px 3px #0008;line-height:1}
+.ludo-token:disabled{cursor:default;opacity:1}
+.ludo-token.selectable{outline:2px solid #ffe27a;outline-offset:1px;animation:ludo-pulse 1s ease-in-out infinite alternate;cursor:pointer}
+@keyframes ludo-pulse{from{filter:brightness(1)}to{filter:brightness(1.45)}}
+.ludo-legend{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:10px 0}
+.ludo-player-chip{display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--stroke);border-radius:11px;background:#1a2231;font-size:12px}
+.ludo-dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px #ffffff40}
+.ludo-actions{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.ludo-hint{margin:10px 0;padding:11px 13px;border:1px solid #40516e;border-radius:12px;background:#121d2e;color:#cbd8eb;text-align:center;font-size:13px}
+@media(max-width:480px){.ludo-panel{padding:9px}.ludo-board{width:96vw;padding:3px;gap:1px}.ludo-token{min-width:8px;border-width:1px}}
+.blackwhite-panel{max-width:760px;margin:12px auto;padding:18px;border:1px solid #d5e0dc;border-radius:16px;background:linear-gradient(145deg,#102018,#07110c);color:#fff}.blackwhite-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:520px;margin:18px auto}.blackwhite-choice{min-height:84px;border:2px solid #fff;border-radius:14px;font-size:23px;font-weight:900;color:#fff;box-shadow:0 7px 18px #0005}.blackwhite-choice.black{background:#101010}.blackwhite-choice.white{background:#f4f4f4;color:#121212;border-color:#cfd5dc}.blackwhite-choice:disabled{opacity:.55;cursor:default}.blackwhite-result{max-width:440px;margin:18px auto;padding:22px;text-align:center;border:3px solid #fff;border-radius:16px;font-weight:900;font-size:30px;box-shadow:0 10px 24px #0006}.blackwhite-result.black{background:#101010;color:#fff}.blackwhite-result.white{background:#fff;color:#111}.blackwhite-score{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}
 .bw-wheel-stage{position:relative;width:min(72vw,330px);aspect-ratio:1;margin:24px auto 16px;padding:10px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#f8eab2,#b98d3b 52%,#5f421d 76%,#e0b75d 80%,#503313 100%);box-shadow:0 15px 34px #0008,inset 0 0 0 3px #fff8}
 .bw-wheel-pointer{position:absolute;z-index:3;top:-2px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #fff4c4;filter:drop-shadow(0 3px 4px #0009)}
 .bw-wheel-disk{position:relative;width:100%;height:100%;border:5px solid #e4ca85;border-radius:50%;background:conic-gradient(#101010 0deg 180deg,#f7f7f7 180deg 360deg);box-shadow:inset 0 0 0 4px #ffffff38,0 6px 12px #0008;transform:rotate(0deg)}
@@ -393,7 +409,7 @@ body[data-theme-mode="night"] .visual-spark{
       <div class="visual-spark spark-one">✦</div><div class="visual-spark spark-two">✧</div>
     </div>
   </section>
-  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>17</b> игр <i>·</i> выбери и начни</span></div>
+  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>18</b> игр <i>·</i> выбери и начни</span></div>
   <section class="grid" id="catalog">
     <button class="card" onclick="openGame('ttt')"><span class="arrow">↗</span><span class="emoji">⭕</span><b>Крестики-нолики</b><small>Два игрока · Комната по ссылке</small></button>
     <button class="card" onclick="openGame('rps')"><span class="arrow">↗</span><span class="emoji">✊</span><b>Камень, ножницы, бумага</b><small>Два игрока · Кто победит?</small></button>
@@ -412,6 +428,7 @@ body[data-theme-mode="night"] .visual-spark{
     <button class="card" onclick="openGame('battleship')"><span class="arrow">↗</span><span class="emoji">🚢</span><b>Морской бой</b><small>2 игрока · Найди корабли соперника</small></button>
     <button class="card" onclick="openGame('colorwheel')"><span class="arrow">↗</span><span class="emoji">🎡</span><b>Барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
     <button class="card" onclick="openGame('blackwhite')"><span class="arrow">↗</span><span class="emoji">⚫⚪</span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
+    <button class="card" onclick="openGame('ludo')"><span class="arrow">↗</span><span class="emoji">🎲</span><b>Лудо</b><small>2–4 игрока · Гонка четырёх фишек до финиша</small></button>
   </section>
   <section class="panel hidden" id="gamePanel">
     <div class="game-title"><div><h2 id="gameName">Игра</h2><p id="gameSubtitle"></p></div><button class="ghost" onclick="closeGame()">✕ Закрыть</button></div>
@@ -476,7 +493,7 @@ function refillProfilePoints(){
 }
 const PROFILE_WIN_REWARD=10;
 const PROFILE_LOSS_PENALTY=10;
-const PROFILE_RESULT_GAMES=new Set(['ttt','rps','dice','coin','animal','four','battleship','mafia','spy','colorwheel','blackwhite']);
+const PROFILE_RESULT_GAMES=new Set(['ttt','rps','dice','coin','animal','four','battleship','mafia','spy','colorwheel','blackwhite','ludo']);
 const processedProfileResults=new Map();
 function applyProfileResultPoints(s){
   if(!roomState?.finished||!PROFILE_RESULT_GAMES.has(currentGame)||!roomId||!roomState.you)return null;
@@ -534,7 +551,7 @@ function applyProfileResultPoints(s){
   return change;
 }
 updateProfilePointsDisplay();
-const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.']};
+const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],ludo:['🎲 Лудо','2–4 игрока. Выведи все четыре фишки из дома, пройди круг и первым доберись до финиша.']};
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
 let lastColorWheelAnimationKey=null;
 let blackWhiteAnimationKey=null,blackWhiteSpinDoneKey=null,blackWhiteSpinTimer=null;
@@ -576,18 +593,18 @@ async function startJoin(id){
     send({action:'join',room:id,pid,name});
   }catch(e){notify(e.message);$('gameArea').innerHTML='<div class="notice">'+escapeHtml(e.message)+'</div><button class="primary" onclick="startJoin(\''+id+'\')">Попробовать снова</button>';}
 }
-const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','canvas','blackwhite','colorwheel'];
+const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','canvas','blackwhite','colorwheel','ludo'];
 function openGame(game){
   stopMiniTimers();
   if(MULTIPLAYER_GAMES.includes(game)){
     currentGame=game;$('gamePanel').classList.remove('hidden');
     $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
-    const aiAllowed=game!=='colorwheel';
+    const aiAllowed=game!=='colorwheel'&&game!=='ludo';
     $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Позови компьютерного соперника или создай комнату для игры с другом.</p>'+ 
       '<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>'+ 
       '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'<button class="secondary" disabled>ИИ недоступен</button>')+ 
-      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">Барабан оставлен в режиме игры с друзьями.</div>')+'</div>';
+      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">'+(game==='ludo'?'Лудо доступно в режиме игры с друзьями.':'Барабан оставлен в режиме игры с друзьями.')+'</div>')+'</div>';
     $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});return;
   }
   currentGame=game;$('gamePanel').classList.remove('hidden');
@@ -620,6 +637,7 @@ function renderRoom(){
   if(currentGame==='battleship')renderBattleship(s);
   if(currentGame==='colorwheel')renderColorWheel(s);
   if(currentGame==='blackwhite')renderBlackWhite(s);
+  if(currentGame==='ludo')renderLudo(s);
   if(currentGame==='canvas')renderSharedCanvas(s);
 }
 function renderPartyLobby(){
@@ -674,6 +692,76 @@ function renderAnimal(s){
 }
 function secureIndex(length){const max=0x100000000-(0x100000000%length);const a=new Uint32Array(1);do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%length}
 function partyTargets(exceptId,aliveOnly=false){return (roomState.players||[]).filter(p=>p.id!==exceptId&&(!aliveOnly||p.alive!==false));}
+
+const LUDO_TRACK=[
+[6,1],[6,2],[6,3],[6,4],[6,5],[5,6],[4,6],[3,6],[2,6],[1,6],[0,6],[0,7],[0,8],
+[0,9],[1,9],[2,9],[3,9],[4,9],[5,9],[6,10],[6,11],[6,12],[6,13],[6,14],[7,14],[8,14],
+[9,14],[9,13],[9,12],[9,11],[9,10],[10,9],[11,9],[12,9],[13,9],[14,9],[14,8],[14,7],[14,6],
+[13,6],[12,6],[11,6],[10,6],[9,6],[9,5],[9,4],[9,3],[9,2],[9,1],[8,0],[7,0],[6,0]
+];
+const LUDO_LANES=[[[7,1],[7,2],[7,3],[7,4],[7,5],[7,6]],[[1,7],[2,7],[3,7],[4,7],[5,7],[6,7]],[[7,13],[7,12],[7,11],[7,10],[7,9],[7,8]],[[13,7],[12,7],[11,7],[10,7],[9,7],[8,7]]];
+const LUDO_YARDS=[[[1,1],[1,3],[3,1],[3,3]],[[1,11],[1,13],[3,11],[3,13]],[[11,11],[11,13],[13,11],[13,13]],[[11,1],[11,3],[13,1],[13,3]]];
+const LUDO_COLORS=['#e0525e','#39b9a2','#e7b94c','#668ee8'];
+const LUDO_NAMES=['Красные','Зелёные','Жёлтые','Синие'];
+const LUDO_DICE=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+function renderLudo(s){
+  const players=roomState.players||[], order=s.order||players.map(p=>p.id), tokens=s.tokens||{}, legal=new Set(s.legal_tokens||[]);
+  const seatById=new Map(order.map((id,index)=>[id,index]));
+  const myTurn=s.turn===roomState.you, dice=Number(s.dice||0);
+  const occupants=new Map();
+  const addToken=(r,c,token)=>{const key=r+','+c;if(!occupants.has(key))occupants.set(key,[]);occupants.get(key).push(token);};
+  players.forEach(p=>{
+    const seat=seatById.get(p.id);if(seat===undefined)return;
+    const pieces=tokens[p.id]||[-1,-1,-1,-1];
+    pieces.forEach((step,index)=>{
+      let cell;
+      if(step===-1)cell=LUDO_YARDS[seat][index];
+      else if(step<=51)cell=LUDO_TRACK[(seat*13+step)%52];
+      else cell=LUDO_LANES[seat][Math.min(5,step-52)];
+      if(cell)addToken(cell[0],cell[1],{pid:p.id,index,seat,selectable:p.id===roomState.you&&myTurn&&dice>0&&legal.has(index)});
+    });
+  });
+  const trackSet=new Set(LUDO_TRACK.map(([r,c])=>r+','+c));
+  const laneOwner=new Map();
+  LUDO_LANES.forEach((lane,seat)=>lane.forEach(([r,c])=>laneOwner.set(r+','+c,seat)));
+  const startCells=new Map([[LUDO_TRACK[0].join(','),0],[LUDO_TRACK[13].join(','),1],[LUDO_TRACK[26].join(','),2],[LUDO_TRACK[39].join(','),3]]);
+  const yardStyle=(r,c)=>{
+    if(r<=4&&c<=4)return LUDO_COLORS[0]+'22';
+    if(r<=4&&c>=10)return LUDO_COLORS[1]+'22';
+    if(r>=10&&c>=10)return LUDO_COLORS[2]+'22';
+    if(r>=10&&c<=4)return LUDO_COLORS[3]+'22';
+    return '';
+  };
+  let board='';
+  for(let r=0;r<15;r++)for(let c=0;c<15;c++){
+    const key=r+','+c, here=occupants.get(key)||[];
+    const isTrack=trackSet.has(key), lane=laneOwner.get(key), startSeat=startCells.get(key);
+    const isCenter=r>=6&&r<=8&&c>=6&&c<=8;
+    const yard=yardStyle(r,c);
+    let background=yard||'#172235',border='1px solid #ffffff08';
+    if(isTrack){background='#e8edf5';border='1px solid #aeb9ca';}
+    if(lane!==undefined){background=LUDO_COLORS[lane]+'b8';border='1px solid #ffffff66';}
+    if(startSeat!==undefined){background=LUDO_COLORS[startSeat];border='2px solid #fff';}
+    if(isCenter){background=(r===7&&c===7)?'linear-gradient(135deg,#e0525e 0 25%,#39b9a2 25% 50%,#e7b94c 50% 75%,#668ee8 75%)':'#26354d';border='1px solid #71819a';}
+    const tokensHtml=here.map(t=>'<button class="ludo-token '+(t.selectable?'selectable':'')+'" style="background:'+LUDO_COLORS[t.seat]+'" title="'+LUDO_NAMES[t.seat]+' · фишка '+(t.index+1)+'" aria-label="'+LUDO_NAMES[t.seat]+', фишка '+(t.index+1)+'" '+(t.selectable?'':'disabled')+' onclick="action({action:\'ludo_move\',token:'+t.index+'})">'+(t.index+1)+'</button>').join('');
+    const centerIcon=isCenter&&r===7&&c===7?'🏁':'';
+    const trackMark=startSeat!==undefined&&!here.length?'★':'';
+    const content=tokensHtml||centerIcon||trackMark;
+    board+='<div class="ludo-square" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';background:'+background+';border:'+border+'">'+content+'</div>';
+  }
+  const legend=players.map(p=>{
+    const seat=seatById.get(p.id),color=LUDO_COLORS[seat]||'#fff',count=(tokens[p.id]||[]).filter(x=>x===57).length;
+    return '<span class="ludo-player-chip"><i class="ludo-dot" style="background:'+color+'"></i>'+escapeHtml(p.name)+' · '+(LUDO_NAMES[seat]||'')+' · финиш '+count+'/4'+(p.id===roomState.you?' · ты':'')+'</span>';
+  }).join('');
+  const current=players.find(p=>p.id===s.turn);
+  let status=roomState.finished?'Партия завершена.':(myTurn?(dice?'Твой ход: выбери подсвеченную фишку.':'Твой ход: бросай кубик.'):'Ход игрока '+(current?escapeHtml(current.name):'соперника')+'.');
+  if(!roomState.finished&&s.last_message)status+=' '+escapeHtml(s.last_message);
+  const rollButton=myTurn&&!roomState.finished&&!dice?'<button class="primary" onclick="action({action:\'ludo_roll\'})">🎲 Бросить кубик</button>':'';
+  const diceDisplay=dice?LUDO_DICE[dice]:'—';
+  let out='<div class="ludo-panel"><div class="ludo-topline"><b>🎲 Лудо · первый к финишу</b><span class="ludo-dice">'+diceDisplay+'</span></div><div class="ludo-legend">'+legend+'</div><div class="ludo-board">'+board+'</div><div class="ludo-hint">'+status+'</div><div class="ludo-actions">'+rollButton+'</div><div class="notice">Шестёрка выводит фишку из дома и даёт дополнительный ход. Нужно ровно столько очков, сколько осталось до финиша. На стартовых клетках фишки защищены.</div></div>';
+  if(roomState.finished)out+=renderEnd(s);
+  $('gameArea').innerHTML=out;
+}
 function renderFour(s){
   const board=s.board||Array.from({length:6},()=>Array(7).fill(null));
   const isTurn=s.turn===roomState.you;
