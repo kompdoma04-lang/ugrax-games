@@ -1297,12 +1297,18 @@ async def _handle_room_action(room, player_id, action, data):
                     "x2": max(0.0, min(1.0, float(raw.get("x2")))),
                     "y2": max(0.0, min(1.0, float(raw.get("y2")))),
                     "color": str(raw.get("color", "#111111")),
-                    "width": max(0.002, min(0.03, float(raw.get("width", 0.007)))),
+                    "width": max(0.001, min(0.05, float(raw.get("width", 0.007)))),
                 }
             except (TypeError, ValueError):
                 return "Не удалось прочитать линию рисунка."
-            allowed_colors = {"#111111", "#ffffff", "#ff5d73", "#ffbd4a", "#70d6a0", "#5ed8e6", "#8d79ff", "#3b82f6"}
-            if line["color"] not in allowed_colors:
+            color_value = line["color"]
+            valid_hex = (
+                isinstance(color_value, str)
+                and len(color_value) == 7
+                and color_value.startswith("#")
+                and all(ch in "0123456789abcdefABCDEF" for ch in color_value[1:])
+            )
+            if not valid_hex:
                 line["color"] = "#111111"
             strokes = state.setdefault("strokes", [])
             if len(strokes) >= 5000:
@@ -1314,6 +1320,13 @@ async def _handle_room_action(room, player_id, action, data):
             state["strokes"] = []
             room["last_active"] = _now()
             return {"clear_canvas": True}
+        if action == "canvas_undo":
+            strokes = state.setdefault("strokes", [])
+            if not strokes:
+                return "На холсте пока нечего отменять."
+            strokes.pop()
+            room["last_active"] = _now()
+            return None
 
     if room["finished"]:
         return "Эта игра уже завершена. Нажмите «Играть снова», чтобы начать новый раунд."
@@ -1872,7 +1885,8 @@ async def games_websocket(request):
                     elif isinstance(outcome, dict) and "draw_line" in outcome:
                         payload = {"type": "draw_line", "line": outcome["draw_line"]}
                         for participant in list(room["players"]):
-                            await _send(participant.get("ws"), payload)
+                            if participant.get("id") != current_player:
+                                await _send(participant.get("ws"), payload)
                         await _broadcast(room)
                     elif isinstance(outcome, dict) and outcome.get("clear_canvas"):
                         for participant in list(room["players"]):
