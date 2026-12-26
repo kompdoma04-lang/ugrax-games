@@ -19,7 +19,7 @@ from aiogram.types import (
     CallbackQuery,
     Message,
 )
-from aiogram.filters import CommandStart
+from aiogram.filters import Command, CommandStart
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.webhook.aiohttp_server import (
     SimpleRequestHandler,
@@ -960,6 +960,45 @@ def animal_game_keyboard(gid, animals, remaining):
 
 
 # ============================================================
+# MAGIC BALL
+# ============================================================
+
+MAGIC_BALL_ANSWERS = (
+    "Да",
+    "Нет",
+    "Может быть",
+    "Скорее да",
+    "Скорее нет",
+    "Определённо да",
+    "Определённо нет",
+    "Не сегодня",
+    "Спроси позже",
+    "Пока неизвестно",
+    "Шансы высоки",
+    "Шансы малы",
+    "Всё указывает на «да»",
+    "Знаки говорят «нет»",
+    "Не рассчитывай на это",
+    "Время покажет",
+    "Ответ скрыт",
+    "Никогда",
+    "Очень вероятно",
+    "Маловероятно",
+)
+
+
+def magic_ball_keyboard(gid):
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[
+            InlineKeyboardButton(
+                text="🔮 Получить ответ",
+                callback_data=f"mb:answer:{gid}",
+            )
+        ]]
+    )
+
+
+# ============================================================
 # INLINE MENU
 # ============================================================
 
@@ -1119,38 +1158,51 @@ async def inline_games(query: InlineQuery):
 
     elif search in ("шар", "магический шар", "шарик"):
         results.append(make_article(
-            "magic_ball_menu",
+            "magic_ball_help",
             "🔮 Магический шар",
-            "Задай вопрос — получи ответ",
-            "🔮 Магический шар готов ответить!\n\n"
-            "Напиши:\n"
-            "@UGRAXGamesBot шар твой вопрос",
+            "Задай вопрос и получи случайный ответ",
+            "🔮 Чтобы задать вопрос, напиши:\n"
+            "@UGRAXGamesBot шар твой вопрос\n\n"
+            "После отправки нажми кнопку «Получить ответ».",
         ))
 
     elif search.startswith("шар "):
-        parts = query.query.strip().split(maxsplit=1)
-        question = parts[1].strip() if len(parts) > 1 else ""
+        question = query.query.strip()[len("шар "):].strip()
 
         if not question:
             results.append(make_article(
                 "magic_ball_empty",
                 "🔮 Напиши вопрос",
                 "Добавь вопрос после слова «шар»",
-                "Пример:\n"
-                "@UGRAXGamesBot шар я сегодня выиграю?",
+                "Пример:\n@UGRAXGamesBot шар я сегодня выиграю?",
             ))
         else:
-            answer = random.choice(("Да", "Нет"))
+            gid = create_game(
+                "magic_ball",
+                question=question[:300],
+                answered=False,
+            )
             results.append(make_article(
-                f"magic_ball_{uuid.uuid4().hex}",
-                f"🔮 {answer}!",
-                f"Вопрос: {question[:100]}",
-                "🔮 Магический шар отвечает!\n\n"
+                f"magic_ball_{gid}",
+                "🔮 Магический шар",
+                f"Вопрос: {question[:100]} — нажми, чтобы получить ответ",
+                "🔮 Вопрос отправлен!\n\n"
                 f"❓ {question[:300]}\n\n"
-                f"✨ Ответ: {answer}!",
+                "Нажми кнопку ниже, чтобы шар ответил.",
+                magic_ball_keyboard(gid),
             ))
 
     elif not search:
+        results.append(make_article(
+            "magic_ball_menu",
+            "🔮 Магический шар",
+            "Задай вопрос — получи случайный ответ",
+            "🔮 Магический шар!\n\n"
+            "Напиши в поиске:\n"
+            "@UGRAXGamesBot шар твой вопрос\n\n"
+            "Отправь карточку и нажми «Получить ответ».",
+        ))
+
         gid = create_game(
             "rps",
             choices={},
@@ -1242,6 +1294,54 @@ async def inline_games(query: InlineQuery):
         cache_time=0,
         is_personal=True,
     )
+
+
+# ============================================================
+# MAGIC BALL CALLBACK — REVEAL AFTER SENDING
+# ============================================================
+
+@dp.callback_query(F.data.startswith("mb:"))
+async def magic_ball_callback(call: CallbackQuery):
+    parts = parse_callback(call.data, "mb")
+
+    if not parts or parts[1] != "answer":
+        await call.answer("Некорректная кнопка.", show_alert=True)
+        return
+
+    gid = parts[2]
+
+    async with get_game_lock(gid):
+        game = get_game(gid)
+
+        if not game or game.get("type") != "magic_ball":
+            await call.answer(
+                "🔮 Эта карточка уже устарела. Задай новый вопрос.",
+                show_alert=True,
+            )
+            return
+
+        if game.get("answered"):
+            await call.answer("Шар уже ответил!", show_alert=True)
+            return
+
+        question = str(game.get("question", ""))[:300]
+        answer = secrets.choice(MAGIC_BALL_ANSWERS)
+        game["answered"] = True
+        save_game(gid)
+
+        answer_text = (
+            "🔮 Магический шар отвечает!\n\n"
+            f"❓ {question}\n\n"
+            f"✨ {answer}!"
+        )
+
+        if call.inline_message_id:
+            await call.answer("🔮 Магический шар ответил!")
+            await safe_edit(call, answer_text, None)
+        else:
+            await call.answer(answer_text, show_alert=True)
+
+        remove_game(gid)
 
 
 # ============================================================
@@ -2477,12 +2577,31 @@ async def open_box(call: CallbackQuery):
 # ============================================================
 # START
 # ============================================================
+@dp.message(Command("ball"))
+async def magic_ball_command(message: Message):
+    parts = (message.text or "").split(maxsplit=1)
+    question = parts[1].strip() if len(parts) > 1 else ""
+
+    if not question:
+        await message.reply("🔮 Напиши вопрос после команды /ball")
+        return
+
+    answer = secrets.choice(MAGIC_BALL_ANSWERS)
+    await message.reply(
+        "🔮 Магический шар отвечает!\n\n"
+        f"❓ {question[:300]}\n\n"
+        f"✨ {answer}!"
+    )
+
+
 @dp.message(CommandStart())
 async def start(message: Message):
     await message.answer(
         "🎮 UGRAX Games\n\n"
         "Чтобы открыть список игр, напиши в любом чате:\n"
         "@UGRAXGamesBot\n\n"
+        "🔮 Магический шар в личном чате:\n"
+        "/ball твой вопрос\n\n"
         "❤️ Сердечко:\n"
         "@UGRAXGamesBot сердечко\n\n"
         "📦 Обычная коробка:\n"
