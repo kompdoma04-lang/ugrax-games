@@ -446,6 +446,38 @@ function addProfilePoints(amount){
   try{localStorage.setItem(PROFILE_POINTS_KEY,String(profilePoints));}catch{}
   updateProfilePointsDisplay();
 }
+const PROFILE_LOSS_PENALTY=10;
+const PROFILE_PENALTY_GAMES=new Set(['ttt','rps','animal','four','battleship','trivia','mafia','spy']);
+const processedLossPenalties=new Set();
+function applyProfileLossPenalty(s){
+  if(!roomState?.finished||!PROFILE_PENALTY_GAMES.has(currentGame)||!roomId||!roomState.you)return null;
+  const result=s?.result||{};
+  if(result.draw)return null;
+  const winners=Array.isArray(result.winners)?result.winners:(result.winner?[result.winner]:[]);
+  if(!winners.length||winners.includes(roomState.you))return null;
+  const resultId=String(result.result_id||'');
+  if(!resultId)return null;
+  const key='ugrax:loss-penalty:'+roomId+':'+resultId;
+  if(processedLossPenalties.has(key))return {deducted:0};
+  try{
+    const previous=localStorage.getItem(key);
+    if(previous!==null){
+      const amount=Number.parseInt(previous,10);
+      processedLossPenalties.add(key);
+      return {deducted:Number.isFinite(amount)?amount:0};
+    }
+  }catch{}
+  processedLossPenalties.add(key);
+  const before=profilePoints;
+  profilePoints=Math.max(0,profilePoints-PROFILE_LOSS_PENALTY);
+  const deducted=before-profilePoints;
+  try{
+    localStorage.setItem(PROFILE_POINTS_KEY,String(profilePoints));
+    localStorage.setItem(key,String(deducted));
+  }catch{}
+  updateProfilePointsDisplay();
+  return {deducted};
+}
 updateProfilePointsDisplay();
 const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],clicker:['🎯 Кликер','Набери как можно больше кликов за 10 секунд.'],quiz:['❓ Викторина','Ответь на 10 случайных вопросов.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],trivia:['⚡ Блиц-викторина','Соревнуйтесь вдвоём или втроём в 10 вопросах.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.']};
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
@@ -543,7 +575,20 @@ function renderPartyLobby(){
   $('gameArea').innerHTML=html;
 }
 
-function renderEnd(s){if(!roomState.finished)return '';const res=s.result||{};const ready=roomState.rematch_ready||[];const mine=ready.includes(roomState.you);const total=roomState.ai_mode?(roomState.players||[]).filter(p=>!p.bot).length:(roomState.players||[]).length;return `<div class="notice">🏁 ${escapeHtml(res.text||'Игра завершена')}</div><div class="notice">Готовы сыграть снова: ${ready.length}/${total}</div><div class="choices"><button class="primary" onclick="action({action:'rematch'})" ${mine?'disabled':''}>${mine?'✓ Ты готов — ждём остальных':'🔄 Играть снова'}</button><button class="secondary" onclick="closeGame()">Выйти в каталог</button></div>`}
+function renderEnd(s){
+  if(!roomState.finished)return '';
+  const res=s.result||{};
+  const loss=applyProfileLossPenalty(s);
+  const lossNotice=loss
+    ? (loss.deducted>0
+      ? '<div class="notice">−'+loss.deducted+' очков за поражение. Баланс: '+profilePoints.toLocaleString('ru-RU')+'.</div>'
+      : '<div class="notice">Штраф за поражение: 10 очков. Баланс уже равен 0.</div>')
+    : '';
+  const ready=roomState.rematch_ready||[];
+  const mine=ready.includes(roomState.you);
+  const total=roomState.ai_mode?(roomState.players||[]).filter(p=>!p.bot).length:(roomState.players||[]).length;
+  return `<div class="notice">🏁 ${escapeHtml(res.text||'Игра завершена')}</div>${lossNotice}<div class="notice">Готовы сыграть снова: ${ready.length}/${total}</div><div class="choices"><button class="primary" onclick="action({action:'rematch'})" ${mine?'disabled':''}>${mine?'✓ Ты готов — ждём остальных':'🔄 Играть снова'}</button><button class="secondary" onclick="closeGame()">Выйти в каталог</button></div>`;
+}
 function renderTtt(s){const board=s.board||Array(9).fill(null),role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mark=role===0?'X':'O';let html=`<div class="notice">${roomState.finished?((s.result||{}).text):`Сейчас ход: ${s.turn==='X'?'❌':'⭕'} · Ты играешь за ${mark==='X'?'❌':'⭕'}`}</div><div class="board">`;board.forEach((v,i)=>{const disabled=!!v||roomState.finished||!roomState.started||(s.turn!==mark);html+=`<button class="cell" ${disabled?'disabled':''} onclick="action({action:'move',index:${i}})">${v==='X'?'❌':v==='O'?'⭕':''}</button>`});html+='</div>';html+=renderEnd(s);$('gameArea').innerHTML=html}
 function renderRps(s){const picks=s.picks||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=picks[String(role)],names=['Камень','Бумага','Ножницы'],vals=['rock','paper','scissors'],em=['🪨','📄','✂️'];let html=roomState.finished?renderEnd(s):`<div class="notice">${mine?'Твой выбор принят. Ждём соперника.':'Выбери один вариант:'}</div><div class="choices">${vals.map((v,i)=>`<button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'${v}'})">${em[i]}<br><small>${names[i]}</small></button>`).join('')}</div>`;$('gameArea').innerHTML=html}
 function renderDice(s){const rolls=s.rolls||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=rolls[String(role)];let html='';if(roomState.finished){html=`<div class="dice-result">${rolls['0']??'—'} : ${rolls['1']??'—'}</div>${renderEnd(s)}`}else{html=`<div class="notice">${mine!==undefined?'Твой бросок сделан. Ждём второго игрока.':'Нажми кнопку, чтобы бросить кубик от 1 до 12.'}</div>${mine!==undefined?`<div class="dice-result">${mine}</div>`:''}<div class="choices"><button class="primary" ${mine!==undefined?'disabled':''} onclick="action({action:'roll'})">🎲 Бросить кубик</button></div>`}$('gameArea').innerHTML=html}
