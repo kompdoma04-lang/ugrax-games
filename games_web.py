@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 import secrets
 import time
 from pathlib import Path
@@ -12,6 +13,27 @@ BASE_DIR = Path(__file__).resolve().parent
 INDEX_FILE = BASE_DIR / "games.html"
 ROOM_TTL = 3 * 60 * 60
 MAX_PLAYERS = 2
+PARTY_MAX_PLAYERS = 8
+PARTY_GAMES = {"mafia", "crocodile", "spy"}
+TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal"}
+
+CROCODILE_WORDS = [
+    "самолёт", "подводная лодка", "пингвин", "микрофон", "велосипед",
+    "космонавт", "пылесос", "динозавр", "пожарный", "пианино",
+    "мороженое", "паутина", "чемодан", "робот", "попкорн",
+    "светофор", "бабочка", "телескоп", "скейтборд", "черепаха",
+    "водопад", "пират", "снежный человек", "воздушный шар", "ракета",
+    "зубная щётка", "кактус", "дракон", "гамбургер", "вертолёт",
+    "акула", "пиратский корабль", "корона", "будильник", "фламинго",
+    "шахматы", "гитара", "молния", "пауза", "жираф",
+]
+
+SPY_LOCATIONS = [
+    "Аэропорт", "Больница", "Школа", "Космическая станция", "Пляж",
+    "Ресторан", "Кинотеатр", "Зоопарк", "Полицейский участок", "Музей",
+    "Отель", "Поезд", "Стадион", "Супермаркет", "Пиратский корабль",
+    "Цирк", "Библиотека", "Аквапарк", "Горнолыжный курорт", "Телестудия",
+]
 
 ANIMALS = [
     "🐶 Собака", "🐱 Кошка", "🐻 Медведь", "🦊 Лиса", "🐺 Волк",
@@ -80,6 +102,23 @@ def _initial_game_state(game):
             "last_answer": None,
             "phase": "choose",
         }
+    if game == "mafia":
+        return {
+            "phase": "lobby", "roles": {}, "alive": {},
+            "night_actions": {}, "votes": {}, "checks": {},
+            "round": 1, "last_report": "", "result": None,
+        }
+    if game == "spy":
+        return {
+            "phase": "lobby", "roles": {}, "location": "",
+            "votes": {}, "result": None,
+        }
+    if game == "crocodile":
+        return {
+            "phase": "lobby", "drawer": None, "word": "",
+            "round": 0, "strokes": [], "scores": {},
+            "deadline": None, "round_result": "",
+        }
     return {}
 
 
@@ -94,6 +133,8 @@ def _new_room(game):
         "created": _now(),
         "last_active": _now(),
         "players": [],
+        "host": None,
+        "max_players": PARTY_MAX_PLAYERS if game in PARTY_GAMES else MAX_PLAYERS,
         "started": False,
         "finished": False,
         "rematch_ready": [],
@@ -113,24 +154,80 @@ def _player(room, player_id):
 
 def _safe_state(room, player_id):
     state = dict(room["state"])
-    if room["game"] == "animal":
+    game = room["game"]
+
+    if game == "animal":
         state["secret"] = (
             state.get("secret")
             if room["players"] and room["players"][0]["id"] == player_id
             else None
         )
-    players = [
-        {"id": p["id"], "name": p["name"], "online": p.get("ws") is not None}
-        for p in room["players"]
-    ]
+
+    if game == "mafia":
+        roles = state.get("roles", {})
+        actions = state.get("night_actions", {})
+        checks = state.get("checks", {})
+        state.pop("roles", None)
+        state.pop("night_actions", None)
+        state.pop("checks", None)
+        votes = state.pop("votes", {})
+        state["my_role"] = roles.get(player_id)
+        state["my_action_done"] = bool(
+            actions.get(state.get("my_role"))
+        ) if state.get("my_role") in {"mafia", "detective", "doctor"} else False
+        state["my_check_result"] = checks.get(player_id)
+        state["votes_count"] = len(votes)
+        if room["finished"]:
+            state["role_reveal"] = roles
+
+    if game == "spy":
+        roles = state.get("roles", {})
+        votes = state.pop("votes", {})
+        my_role = roles.get(player_id)
+        location = state.pop("location", None)
+        state.pop("roles", None)
+        state["my_role"] = my_role
+        state["my_location"] = location if my_role == "crew" else None
+        state["votes_count"] = len(votes)
+        state["my_voted"] = player_id in votes
+        if room["finished"]:
+            state["role_reveal"] = roles
+
+    if game == "crocodile":
+        word = state.get("word", "")
+        drawer = state.get("drawer")
+        if state.get("phase") == "drawing":
+            state["my_word"] = word if drawer == player_id else None
+            state.pop("word", None)
+        else:
+            state["my_word"] = None
+            if state.get("phase") != "round_end":
+                state.pop("word", None)
+
+    players = []
+    for p in room["players"]:
+        item = {
+            "id": p["id"],
+            "name": p["name"],
+            "online": p.get("ws") is not None,
+        }
+        if game == "mafia":
+            item["alive"] = bool(room["state"].get("alive", {}).get(p["id"], True))
+        if game == "crocodile":
+            item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
+        players.append(item)
+
     return {
         "type": "state",
         "room": room["id"],
-        "game": room["game"],
+        "game": game,
         "players": players,
         "you": player_id,
+        "host": room.get("host"),
         "started": room["started"],
         "finished": room["finished"],
+        "min_players": 4 if game == "mafia" else (3 if game in PARTY_GAMES else 2),
+        "max_players": room.get("max_players", MAX_PLAYERS),
         "rematch_ready": list(room.get("rematch_ready", [])),
         "state": state,
     }
@@ -173,13 +270,182 @@ def _set_result(room, winner_id=None, draw=False, text=None):
     }
 
 
+def _start_mafia(room):
+    player_ids = [p["id"] for p in room["players"]]
+    roles = ["mafia", "detective"]
+    if len(player_ids) >= 5:
+        roles.append("doctor")
+    roles.extend(["citizen"] * (len(player_ids) - len(roles)))
+    secrets.SystemRandom().shuffle(roles)
+    role_map = dict(zip(player_ids, roles))
+    room["state"] = {
+        "phase": "night",
+        "roles": role_map,
+        "alive": {pid: True for pid in player_ids},
+        "night_actions": {"mafia": None, "detective": None, "doctor": None},
+        "votes": {},
+        "checks": {},
+        "round": 1,
+        "last_report": "Наступила ночь. Город засыпает.",
+        "result": None,
+    }
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+
+
+def _start_spy(room):
+    player_ids = [p["id"] for p in room["players"]]
+    spy_id = secrets.choice(player_ids)
+    room["state"] = {
+        "phase": "discussion",
+        "roles": {pid: ("spy" if pid == spy_id else "crew") for pid in player_ids},
+        "location": secrets.choice(SPY_LOCATIONS),
+        "votes": {},
+        "result": None,
+    }
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+
+
+def _start_crocodile_round(room, round_number):
+    players = room["players"]
+    drawer = players[(round_number - 1) % len(players)]["id"]
+    state = room["state"]
+    state.update({
+        "phase": "drawing",
+        "drawer": drawer,
+        "word": secrets.choice(CROCODILE_WORDS),
+        "round": round_number,
+        "strokes": [],
+        "deadline": _now() + 60,
+        "round_result": "",
+        "last_guess": "",
+    })
+    room["started"] = True
+    room["finished"] = False
+    room["last_active"] = _now()
+    asyncio.create_task(_crocodile_timeout(room["id"], round_number))
+
+
+async def _crocodile_timeout(room_id, round_number):
+    await asyncio.sleep(60)
+    room = ROOMS.get(room_id)
+    if not room:
+        return
+    lock = ROOM_LOCKS.get(room_id)
+    if not lock:
+        return
+    async with lock:
+        state = room["state"]
+        if state.get("phase") == "drawing" and state.get("round") == round_number:
+            state["phase"] = "round_end"
+            state["round_result"] = "Время вышло! Загаданное слово: " + state.get("word", "")
+            state["deadline"] = None
+            room["last_active"] = _now()
+            await _broadcast(room)
+
+
+def _mafia_check_winner(room):
+    state = room["state"]
+    roles = state["roles"]
+    alive = state["alive"]
+    mafia_alive = sum(1 for pid, role in roles.items() if role == "mafia" and alive.get(pid))
+    town_alive = sum(1 for pid, role in roles.items() if role != "mafia" and alive.get(pid))
+    if mafia_alive == 0:
+        room["finished"] = True
+        state["phase"] = "end"
+        state["result"] = {"text": "Мирные жители победили! Мафия разоблачена."}
+        return True
+    if mafia_alive >= town_alive:
+        room["finished"] = True
+        state["phase"] = "end"
+        state["result"] = {"text": "Мафия победила! Город оказался во власти мафии."}
+        return True
+    return False
+
+
+def _resolve_mafia_night(room):
+    state = room["state"]
+    roles = state["roles"]
+    alive = state["alive"]
+    actions = state["night_actions"]
+    target = actions.get("mafia")
+    protected = actions.get("doctor")
+    if target and target != protected and alive.get(target):
+        alive[target] = False
+        target_name = next((p["name"] for p in room["players"] if p["id"] == target), "Игрок")
+        state["last_report"] = f"Ночью выбыл игрок {target_name}."
+    else:
+        state["last_report"] = "Этой ночью никто не выбыл."
+    detective_target = actions.get("detective")
+    detective_id = next((pid for pid, role in roles.items() if role == "detective"), None)
+    if detective_id and detective_target:
+        target_name = next((p["name"] for p in room["players"] if p["id"] == detective_target), "Игрок")
+        state["checks"][detective_id] = {
+            "text": f"Проверка: {target_name} {'— мафия' if roles.get(detective_target) == 'mafia' else '— не мафия'}."
+        }
+    if _mafia_check_winner(room):
+        return
+    state["phase"] = "day"
+    state["votes"] = {}
+    state["night_actions"] = {"mafia": None, "detective": None, "doctor": None}
+
+
+def _mafia_maybe_resolve_night(room):
+    state = room["state"]
+    roles = state["roles"]
+    alive = state["alive"]
+    actions = state["night_actions"]
+    required = [role for role in ("mafia", "detective", "doctor")
+                if any(r == role and alive.get(pid) for pid, r in roles.items())]
+    if all(actions.get(role) is not None for role in required):
+        _resolve_mafia_night(room)
+
+
+def _resolve_mafia_vote(room):
+    state = room["state"]
+    votes = state["votes"]
+    counts = {}
+    for target in votes.values():
+        counts[target] = counts.get(target, 0) + 1
+    if not counts:
+        state["last_report"] = "Голосование не состоялось."
+    else:
+        highest = max(counts.values())
+        winners = [pid for pid, count in counts.items() if count == highest]
+        if len(winners) != 1:
+            state["last_report"] = "Голоса разделились поровну. Никого не исключили."
+        else:
+            eliminated = winners[0]
+            state["alive"][eliminated] = False
+            name = next((p["name"] for p in room["players"] if p["id"] == eliminated), "Игрок")
+            role = state["roles"].get(eliminated, "citizen")
+            role_names = {"mafia": "мафией", "detective": "детективом", "doctor": "доктором", "citizen": "мирным жителем"}
+            state["last_report"] = f"Город исключил {name}. Его роль: {role_names.get(role, 'мирный житель')}."
+    if _mafia_check_winner(room):
+        return
+    state["round"] += 1
+    state["phase"] = "night"
+    state["votes"] = {}
+    state["night_actions"] = {"mafia": None, "detective": None, "doctor": None}
+
+
+def _normalize_word(value):
+    value = str(value or "").casefold().replace("ё", "е")
+    return re.sub(r"[^a-zа-я0-9]+", "", value)
+
+
 async def _handle_create(ws, data, name):
     game = str(data.get("game", ""))
-    if game not in {"ttt", "rps", "dice", "coin", "animal"}:
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES
+    if game not in allowed:
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
     room = _new_room(game)
     pid = _new_id(12)
+    room["host"] = pid
     room["players"].append({"id": pid, "name": name[:32] or "Игрок 1", "ws": ws})
     await _send(ws, {"type": "created", "room": room["id"], "you": pid, "game": game})
     await _broadcast(room)
@@ -202,14 +468,19 @@ async def _handle_join(ws, data, name):
         await _broadcast(room)
         return room_id, pid
 
-    if len(room["players"]) >= MAX_PLAYERS:
-        await _send(ws, {"type": "error", "message": "В этой комнате уже два игрока."})
+    if room["game"] in PARTY_GAMES and room["started"]:
+        await _send(ws, {"type": "error", "message": "Эта игра уже началась. Попроси ведущего создать новую комнату."})
+        return None
+
+    max_players = room.get("max_players", MAX_PLAYERS)
+    if len(room["players"]) >= max_players:
+        await _send(ws, {"type": "error", "message": f"Комната заполнена (максимум {max_players} игроков)."})
         return None
 
     pid = _new_id(12)
     room["players"].append({"id": pid, "name": name[:32] or f"Игрок {len(room['players']) + 1}", "ws": ws})
     room["last_active"] = _now()
-    if len(room["players"]) == MAX_PLAYERS:
+    if room["game"] in TWO_PLAYER_GAMES and len(room["players"]) == MAX_PLAYERS:
         room["started"] = True
     await _send(ws, {"type": "joined", "room": room_id, "you": pid, "game": room["game"]})
     await _broadcast(room)
@@ -217,34 +488,187 @@ async def _handle_join(ws, data, name):
 
 
 async def _handle_room_action(room, player_id, action, data):
-    if not _player(room, player_id):
+    player = _player(room, player_id)
+    if not player:
         return "Ты не участвуешь в этой игре."
 
-    # Both players must agree before the same room starts another round.
     if action == "rematch":
         if not room["finished"]:
             return "Сначала нужно закончить текущую партию."
-        if len(room["players"]) != MAX_PLAYERS:
-            return "Для новой партии нужны оба игрока."
         ready = room.setdefault("rematch_ready", [])
         if player_id not in ready:
             ready.append(player_id)
-        if len(ready) == MAX_PLAYERS:
-            room["state"] = _initial_game_state(room["game"])
-            room["finished"] = False
-            room["started"] = True
+        required = len(room["players"])
+        if len(ready) >= required:
             room["rematch_ready"] = []
+            if room["game"] == "mafia":
+                _start_mafia(room)
+            elif room["game"] == "spy":
+                _start_spy(room)
+            else:
+                room["state"] = _initial_game_state(room["game"])
+                room["finished"] = False
+                room["started"] = True
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] in PARTY_GAMES and action == "start_party":
+        if room.get("host") != player_id:
+            return "Начать игру может только создатель комнаты."
+        if room["started"]:
+            return "Эта игра уже началась."
+        minimum = 4 if room["game"] == "mafia" else 3
+        if len(room["players"]) < minimum:
+            return f"Для этой игры нужно минимум {minimum} игрока. Сейчас в комнате: {len(room['players'])}."
+        if room["game"] == "mafia":
+            _start_mafia(room)
+        elif room["game"] == "spy":
+            _start_spy(room)
+        elif room["game"] == "crocodile":
+            room["state"] = _initial_game_state("crocodile")
+            room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+            _start_crocodile_round(room, 1)
         room["last_active"] = _now()
         return None
 
     if room["finished"]:
-        return "Эта игра уже завершена. Нажми «Играть снова», чтобы начать новый раунд."
+        return "Эта игра уже завершена. Нажмите «Играть снова», чтобы начать новый раунд."
     if not room["started"]:
-        return "Ожидаем второго игрока."
+        return "Ожидаем, пока ведущий начнёт игру."
 
     players = room["players"]
     state = room["state"]
     role = next(i for i, p in enumerate(players) if p["id"] == player_id)
+
+    if room["game"] == "mafia":
+        if action in {"mafia_kill", "detective_check", "doctor_heal"}:
+            if state.get("phase") != "night":
+                return "Сейчас день. Дождись следующей ночи."
+            actor_role = state["roles"].get(player_id)
+            expected = {"mafia_kill": "mafia", "detective_check": "detective", "doctor_heal": "doctor"}[action]
+            if actor_role != expected:
+                return "Эта ночная команда не для твоей роли."
+            if not state["alive"].get(player_id):
+                return "Выбывшие игроки больше не действуют."
+            target = str(data.get("target", ""))
+            if target == player_id or target not in state["alive"] or not state["alive"].get(target):
+                return "Выбери другого живого игрока."
+            slot = {"mafia": "mafia", "detective": "detective", "doctor": "doctor"}[actor_role]
+            if state["night_actions"].get(slot) is not None:
+                return "Ты уже сделал ночной ход."
+            state["night_actions"][slot] = target
+            _mafia_maybe_resolve_night(room)
+            room["last_active"] = _now()
+            return None
+
+        if action == "mafia_vote":
+            if state.get("phase") != "day":
+                return "Голосовать можно только днём."
+            if not state["alive"].get(player_id):
+                return "Выбывшие игроки не голосуют."
+            target = str(data.get("target", ""))
+            if target == player_id or target not in state["alive"] or not state["alive"].get(target):
+                return "Выбери другого живого игрока."
+            if player_id in state["votes"]:
+                return "Ты уже проголосовал."
+            state["votes"][player_id] = target
+            living = [pid for pid, alive in state["alive"].items() if alive]
+            if all(pid in state["votes"] for pid in living):
+                _resolve_mafia_vote(room)
+            room["last_active"] = _now()
+            return None
+
+    if room["game"] == "spy" and action == "spy_vote":
+        if state.get("phase") != "discussion":
+            return "Голосование уже завершено."
+        target = str(data.get("target", ""))
+        valid = {p["id"] for p in players if p["id"] != player_id}
+        if target not in valid:
+            return "Выбери другого игрока."
+        if player_id in state["votes"]:
+            return "Ты уже проголосовал."
+        state["votes"][player_id] = target
+        if len(state["votes"]) == len(players):
+            counts = {}
+            for voted in state["votes"].values():
+                counts[voted] = counts.get(voted, 0) + 1
+            high = max(counts.values())
+            top = [pid for pid, count in counts.items() if count == high]
+            suspected = top[0] if len(top) == 1 else None
+            spy_id = next((pid for pid, r in state["roles"].items() if r == "spy"), None)
+            state["phase"] = "end"
+            room["finished"] = True
+            if suspected == spy_id:
+                state["result"] = {"text": "Команда победила! Шпиона вычислили."}
+            else:
+                state["result"] = {"text": "Шпион победил! Голосование не раскрыло его."}
+            state["spy_id"] = spy_id
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "crocodile":
+        if action == "draw_line":
+            if state.get("phase") != "drawing" or state.get("drawer") != player_id:
+                return "Рисовать может только тот, кому показано слово."
+            raw = data.get("line") or {}
+            try:
+                line = {
+                    "x1": max(0.0, min(1.0, float(raw.get("x1")))),
+                    "y1": max(0.0, min(1.0, float(raw.get("y1")))),
+                    "x2": max(0.0, min(1.0, float(raw.get("x2")))),
+                    "y2": max(0.0, min(1.0, float(raw.get("y2")))),
+                    "color": str(raw.get("color", "#ffffff")),
+                    "width": max(0.002, min(0.03, float(raw.get("width", 0.006)))),
+                }
+            except (TypeError, ValueError):
+                return "Неверная линия рисунка."
+            allowed_colors = {"#ffffff", "#111111", "#ff5d73", "#ffbd4a", "#70d6a0", "#5ed8e6", "#8d79ff", "#3b82f6"}
+            if line["color"] not in allowed_colors:
+                line["color"] = "#ffffff"
+            strokes = state.setdefault("strokes", [])
+            if len(strokes) >= 1800:
+                return "Слишком много линий. Очисти холст и продолжай."
+            strokes.append(line)
+            room["last_active"] = _now()
+            return {"draw_line": line}
+
+        if action == "clear_canvas":
+            if state.get("phase") != "drawing" or state.get("drawer") != player_id:
+                return "Очистить холст может только рисующий игрок."
+            state["strokes"] = []
+            room["last_active"] = _now()
+            return {"clear_canvas": True}
+
+        if action == "croc_guess":
+            if state.get("phase") != "drawing":
+                return "Раунд уже завершён."
+            if player_id == state.get("drawer"):
+                return "Рисующий не может угадывать слово."
+            guess = str(data.get("guess", "")).strip()[:80]
+            if not guess:
+                return "Напиши свою догадку."
+            if _normalize_word(guess) == _normalize_word(state.get("word")):
+                state["phase"] = "round_end"
+                state["deadline"] = None
+                drawer = state.get("drawer")
+                state["scores"][player_id] = state["scores"].get(player_id, 0) + 1
+                state["scores"][drawer] = state["scores"].get(drawer, 0) + 1
+                drawer_name = next((p["name"] for p in players if p["id"] == drawer), "Рисующий")
+                guesser_name = next((p["name"] for p in players if p["id"] == player_id), "Игрок")
+                state["round_result"] = f"{guesser_name} угадал слово «{state['word']}»! Очко рисующему: {drawer_name}."
+            else:
+                state["last_guess"] = f"{next((p['name'] for p in players if p['id'] == player_id), 'Игрок')}: {guess}"
+            room["last_active"] = _now()
+            return None
+
+        if action == "next_round":
+            if state.get("phase") != "round_end":
+                return "Сначала закончи текущий раунд."
+            if room.get("host") != player_id:
+                return "Следующий раунд может запустить ведущий комнаты."
+            _start_crocodile_round(room, int(state.get("round", 0)) + 1)
+            room["last_active"] = _now()
+            return None
 
     if room["game"] == "ttt" and action == "move":
         try:
@@ -425,9 +849,16 @@ async def games_websocket(request):
                 room = ROOMS[current_room]
                 lock = ROOM_LOCKS[current_room]
                 async with lock:
-                    error = await _handle_room_action(room, current_player, action, data)
-                    if error:
-                        await _send(ws, {"type": "error", "message": error})
+                    outcome = await _handle_room_action(room, current_player, action, data)
+                    if isinstance(outcome, str):
+                        await _send(ws, {"type": "error", "message": outcome})
+                    elif isinstance(outcome, dict) and "draw_line" in outcome:
+                        payload = {"type": "draw_line", "line": outcome["draw_line"]}
+                        for participant in list(room["players"]):
+                            await _send(participant.get("ws"), payload)
+                    elif isinstance(outcome, dict) and outcome.get("clear_canvas"):
+                        for participant in list(room["players"]):
+                            await _send(participant.get("ws"), {"type": "clear_canvas"})
                     else:
                         await _broadcast(room)
         elif msg.type == WSMsgType.ERROR:
