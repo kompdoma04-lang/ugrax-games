@@ -605,6 +605,159 @@ def ttt_keyboard(gid, board, winning_line=None):
     )
 
 
+
+# ------------------------------------------------------------
+# TIC TAC TOE STATE RECOVERY
+# ------------------------------------------------------------
+
+_TTT_BASE36 = "0123456789abcdefghijklmnopqrstuvwxyz"
+_TTT_WIN_LINES = (
+    (0, 1, 2), (3, 4, 5), (6, 7, 8),
+    (0, 3, 6), (1, 4, 7), (2, 5, 8),
+    (0, 4, 8), (2, 4, 6),
+)
+
+
+def _ttt_to_base36(number):
+    number = int(number)
+    if number == 0:
+        return "0"
+
+    result = ""
+    while number:
+        number, remainder = divmod(number, 36)
+        result = _TTT_BASE36[remainder] + result
+
+    return result
+
+
+def _ttt_from_base36(value):
+    if not value or len(value) > 13:
+        raise ValueError("Invalid base36 value")
+    return int(value, 36)
+
+
+def _ttt_encode_board(board):
+    if not isinstance(board, list) or len(board) != 9:
+        raise ValueError("Invalid tic-tac-toe board")
+
+    values = {"": 0, "X": 1, "O": 2}
+    encoded = 0
+    multiplier = 1
+
+    for cell in board:
+        if cell not in values:
+            raise ValueError("Invalid tic-tac-toe cell")
+        encoded += values[cell] * multiplier
+        multiplier *= 3
+
+    return _ttt_to_base36(encoded)
+
+
+def _ttt_decode_board(value):
+    if not value or len(value) > 3:
+        return None
+
+    try:
+        encoded = int(value, 36)
+    except ValueError:
+        return None
+
+    if not 0 <= encoded < 3 ** 9:
+        return None
+
+    values = ("", "X", "O")
+    board = []
+
+    for _ in range(9):
+        encoded, cell = divmod(encoded, 3)
+        board.append(values[cell])
+
+    return board
+
+
+def ttt_find_winner(board):
+    for line in _TTT_WIN_LINES:
+        a, b, c = line
+
+        if (
+            board[a]
+            and board[a] == board[b] == board[c]
+        ):
+            return board[a], line
+
+    return None, None
+
+
+def ttt_join_keyboard_v2(gid, created, first_player=None):
+    if first_player is None:
+        callback_data = f"t2:join:{gid}:{int(created)}"
+    else:
+        callback_data = (
+            f"t2:join:{gid}:{int(created)}:"
+            f"{_ttt_to_base36(first_player)}"
+        )
+
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[
+            InlineKeyboardButton(
+                text="🎮 Присоединиться",
+                callback_data=callback_data,
+            )
+        ]]
+    )
+
+
+def ttt_keyboard_v2(gid, game):
+    players = game["players"]
+    p1, p2 = int(players[0]), int(players[1])
+    created = int(game["created"])
+    board_code = _ttt_encode_board(game["board"])
+    buttons = []
+
+    for index, value in enumerate(game["board"]):
+        buttons.append(
+            InlineKeyboardButton(
+                text=value or "▫️",
+                callback_data=(
+                    f"t2:move:{gid}:"
+                    f"{_ttt_to_base36(p1)}:"
+                    f"{_ttt_to_base36(p2)}:"
+                    f"{created}:{board_code}:{index}"
+                ),
+            )
+        )
+
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            buttons[0:3],
+            buttons[3:6],
+            buttons[6:9],
+        ]
+    )
+
+
+def _ttt_recovered_game(created, players, board):
+    names = {}
+
+    if players:
+        names[int(players[0])] = "Игрок 1"
+    if len(players) > 1:
+        names[int(players[1])] = "Игрок 2"
+
+    x_count = board.count("X")
+    o_count = board.count("O")
+
+    return {
+        "type": "ttt",
+        "created": float(created),
+        "players": [int(player) for player in players],
+        "names": names,
+        "board": list(board),
+        "turn": "X" if x_count == o_count else "O",
+    }
+
+
 def coin_keyboard(gid):
     return InlineKeyboardMarkup(
         inline_keyboard=[[
@@ -964,6 +1117,39 @@ async def inline_games(query: InlineQuery):
             join_keyboard("a", gid, "🐾 Играть"),
         ))
 
+    elif search in ("шар", "магический шар", "шарик"):
+        results.append(make_article(
+            "magic_ball_menu",
+            "🔮 Магический шар",
+            "Задай вопрос — получи ответ",
+            "🔮 Магический шар готов ответить!\n\n"
+            "Напиши:\n"
+            "@UGRAXGamesBot шар твой вопрос",
+        ))
+
+    elif search.startswith("шар "):
+        parts = query.query.strip().split(maxsplit=1)
+        question = parts[1].strip() if len(parts) > 1 else ""
+
+        if not question:
+            results.append(make_article(
+                "magic_ball_empty",
+                "🔮 Напиши вопрос",
+                "Добавь вопрос после слова «шар»",
+                "Пример:\n"
+                "@UGRAXGamesBot шар я сегодня выиграю?",
+            ))
+        else:
+            answer = random.choice(("Да", "Нет"))
+            results.append(make_article(
+                f"magic_ball_{uuid.uuid4().hex}",
+                f"🔮 {answer}!",
+                f"Вопрос: {question[:100]}",
+                "🔮 Магический шар отвечает!\n\n"
+                f"❓ {question[:300]}\n\n"
+                f"✨ Ответ: {answer}!",
+            ))
+
     elif not search:
         gid = create_game(
             "rps",
@@ -989,7 +1175,7 @@ async def inline_games(query: InlineQuery):
             "⭕ Крестики-нолики",
             "Игра для двух игроков",
             "⭕ Крестики-нолики!\n\nСобери три символа в ряд!",
-            join_keyboard("t", gid, "⭕ Играть"),
+            ttt_join_keyboard_v2(gid, int(games[gid]["created"])),
         ))
 
         gid = create_animal_game()
@@ -1373,6 +1559,250 @@ async def ttt_callback_locked(call):
         f"Сейчас ход: {game['turn']}",
         ttt_keyboard(gid, game["board"]),
     )
+
+
+# ============================================================
+# TIC TAC TOE V2 — STATE CAN BE RESTORED FROM BUTTON DATA
+# ============================================================
+
+@dp.callback_query(F.data.startswith("t2:"))
+async def ttt_callback_v2(call: CallbackQuery):
+    parts = parse_callback(call.data, "t2")
+
+    if not parts:
+        await call.answer("Некорректная кнопка.", show_alert=True)
+        return
+
+    gid = parts[2]
+
+    async with get_game_lock(gid):
+        await ttt_callback_v2_locked(call)
+
+
+async def ttt_callback_v2_locked(call):
+    parts = parse_callback(call.data, "t2")
+
+    if not parts:
+        await call.answer("Некорректное действие.", show_alert=True)
+        return
+
+    _, action, gid, *extra = parts
+    uid = call.from_user.id
+    now = time.time()
+
+    if action == "join":
+        if len(extra) not in (1, 2):
+            await call.answer("Некорректная кнопка.", show_alert=True)
+            return
+
+        try:
+            created = int(extra[0])
+            first_player = (
+                _ttt_from_base36(extra[1])
+                if len(extra) == 2
+                else None
+            )
+        except (ValueError, TypeError):
+            await call.answer("Некорректные данные игры.", show_alert=True)
+            return
+
+        if created > now + 60 or now - created >= GAME_TTL:
+            await call.answer("⌛ Время этой игры истекло.", show_alert=True)
+            return
+
+        game = get_game(gid)
+
+        if game is None:
+            players = [first_player] if first_player is not None else []
+            game = _ttt_recovered_game(
+                created,
+                players,
+                [""] * 9,
+            )
+            games[gid] = game
+
+        if (
+            game.get("type") != "ttt"
+            or int(game.get("created", 0)) != created
+        ):
+            await call.answer("Игра недоступна.", show_alert=True)
+            return
+
+        if first_player is not None:
+            if not game["players"]:
+                game["players"] = [first_player]
+                game["names"].setdefault(first_player, "Игрок 1")
+            elif int(game["players"][0]) != first_player:
+                await call.answer("Эта кнопка уже устарела.", show_alert=True)
+                return
+
+        if uid in game["players"]:
+            await call.answer("Ты уже в игре!")
+            return
+
+        if len(game["players"]) >= 2:
+            await call.answer("Игра заполнена.", show_alert=True)
+            return
+
+        game["players"].append(uid)
+        game["names"][uid] = player_name(call.from_user)
+        save_game(gid)
+
+        await call.answer("Ты присоединился!")
+
+        if len(game["players"]) == 1:
+            await safe_edit(
+                call,
+                "⭕ Крестики-нолики!\n\n"
+                f"Первый игрок: {game['names'][uid]}\n"
+                "Ожидаем второго игрока...",
+                ttt_join_keyboard_v2(
+                    gid,
+                    created,
+                    first_player=uid,
+                ),
+            )
+        else:
+            p1, p2 = game["players"]
+            game["turn"] = "X"
+            save_game(gid)
+
+            await safe_edit(
+                call,
+                "⭕ Крестики-нолики!\n\n"
+                f"❌ {game['names'].get(p1, 'Игрок 1')}\n"
+                f"⭕ {game['names'].get(p2, 'Игрок 2')}\n\n"
+                "Первый ход — крестики.",
+                ttt_keyboard_v2(gid, game),
+            )
+
+        return
+
+    if action != "move" or len(extra) != 5:
+        await call.answer("Неизвестное действие.", show_alert=True)
+        return
+
+    try:
+        p1 = _ttt_from_base36(extra[0])
+        p2 = _ttt_from_base36(extra[1])
+        created = int(extra[2])
+        board_from_button = _ttt_decode_board(extra[3])
+        index = int(extra[4])
+    except (ValueError, TypeError):
+        await call.answer("Некорректные данные хода.", show_alert=True)
+        return
+
+    if (
+        board_from_button is None
+        or p1 == p2
+        or not 0 <= index < 9
+        or created > now + 60
+        or now - created >= GAME_TTL
+    ):
+        await call.answer("Игра недоступна или её время истекло.", show_alert=True)
+        return
+
+    game = get_game(gid)
+
+    if game is None:
+        game = _ttt_recovered_game(
+            created,
+            [p1, p2],
+            board_from_button,
+        )
+        games[gid] = game
+
+    if (
+        game.get("type") != "ttt"
+        or int(game.get("created", 0)) != created
+        or [int(player) for player in game.get("players", [])] != [p1, p2]
+    ):
+        await call.answer("Игра недоступна.", show_alert=True)
+        return
+
+    if game.get("board") != board_from_button:
+        await call.answer(
+            "Поле уже обновилось. Нажми на актуальную клетку.",
+            show_alert=True,
+        )
+        return
+
+    winner_before, _ = ttt_find_winner(board_from_button)
+
+    if winner_before or all(board_from_button):
+        await call.answer("Игра уже завершена.", show_alert=True)
+        return
+
+    if uid not in (p1, p2):
+        await call.answer("Ты не участвуешь.", show_alert=True)
+        return
+
+    x_count = board_from_button.count("X")
+    o_count = board_from_button.count("O")
+
+    if x_count not in (o_count, o_count + 1):
+        await call.answer("Состояние игры повреждено.", show_alert=True)
+        return
+
+    turn = "X" if x_count == o_count else "O"
+    expected_player = p1 if turn == "X" else p2
+
+    if uid != expected_player:
+        await call.answer("Сейчас не твой ход!")
+        return
+
+    if board_from_button[index]:
+        await call.answer("Клетка занята!")
+        return
+
+    game.setdefault("names", {})
+    game["names"].setdefault(p1, "Игрок 1")
+    game["names"].setdefault(p2, "Игрок 2")
+    game["names"][uid] = game["names"].get(uid) or player_name(call.from_user)
+    game["board"][index] = turn
+
+    winner, winning_line = ttt_find_winner(game["board"])
+
+    if winner:
+        winner_id = p1 if winner == "X" else p2
+        save_game(gid)
+        await call.answer("Победа!")
+
+        await safe_edit(
+            call,
+            f"🏆 Победил {game['names'].get(winner_id, 'Игрок')} ({winner})!",
+            ttt_keyboard_v2(gid, game),
+        )
+
+        remove_game(gid)
+        return
+
+    if all(game["board"]):
+        save_game(gid)
+        await call.answer("Ничья!")
+
+        await safe_edit(
+            call,
+            "🤝 Ничья!",
+            ttt_keyboard_v2(gid, game),
+        )
+
+        remove_game(gid)
+        return
+
+    game["turn"] = "O" if turn == "X" else "X"
+    save_game(gid)
+    await call.answer("Ход сделан!")
+
+    await safe_edit(
+        call,
+        "⭕ Крестики-нолики!\n\n"
+        f"❌ {game['names'].get(p1, 'Игрок 1')}\n"
+        f"⭕ {game['names'].get(p2, 'Игрок 2')}\n\n"
+        f"Сейчас ход: {game['turn']}",
+        ttt_keyboard_v2(gid, game),
+    )
+
 
 
 # ============================================================
@@ -2047,7 +2477,6 @@ async def open_box(call: CallbackQuery):
 # ============================================================
 # START
 # ============================================================
-
 @dp.message(CommandStart())
 async def start(message: Message):
     await message.answer(
