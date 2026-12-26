@@ -1506,8 +1506,7 @@ function ludoBuildBoard(state,players,seatById,legal,animateMove){
   const track=new Set(LUDO_TRACK.map(([row,col])=>row+','+col));
   const laneOwner=new Map();
   LUDO_LANES.forEach((lane,seat)=>lane.forEach(([row,col])=>laneOwner.set(row+','+col,seat)));
-  const startOwner=new Map([[0,0],[13,1],[26,2],[39,3]]);
-  const center=(row===7&&col===7);
+  const startCoordinates=new Map(LUDO_TRACK.map((cell,index)=>index%13===0?[cell[0]+','+cell[1],Math.floor(index/13)]:null).filter(Boolean));
   const houseCenters=new Map(LUDO_HOME_LABELS.map((item,seat)=>[item.row+','+item.col,seat]));
   let markup='';
 
@@ -1523,10 +1522,7 @@ function ludoBuildBoard(state,players,seatById,legal,animateMove){
       let border='1px solid #ffffff08';
       if(isTrack){background='#e8edf5';border='1px solid #aeb9ca';}
       if(lane!==undefined){background=LUDO_COLORS[lane]+'c9';border='1px solid #ffffff88';}
-      const startSeat=Array.from(startOwner.entries()).find(([trackIndex])=>{
-        const coord=LUDO_TRACK[trackIndex];
-        return coord&&coord[0]===row&&coord[1]===col;
-      })?.[1];
+      const startSeat=startCoordinates.get(key);
       if(startSeat!==undefined){background=LUDO_COLORS[startSeat];border='2px solid #fff';}
       if(isCenter){background='linear-gradient(135deg,#e0525e 0 25%,#39b9a2 25% 50%,#e7b94c 50% 75%,#668ee8 75%)';border='1px solid #ffffffaa';}
 
