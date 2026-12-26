@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090b12">
+<meta name="description" content="UGRAX Games — игры с друзьями онлайн.">
+<title>UGRAX Games — Играй вместе</title>
+<style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#111521;--panel2:#171d2b;--stroke:#283146;--text:#f4f6fb;--muted:#9ba6ba;--accent:#8d79ff;--cyan:#5ed8e6;--good:#70d6a0;--danger:#ff778e;--shadow:0 24px 70px #0008}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% -10%,#30245d66,transparent 42%),radial-gradient(ellipse at 100% 20%,#123b4855,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1120px;margin:auto;padding:26px 22px 70px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 42px}.brand{display:flex;align-items:center;gap:12px;font-weight:850;font-size:20px;letter-spacing:.04em}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#9b87ff,#3d9fc0);display:grid;place-items:center;box-shadow:0 8px 28px #7762ff55;font-size:23px}.status{border:1px solid var(--stroke);border-radius:999px;color:var(--muted);padding:8px 13px;font-size:12px}.hero{padding:42px 38px;border:1px solid #343653;background:linear-gradient(120deg,#17172bdf,#101927e8);border-radius:28px;box-shadow:var(--shadow);position:relative;overflow:hidden}.hero:after{content:"✦";position:absolute;right:60px;top:-42px;font-size:220px;color:#8e7cff12}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.2em;color:#a99aff;text-transform:uppercase}.hero h1{font-size:clamp(34px,6vw,58px);letter-spacing:-.045em;line-height:1.04;margin:14px 0 14px;max-width:650px}.hero p{color:var(--muted);font-size:16px;max-width:560px;margin:0}.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}.primary,.secondary,.ghost{border:0;border-radius:13px;padding:12px 17px;font-weight:750}.primary{background:linear-gradient(135deg,#9c89ff,#6c65df);color:white;box-shadow:0 9px 24px #7868ff45}.secondary{background:#20283a;color:var(--text);border:1px solid var(--stroke)}.ghost{background:transparent;color:var(--muted);border:1px solid var(--stroke)}.section-head{display:flex;align-items:end;justify-content:space-between;margin:38px 0 16px}.section-head h2{margin:0;font-size:23px;letter-spacing:-.025em}.section-head span{font-size:12px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{min-height:177px;padding:19px;border-radius:20px;border:1px solid var(--stroke);background:linear-gradient(155deg,#171e2c,#101520);color:var(--text);text-align:left;transition:transform .18s,border-color .18s,background .18s;position:relative;overflow:hidden}.card:hover{transform:translateY(-3px);border-color:#8175d9;background:linear-gradient(155deg,#20253a,#121b27)}.card .emoji{font-size:34px;display:block;margin-bottom:17px}.card b{font-size:16px;display:block}.card small{display:block;color:var(--muted);font-size:12px;margin-top:5px}.card .arrow{position:absolute;right:17px;top:17px;color:#79849b}.panel{margin-top:22px;border:1px solid var(--stroke);background:#101622f2;border-radius:24px;padding:22px;box-shadow:var(--shadow)}.hidden{display:none!important}.game-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.game-title h2{margin:0;font-size:24px}.game-title p{margin:4px 0 0;color:var(--muted);font-size:13px}.game-area{margin-top:18px}.board{display:grid;grid-template-columns:repeat(3,minmax(70px,112px));gap:9px;justify-content:center;margin:22px auto}.cell{aspect-ratio:1;border:1px solid #3b4660;background:#171e2c;border-radius:17px;color:white;font-size:36px;font-weight:800}.cell:disabled{cursor:default;opacity:1}.cell:not(:disabled):hover{background:#282544;border-color:#9584ff}.notice{padding:13px 15px;border-radius:13px;background:#1a2130;color:#dce4f2;margin:13px 0;text-align:center}.muted{color:var(--muted)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.choices{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:18px 0}.choice{min-width:76px;padding:15px;border-radius:15px;border:1px solid var(--stroke);background:#1a2231;color:white;font-size:25px}.choice:hover{border-color:var(--accent)}.choice:disabled{opacity:.5;cursor:default}.share{display:flex;gap:9px;align-items:center;flex-wrap:wrap;background:#171e2b;border:1px solid var(--stroke);padding:12px;border-radius:14px;margin:12px 0}.share code{overflow-wrap:anywhere;color:#b9c9e8;flex:1}.field{width:100%;border:1px solid #37425a;border-radius:13px;background:#0d121d;color:var(--text);padding:13px 14px;outline:none}.field:focus{border-color:#9485ff}.field-label{display:block;margin:10px 0 6px;color:var(--muted);font-size:12px}.animal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}.animal{padding:11px 8px;border:1px solid var(--stroke);border-radius:12px;background:#1a2231;color:white;font-size:13px}.animal:disabled{opacity:.35;text-decoration:line-through}.animal:hover:not(:disabled){border-color:var(--accent)}.dice-result{font-size:68px;font-weight:900;text-align:center;margin:18px 0;color:#b9aaff;text-shadow:0 8px 30px #806cff55}.magic-answer{font-size:30px;font-weight:850;text-align:center;padding:30px 12px;color:#b9aaff}.heart{font-size:100px;text-align:center;animation:pulse 1s infinite;filter:drop-shadow(0 10px 24px #ff5e8b55)}@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}.memory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-width:460px;margin:18px auto}.memory-tile{aspect-ratio:1;border:1px solid #3b4660;background:#1a2231;border-radius:14px;color:#fff;font-size:clamp(22px,5vw,36px)}.memory-tile:disabled{opacity:1;cursor:default}.mini-stat{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0;color:#cbd4e6}.mini-stat span{background:#1b2333;border:1px solid var(--stroke);border-radius:11px;padding:8px 12px}.big-number{font-size:clamp(42px,8vw,72px);font-weight:900;text-align:center;color:#b9aaff;margin:18px 0}.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.quiz-option{padding:14px;border:1px solid var(--stroke);border-radius:13px;background:#1a2231;color:white;text-align:left}.quiz-option:hover:not(:disabled){border-color:var(--accent)}.quiz-option:disabled{cursor:default;opacity:1}.game-progress{height:8px;background:#222b3c;border-radius:99px;overflow:hidden;margin:12px 0}.game-progress>i{display:block;height:100%;background:linear-gradient(90deg,#8d79ff,#5ed8e6)}.players{display:flex;gap:8px;flex-wrap:wrap}.player{border:1px solid var(--stroke);padding:7px 10px;border-radius:99px;color:#c5cde0;font-size:12px}.player.me{border-color:#8277dc;color:#c8bdff}.footer{text-align:center;color:#66738b;font-size:12px;margin-top:42px}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222a3c;border:1px solid #3a4762;color:white;padding:11px 17px;border-radius:14px;box-shadow:var(--shadow);z-index:10;max-width:90vw;text-align:center}.back{margin-top:18px}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:32px 25px}.hero:after{right:5px;font-size:150px}.animal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.quiz-options{grid-template-columns:1fr}.shell{padding:16px 14px 48px}.top{padding-bottom:22px}.hero{padding:27px 20px;border-radius:22px}.grid{gap:9px}.card{min-height:155px;padding:14px}.card .emoji{font-size:30px}.section-head h2{font-size:20px}.panel{padding:16px}.status{font-size:10px}.animal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="brand"><div class="logo">U</div><span>UGRAX <span style="color:#a99aff">GAMES</span></span></div>
+    <div class="status" id="connectionStatus">● Подключение…</div>
+  </header>
+  <section class="hero" id="hero">
+    <div class="eyebrow">Играй вместе</div>
+    <h1>Твои игры.<br>Твои правила.</h1>
+    <p>Все игры UGRAX Games теперь в одном месте. Создавай комнату и приглашай друзей по ссылке.</p>
+    <div class="hero-actions"><button class="primary" onclick="document.getElementById('games').scrollIntoView({behavior:'smooth'})">Выбрать игру</button><button class="secondary" onclick="openGame('magic')">🔮 Магический шар</button></div>
+  </section>
+  <div class="section-head" id="games"><h2>Игры UGRAX</h2><span>Выбери и начни играть</span></div>
+  <section class="grid" id="catalog">
+    <button class="card" onclick="openGame('ttt')"><span class="arrow">↗</span><span class="emoji">⭕</span><b>Крестики-нолики</b><small>Два игрока · Комната по ссылке</small></button>
+    <button class="card" onclick="openGame('rps')"><span class="arrow">↗</span><span class="emoji">✊</span><b>Камень, ножницы, бумага</b><small>Два игрока · Кто победит?</small></button>
+    <button class="card" onclick="openGame('dice')"><span class="arrow">↗</span><span class="emoji">🎲</span><b>Кубик</b><small>Бросок от 1 до 12</small></button>
+    <button class="card" onclick="openGame('coin')"><span class="arrow">↗</span><span class="emoji">🪙</span><b>Орёл или решка</b><small>Проверь свою удачу</small></button>
+    <button class="card" onclick="openGame('animal')"><span class="arrow">↗</span><span class="emoji">🐾</span><b>Угадай животное</b><small>Загадай и попробуй угадать</small></button>
+    <button class="card" onclick="openGame('magic')"><span class="arrow">↗</span><span class="emoji">🔮</span><b>Магический шар</b><small>40 случайных ответов</small></button>
+    <button class="card" onclick="openGame('box')"><span class="arrow">↗</span><span class="emoji">📦</span><b>Секретная коробка</b><small>Оставь секрет по ссылке</small></button>
+    <button class="card" onclick="openGame('heart')"><span class="arrow">↗</span><span class="emoji">❤️</span><b>Сердечко</b><small>Анимация сердечка</small></button>
+    <button class="card" onclick="openGame('memory')"><span class="arrow">↗</span><span class="emoji">🧠</span><b>Память</b><small>Найди одинаковые пары</small></button>
+    <button class="card" onclick="openGame('guess')"><span class="arrow">↗</span><span class="emoji">🔢</span><b>Угадай число</b><small>Число от 1 до 100</small></button>
+    <button class="card" onclick="openGame('reaction')"><span class="arrow">↗</span><span class="emoji">⚡</span><b>Тест реакции</b><small>Проверь скорость нажатия</small></button>
+    <button class="card" onclick="openGame('clicker')"><span class="arrow">↗</span><span class="emoji">🎯</span><b>Кликер</b><small>Клики за 10 секунд</small></button>
+    <button class="card" onclick="openGame('quiz')"><span class="arrow">↗</span><span class="emoji">❓</span><b>Викторина</b><small>10 вопросов на знания</small></button>
+  </section>
+  <section class="panel hidden" id="gamePanel">
+    <div class="game-title"><div><h2 id="gameName">Игра</h2><p id="gameSubtitle"></p></div><button class="ghost" onclick="closeGame()">✕ Закрыть</button></div>
+    <div class="players" id="players"></div>
+    <div id="shareArea"></div>
+    <div class="game-area" id="gameArea"></div>
+    <button class="ghost back" onclick="closeGame()">← Все игры</button>
+  </section>
+  <footer class="footer">UGRAX Games · Играй честно и приглашай друзей</footer>
+</div>
+<div class="toast hidden" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],box:['📦 Секретная коробка','Оставь секрет и отправь другу ссылку.'],heart:['❤️ Сердечко','Запусти небольшую анимацию.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],clicker:['🎯 Кликер','Набери как можно больше кликов за 10 секунд.'],quiz:['❓ Викторина','Ответь на 10 случайных вопросов.']};
+let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null;
+const params=new URLSearchParams(location.search);
+const wsUrl=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/games/ws';
+function notify(text){const t=$('toast');t.textContent=text;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2800)}
+function setStatus(text,ok=false){$('connectionStatus').textContent=(ok?'● ':'○ ')+text;$('connectionStatus').style.color=ok?'#70d6a0':'#b1b8c8'}
+function connect(){if(socket&&socket.readyState===1)return Promise.resolve();return new Promise((resolve,reject)=>{socket=new WebSocket(wsUrl);const timer=setTimeout(()=>reject(new Error('Не удалось подключиться к серверу')),7000);socket.onopen=()=>{clearTimeout(timer);setStatus('Сервер доступен',true);resolve()};socket.onerror=()=>{clearTimeout(timer);setStatus('Нет соединения');reject(new Error('Не удалось подключиться к серверу'))};socket.onclose=()=>setStatus('Соединение закрыто');socket.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}handleMessage(m)}})}
+function send(data){if(socket&&socket.readyState===1)socket.send(JSON.stringify(data));else notify('Нет соединения с сервером. Обнови страницу.')}
+function roomLink(id){return location.origin+location.pathname+'?room='+encodeURIComponent(id)}
+async function startCreate(game){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);send({action:'create',game,name});$('gamePanel').classList.remove('hidden');$('gameName').textContent=labels[game][0];$('gameSubtitle').textContent='Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
+async function startJoin(id){try{await connect();currentGame=null;roomId=id;const pid=localStorage.getItem('ugrax:'+id)||sessionStorage.getItem('ugrax:'+id)||'';const savedName=localStorage.getItem('ugrax:name')||'';const name=savedName||prompt('Как тебя называть?')||'Игрок';localStorage.setItem('ugrax:name',name);send({action:'join',room:id,pid,name});$('gamePanel').classList.remove('hidden');$('gameName').textContent='Подключение к игре';$('gameArea').innerHTML='<div class="notice">Подключаемся к комнате '+id+'…</div>'}catch(e){notify(e.message)}}
+function openGame(game){stopMiniTimers();if(['ttt','rps','dice','coin','animal'].includes(game)){startCreate(game);return}currentGame=game;$('gamePanel').classList.remove('hidden');$('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});if(game==='magic')renderMagic();if(game==='box')renderBox();if(game==='heart')renderHeart();if(game==='memory')startMemory();if(game==='guess')renderGuess();if(game==='reaction')renderReaction();if(game==='clicker')renderClicker();if(game==='quiz')startQuiz()}
+function closeGame(){stopMiniTimers();currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
+function handleMessage(m){if(m.type==='error'){notify(m.message);if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share"><code>${roomLink(roomId)}</code><button class="secondary" onclick="copyInvite()">Скопировать приглашение</button></div>`;return}if(m.type==='state'){roomState=m;renderRoom();return}if(m.type==='box_created'){const url=location.origin+location.pathname+'?box='+m.box;$('gameArea').innerHTML=`<div class="notice">Коробка создана. Отправь ссылку другу:</div><div class="share"><code>${url}</code><button class="secondary" onclick="copyText('${url}')">Копировать</button></div>`;return}if(m.type==='box_opened'){$('gameArea').innerHTML=`<div class="notice">🔓 Секрет из коробки</div><div class="magic-answer">${escapeHtml(m.secret)}</div>`;history.replaceState({},'',location.pathname);return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
+function copyText(text){navigator.clipboard?.writeText(text).then(()=>notify('Ссылка скопирована!')).catch(()=>notify(text))}function copyInvite(){copyText(roomLink(roomId))}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function action(data){send({action:data.action,...data})}
+function renderRoom(){if(!roomState)return;const s=roomState.state||{},players=roomState.players||[];$('players').innerHTML=players.map((p,i)=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.id===roomState.you?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('');if(!roomState.started){$('gameArea').innerHTML='<div class="notice">Ожидаем второго игрока. Отправь другу приглашение выше.</div>';return}if(currentGame==='ttt')renderTtt(s);if(currentGame==='rps')renderRps(s);if(currentGame==='dice')renderDice(s);if(currentGame==='coin')renderCoin(s);if(currentGame==='animal')renderAnimal(s)}
+function renderEnd(s){if(!roomState.finished)return '';const res=s.result||{};const ready=roomState.rematch_ready||[];const mine=ready.includes(roomState.you);return `<div class="notice">🏁 ${escapeHtml(res.text||'Игра завершена')}</div><div class="choices"><button class="primary" onclick="action({action:'rematch'})" ${mine?'disabled':''}>${mine?'✓ Ты готов — ждём друга':'🔄 Играть снова'}</button><button class="secondary" onclick="closeGame()">Выйти в каталог</button></div>`}
+function renderTtt(s){const board=s.board||Array(9).fill(null),role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mark=role===0?'X':'O';let html=`<div class="notice">${roomState.finished?((s.result||{}).text):`Сейчас ход: ${s.turn==='X'?'❌':'⭕'} · Ты играешь за ${mark==='X'?'❌':'⭕'}`}</div><div class="board">`;board.forEach((v,i)=>{const disabled=!!v||roomState.finished||!roomState.started||(s.turn!==mark);html+=`<button class="cell" ${disabled?'disabled':''} onclick="action({action:'move',index:${i}})">${v==='X'?'❌':v==='O'?'⭕':''}</button>`});html+='</div>';html+=renderEnd(s);$('gameArea').innerHTML=html}
+function renderRps(s){const picks=s.picks||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=picks[String(role)],names=['Камень','Бумага','Ножницы'],vals=['rock','paper','scissors'],em=['🪨','📄','✂️'];let html=roomState.finished?renderEnd(s):`<div class="notice">${mine?'Твой выбор принят. Ждём соперника.':'Выбери один вариант:'}</div><div class="choices">${vals.map((v,i)=>`<button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'${v}'})">${em[i]}<br><small>${names[i]}</small></button>`).join('')}</div>`;$('gameArea').innerHTML=html}
+function renderDice(s){const rolls=s.rolls||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=rolls[String(role)];let html='';if(roomState.finished){html=`<div class="dice-result">${rolls['0']??'—'} : ${rolls['1']??'—'}</div>${renderEnd(s)}`}else{html=`<div class="notice">${mine!==undefined?'Твой бросок сделан. Ждём второго игрока.':'Нажми кнопку, чтобы бросить кубик от 1 до 12.'}</div>${mine!==undefined?`<div class="dice-result">${mine}</div>`:''}<div class="choices"><button class="primary" ${mine!==undefined?'disabled':''} onclick="action({action:'roll'})">🎲 Бросить кубик</button></div>`}$('gameArea').innerHTML=html}
+function renderCoin(s){const picks=s.picks||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=picks[String(role)];let html=roomState.finished?`<div class="magic-answer">${s.coin_result==='heads'?'🪙 Орёл':s.coin_result==='tails'?'⚫ Решка':''}</div>`+renderEnd(s):`<div class="notice">${mine?'Твой выбор принят. Ждём соперника.':'Выбери сторону монетки.'}</div><div class="choices"><button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'heads'})">🪙<br><small>Орёл</small></button><button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'tails'})">⚫<br><small>Решка</small></button></div>`;$('gameArea').innerHTML=html}
+function renderAnimal(s){
+  const role=(roomState.players||[]).findIndex(p=>p.id===roomState.you);
+  const animals=s.animals||[];
+  const remaining=s.remaining||[];
+  const phase=s.phase;
+  if(roomState.finished){$('gameArea').innerHTML=renderEnd(s);return}
+  let html='';
+  if(phase==='choose'&&role===0){
+    html=`<div class="notice">Выбери тайное животное. Соперник его не увидит.</div><div class="animal-grid">${animals.map((a,i)=>`<button class="animal" onclick="action({action:'choose_animal',index:${i}})">${escapeHtml(a)}</button>`).join('')}</div>`;
+  }else if(phase==='choose'){
+    html='<div class="notice">Первый игрок выбирает животное…</div>';
+  }else if(role===0){
+    html=`<div class="notice">Твоё загаданное животное: ${escapeHtml(animals[s.secret]||'')}<br>Отвечай на вопросы соперника.</div><div class="choices"><button class="primary" onclick="action({action:'answer',answer:'yes'})">✅ Да</button><button class="secondary" onclick="action({action:'answer',answer:'no'})">❌ Нет</button></div><div class="notice">Последний ответ: ${s.last_answer==='yes'?'✅ Да':s.last_answer==='no'?'❌ Нет':'—'}</div>`;
+  }else{
+    html=`<div class="notice">Убирай животных, задавая вопросы первому игроку. Не нажми на загаданное!</div><div class="animal-grid">${remaining.map(i=>`<button class="animal" onclick="action({action:'remove_animal',index:${i}})">${escapeHtml(animals[i])}</button>`).join('')}</div><div class="notice">Последний ответ: ${s.last_answer==='yes'?'✅ Да':s.last_answer==='no'?'❌ Нет':'—'}</div>`;
+  }
+  $('gameArea').innerHTML=html;
+}
+function secureIndex(length){const max=0x100000000-(0x100000000%length);const a=new Uint32Array(1);do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%length}
+function renderMagic(){$('gameArea').innerHTML='<label class="field-label" for="magicQuestion">Твой вопрос</label><input id="magicQuestion" class="field" maxlength="300" placeholder="Например: У меня получится?"><div class="choices"><button class="primary" onclick="askMagic()">🔮 Спросить шар</button></div><div id="magicResult"></div>'}
+function askMagic(){const q=$('magicQuestion').value.trim();if(!q){notify('Сначала напиши вопрос.');return}if(!crypto?.getRandomValues){notify('В этом браузере нет безопасного генератора случайных чисел.');return}send({action:'magic_ball'});$('magicResult').innerHTML='<div class="notice">Шар думает…</div>'}
+function renderBox(){const box=params.get('box');if(box){$('gameArea').innerHTML='<div class="notice">Тебе отправили секретную коробку.</div><button class="primary" onclick="openBox(\''+box+'\')">🔓 Открыть коробку</button>';return}$('gameArea').innerHTML='<label class="field-label" for="boxSecret">Текст секрета</label><textarea id="boxSecret" class="field" rows="3" maxlength="500" placeholder="Напиши секрет…"></textarea><div class="choices"><button class="primary" onclick="createBox()">📦 Создать коробку</button></div>'}
+async function createBox(){const secret=$('boxSecret').value.trim();if(!secret){notify('Напиши секрет.');return}try{await connect();send({action:'create_box',secret})}catch(e){notify(e.message)}}
+async function openBox(box){try{await connect();send({action:'open_box',box})}catch(e){notify(e.message)}}
+function renderHeart(){$('gameArea').innerHTML='<div class="heart">❤️</div><div class="notice">Бьющееся сердечко UGRAX</div><div class="choices"><button class="primary" onclick="document.querySelector(\'.heart\').style.animationDuration=\'.45s\'">Ускорить</button><button class="secondary" onclick="document.querySelector(\'.heart\').style.animationDuration=\'1s\'">Обычная скорость</button></div>'}
+
+// Standalone mini-games: no room or server changes required.
+let miniTimeout=null,miniInterval=null;
+function stopMiniTimers(){
+  if(miniTimeout!==null){clearTimeout(miniTimeout);miniTimeout=null;}
+  if(miniInterval!==null){clearInterval(miniInterval);miniInterval=null;}
+}
+function shuffled(items){
+  const a=items.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+// Memory: match eight pairs.
+let memoryCards=[],memoryOpen=[],memoryMatched=[],memoryMoves=0,memoryLock=false;
+function startMemory(){
+  stopMiniTimers();
+  const icons=['🐶','🐱','🦊','🐼','🐸','🦁','🐵','🐧'];
+  memoryCards=shuffled(icons.concat(icons));memoryOpen=[];memoryMatched=[];memoryMoves=0;memoryLock=false;
+  renderMemory();
+}
+function renderMemory(){
+  let html='<div class="mini-stat"><span>Ходы: '+memoryMoves+'</span><span>Пары: '+(memoryMatched.length/2)+'/8</span></div><div class="memory-grid">';
+  memoryCards.forEach((v,i)=>{
+    const shown=memoryOpen.includes(i)||memoryMatched.includes(i);
+    html+='<button class="memory-tile" '+(memoryMatched.includes(i)?'disabled':'')+' onclick="flipMemory('+i+')">'+(shown?v:'?')+'</button>';
+  });
+  html+='</div><div class="notice">'+(memoryMatched.length===16?'🎉 Все пары найдены! Отличная память.':'Открывай по две карточки и ищи одинаковые.')+'</div><div class="choices"><button class="secondary" onclick="startMemory()">🔄 Новая игра</button></div>';
+  $('gameArea').innerHTML=html;
+}
+function flipMemory(i){
+  if(memoryLock||memoryOpen.includes(i)||memoryMatched.includes(i))return;
+  memoryOpen.push(i);
+  if(memoryOpen.length===2){
+    memoryMoves++;memoryLock=true;renderMemory();
+    miniTimeout=setTimeout(()=>{
+      if(memoryCards[memoryOpen[0]]===memoryCards[memoryOpen[1]])memoryMatched.push(memoryOpen[0],memoryOpen[1]);
+      memoryOpen=[];memoryLock=false;miniTimeout=null;renderMemory();
+    },650);
+  }else renderMemory();
+}
+
+// Guess the number.
+let guessSecret=0,guessAttempts=0;
+function renderGuess(){
+  guessSecret=Math.floor(Math.random()*100)+1;guessAttempts=0;
+  $('gameArea').innerHTML='<div class="notice">Я загадал целое число от 1 до 100. Введи свой вариант.</div><div class="row"><input class="field" id="guessInput" type="number" min="1" max="100" placeholder="Твоё число" style="flex:1;min-width:130px"><button class="primary" onclick="submitGuess()">Проверить</button></div><div class="mini-stat"><span id="guessAttempts">Попытки: 0</span></div><div id="guessFeedback" class="notice">Подсказки появятся после первой попытки.</div><div class="choices"><button class="secondary" onclick="renderGuess()">Загадать новое число</button></div>';
+  $('guessInput').addEventListener('keydown',e=>{if(e.key==='Enter')submitGuess();});
+}
+function submitGuess(){
+  const input=$('guessInput'),value=Number(input.value);
+  if(!Number.isInteger(value)||value<1||value>100){notify('Введи целое число от 1 до 100.');return;}
+  guessAttempts++;$('guessAttempts').textContent='Попытки: '+guessAttempts;
+  const feedback=$('guessFeedback');
+  if(value===guessSecret){feedback.textContent='🎉 Верно! Это число '+guessSecret+'. Попыток: '+guessAttempts+'.';input.disabled=true;}
+  else if(value<guessSecret)feedback.textContent='Моё число больше. Попробуй ещё!';
+  else feedback.textContent='Моё число меньше. Попробуй ещё!';
+  input.value='';if(!input.disabled)input.focus();
+}
+
+// Reaction test.
+let reactionPhase='ready',reactionStarted=0;
+function renderReaction(){
+  stopMiniTimers();reactionPhase='ready';
+  $('gameArea').innerHTML='<div id="reactionBox" class="notice" style="padding:42px 12px;font-size:20px">Нажми «Начать» и жди зелёного сигнала.</div><div class="choices"><button id="reactionButton" class="primary" onclick="reactionAction()">Начать</button></div><div id="reactionResult" class="notice">Не нажимай раньше времени!</div>';
+}
+function reactionAction(){
+  const btn=$('reactionButton'),box=$('reactionBox'),result=$('reactionResult');
+  if(reactionPhase==='ready'||reactionPhase==='done'){
+    stopMiniTimers();reactionPhase='waiting';btn.textContent='Жди зелёного…';btn.className='secondary';
+    box.style.background='#6b2638';box.textContent='Пока рано!';result.textContent='Жди сигнала и нажми как можно быстрее.';
+    miniTimeout=setTimeout(()=>{
+      if(reactionPhase!=='waiting')return;
+      reactionPhase='go';reactionStarted=performance.now();box.style.background='#174b3a';box.textContent='ЖМИ СЕЙЧАС!';btn.textContent='ЖМИ!';btn.className='primary';miniTimeout=null;
+    },1400+Math.random()*3600);
+    return;
+  }
+  if(reactionPhase==='waiting'){
+    stopMiniTimers();reactionPhase='done';box.style.background='';box.textContent='Слишком рано!';btn.textContent='Попробовать ещё';btn.className='primary';result.textContent='Дождись зелёного сигнала.';return;
+  }
+  if(reactionPhase==='go'){
+    const ms=Math.round(performance.now()-reactionStarted);reactionPhase='done';box.style.background='';box.textContent=ms+' мс';btn.textContent='Попробовать ещё';btn.className='primary';
+    result.textContent=ms<200?'Молниеносно!':ms<300?'Отличная реакция!':ms<450?'Хороший результат!':'Попробуй ещё раз и проверь себя.';
+  }
+}
+
+// Ten-second clicker.
+let clickCount=0,clickDeadline=0;
+function renderClicker(){
+  stopMiniTimers();clickCount=0;
+  $('gameArea').innerHTML='<div class="big-number" id="clickCount">0</div><div class="mini-stat"><span id="clickTime">Время: 10.0 с</span></div><div class="game-progress"><i id="clickProgress" style="width:100%"></i></div><div class="choices"><button id="clickButton" class="primary" style="min-width:190px;padding:24px" onclick="tapClicker()" disabled>Сначала нажми «Старт»</button></div><div class="choices"><button class="secondary" onclick="startClicker()">▶ Старт на 10 секунд</button></div><div id="clickResult" class="notice">Нажимай как можно быстрее!</div>';
+}
+function startClicker(){
+  stopMiniTimers();clickCount=0;clickDeadline=Date.now()+10000;
+  $('clickCount').textContent='0';$('clickTime').textContent='Время: 10.0 с';$('clickProgress').style.width='100%';$('clickButton').disabled=false;$('clickButton').textContent='НАЖИМАЙ!';$('clickResult').textContent='Поехали!';
+  miniInterval=setInterval(()=>{
+    const left=Math.max(0,clickDeadline-Date.now());$('clickTime').textContent='Время: '+(left/1000).toFixed(1)+' с';$('clickProgress').style.width=(left/10000*100)+'%';
+    if(left<=0){stopMiniTimers();$('clickButton').disabled=true;$('clickButton').textContent='Время вышло';$('clickResult').textContent='Результат: '+clickCount+' кликов. Попробуй побить свой рекорд!';}
+  },50);
+}
+function tapClicker(){if(Date.now()>=clickDeadline||!miniInterval)return;clickCount++;$('clickCount').textContent=String(clickCount);}
+
+// Ten-question quiz.
+const quizBank=[
+  ['Сколько планет в Солнечной системе?',['8','7','9','10'],0],
+  ['Какой океан самый большой?',['Атлантический','Тихий','Индийский','Северный Ледовитый'],1],
+  ['Сколько сторон у шестиугольника?',['5','6','7','8'],1],
+  ['Как называется столица Франции?',['Рим','Мадрид','Париж','Берлин'],2],
+  ['Какое животное самое крупное на Земле?',['Синий кит','Слон','Жираф','Белая акула'],0],
+  ['Сколько минут в одном часе?',['30','45','60','100'],2],
+  ['Какой газ растения поглощают из воздуха?',['Кислород','Углекислый газ','Азот','Водород'],1],
+  ['Какой континент самый большой?',['Африка','Европа','Австралия','Азия'],3],
+  ['Сколько будет 9 × 7?',['56','63','72','49'],1],
+  ['Какая планета известна как Красная планета?',['Венера','Марс','Юпитер','Меркурий'],1],
+  ['Как называется замёрзшая вода?',['Пар','Туман','Лёд','Роса'],2],
+  ['Сколько цветов обычно выделяют в радуге?',['5','6','7','8'],2],
+  ['Какая птица не умеет летать и живёт в Антарктиде?',['Орёл','Пингвин','Ласточка','Сова'],1],
+  ['Какой металл жидкий при комнатной температуре?',['Железо','Алюминий','Ртуть','Медь'],2],
+  ['Сколько дней в високосном году?',['364','365','366','367'],2],
+  ['Какая звезда ближе всего к Земле?',['Сириус','Солнце','Полярная звезда','Вега'],1],
+  ['Какой прибор измеряет температуру?',['Барометр','Термометр','Компас','Микроскоп'],1],
+  ['Сколько будет 12 × 2?',['12','24','120','144'],1]
+];
+let quizQuestions=[],quizIndex=0,quizScore=0,quizLocked=false;
+function startQuiz(){quizQuestions=shuffled(quizBank).slice(0,10);quizIndex=0;quizScore=0;quizLocked=false;renderQuiz();}
+function renderQuiz(){
+  if(quizIndex>=quizQuestions.length){
+    $('gameArea').innerHTML='<div class="big-number">'+quizScore+'/10</div><div class="notice">'+(quizScore===10?'Идеально! Ни одной ошибки.':quizScore>=7?'Отличный результат!':quizScore>=4?'Неплохо! Можно попробовать ещё.':'Попробуй ещё раз — получится лучше!')+'</div><div class="choices"><button class="primary" onclick="startQuiz()">🔄 Новая викторина</button></div>';
+    return;
+  }
+  const q=quizQuestions[quizIndex];let html='<div class="mini-stat"><span>Вопрос '+(quizIndex+1)+' из 10</span><span>Правильно: '+quizScore+'</span></div><div class="game-progress"><i style="width:'+((quizIndex)/10*100)+'%"></i></div><h3 style="text-align:center;margin:22px 0">'+escapeHtml(q[0])+'</h3><div class="quiz-options">';
+  q[1].forEach((option,i)=>{html+='<button class="quiz-option" onclick="answerQuiz('+i+')">'+escapeHtml(option)+'</button>';});
+  html+='</div><div id="quizFeedback"></div>';$('gameArea').innerHTML=html;
+}
+function answerQuiz(index){
+  if(quizLocked)return;quizLocked=true;const q=quizQuestions[quizIndex],correct=index===q[2];if(correct)quizScore++;
+  document.querySelectorAll('.quiz-option').forEach((b,i)=>{b.disabled=true;if(i===q[2])b.style.borderColor='#70d6a0';else if(i===index)b.style.borderColor='#ff778e';});
+  $('quizFeedback').innerHTML='<div class="notice">'+(correct?'✅ Верно!':'❌ Не совсем. Правильный ответ: '+escapeHtml(q[1][q[2]]))+'</div><div class="choices"><button class="primary" onclick="nextQuiz()">Дальше →</button></div>';
+}
+function nextQuiz(){quizIndex++;quizLocked=false;renderQuiz();}
+
+window.addEventListener('load',()=>{const box=params.get('box');const room=params.get('room')||localStorage.getItem('ugrax:lastRoom');if(box)openGame('box');else if(room)startJoin(room);else connect().catch(()=>{})});
+</script>
+</body>
+</html>
