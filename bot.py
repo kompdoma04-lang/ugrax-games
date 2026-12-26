@@ -260,8 +260,58 @@ def player_name(user):
 def get_game(gid):
     game = games.get(gid)
 
-    if not game:
-        return None
+    # Если игры нет в памяти — пробуем восстановить из SQLite
+    if game is None:
+        try:
+            with db_connect() as db:
+                row = db.execute(
+                    "SELECT data, created FROM games WHERE id = ?",
+                    (gid,)
+                ).fetchone()
+
+            if not row:
+                return None
+
+            raw_data, created = row
+
+            if time.time() - created > GAME_TTL:
+                remove_game(gid)
+                return None
+
+            game = json.loads(raw_data)
+
+            # Восстанавливаем словари с ID игроков
+            for field in (
+                "names",
+                "choices",
+                "rolled",
+                "coin_choices"
+            ):
+                if field in game:
+                    game[field] = {
+                        int(key): value
+                        for key, value in game[field].items()
+                    }
+
+            # Восстанавливаем незавершённые броски кубика
+            if "rolling" in game:
+                rolling = set(game["rolling"])
+
+                for uid in rolling:
+                    if uid not in game["rolled"]:
+                        game["rolled"][uid] = random.randint(1, 6)
+
+                game["rolling"] = set()
+
+            # Совместимость со старыми играми
+            if game.get("type") == "animal":
+                game.setdefault("finished", False)
+
+            games[gid] = game
+
+        except Exception as error:
+            print(f"Game recovery error {gid}: {error}")
+            return None
 
     if time.time() - game["created"] > GAME_TTL:
         remove_game(gid)
@@ -1353,21 +1403,12 @@ async def animal_callback(call: CallbackQuery):
                 f"Вопросов задано: {game['answers']}",
                 show_alert=True
             )
-
-            # Показываем результат всем и убираем старые кнопки
-            await safe_edit(
-                call,
-                "🎉 Игра завершена!\n\n"
-                f"🏆 {game['names'][game['players'][1]]} угадал животное!\n"
-                f"Загаданное животное: {chosen}\n\n"
-                f"Вопросов задано: {game['answers']}"
-            )
             return
 
         # Убираем неправильный вариант
         remaining.remove(index)
 
-        # Если осталось одно животное — автоматически раскрываем его
+        # Последнее животное автоматически раскрывается
         if len(remaining) == 1:
             last_animal = animals[remaining[0]]
 
@@ -1379,14 +1420,6 @@ async def animal_callback(call: CallbackQuery):
                 f"Загаданное животное: {last_animal}\n\n"
                 f"Вопросов задано: {game['answers']}",
                 show_alert=True
-            )
-
-            # Завершаем общую игру и удаляем клавиатуру
-            await safe_edit(
-                call,
-                "🏆 Игра завершена!\n\n"
-                f"Загаданное животное: {last_animal}\n\n"
-                f"Вопросов задано: {game['answers']}"
             )
             return
 
@@ -1422,7 +1455,7 @@ async def open_box(call: CallbackQuery):
 
     remaining = format_remaining(box["expires"])
 
-    # Публичная коробка: секрет видит только нажавший
+    # Публичная коробка
     if not box["private"]:
         await call.answer(
             f"📦 Секретная коробка!\n\n"
@@ -1533,4 +1566,5 @@ async def main():
 
 
 if __name__ == "__main__":
+    asyncio.run(main())
     asyncio.run(main())
