@@ -8,6 +8,13 @@ import time
 from pathlib import Path
 
 from aiohttp import WSMsgType, web
+from ludo_engine import (
+    LudoRuleError,
+    create_state as _create_ludo_state,
+    legal_tokens as _ludo_legal_tokens,
+    move_token as _ludo_move_token,
+    roll_dice as _ludo_roll_dice,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_FILE = BASE_DIR / "games.html"
@@ -418,39 +425,13 @@ def _valid_battleship_ship(cells, expected_length):
 
 
 def _start_ludo(room):
-    order = [p["id"] for p in room["players"]]
-    room["state"] = {
-        "phase": "play", "order": order, "turn": order[0], "dice": None,
-        "tokens": {pid: [-1, -1, -1, -1] for pid in order},
-        "last_message": "Игра началась. Первый игрок бросает кубик.", "last_roll": None,
-    }
+    """Start a new match using the dedicated Ludo rules engine."""
+    player_ids = [player["id"] for player in room["players"]]
+    room["state"] = _create_ludo_state(player_ids)
     room["started"] = True
     room["finished"] = False
     room["rematch_ready"] = []
 
-
-def _ludo_legal_tokens(state, player_id):
-    dice = state.get("dice")
-    if not dice:
-        return []
-    legal = []
-    for index, position in enumerate(state.get("tokens", {}).get(player_id, [])):
-        if position == -1 and dice == 6:
-            legal.append(index)
-        elif 0 <= position < 57 and position + dice <= 57:
-            legal.append(index)
-    return legal
-
-
-def _ludo_next_turn(state):
-    order = state.get("order", [])
-    if not order:
-        return
-    try:
-        index = order.index(state.get("turn"))
-    except ValueError:
-        index = 0
-    state["turn"] = order[(index + 1) % len(order)]
 
 
 def _start_battleship(room):
@@ -1295,67 +1276,35 @@ async def _handle_room_action(room, player_id, action, data):
     role = next(i for i, p in enumerate(players) if p["id"] == player_id)
 
     if room["game"] == "ludo":
-        if action == "ludo_roll":
-            if state.get("turn") != player_id:
-                return "Сейчас ход другого игрока."
-            if state.get("dice") is not None:
-                return "Сначала передвинь выбранную фишку."
-            roll = secrets.randbelow(6) + 1
-            state["last_roll"] = roll
-            state["dice"] = roll
-            legal = _ludo_legal_tokens(state, player_id)
-            if not legal:
-                state["dice"] = None
-                state["last_message"] = f"Выпало {roll}, подходящих ходов нет. Ход переходит дальше."
-                _ludo_next_turn(state)
-            else:
-                state["last_message"] = f"Выпало {roll}. Выбери одну из подсвеченных фишек."
-            room["last_active"] = _now()
-            return None
+        try:
+            if action == "ludo_roll":
+                _ludo_roll_dice(state, player_id)
+                room["last_active"] = _now()
+                return None
 
-        if action == "ludo_move":
-            if state.get("turn") != player_id:
-                return "Сейчас ход другого игрока."
-            dice = state.get("dice")
-            if dice is None:
-                return "Сначала брось кубик."
-            try:
-                token_index = int(data.get("token"))
-            except (TypeError, ValueError):
-                return "Не удалось определить фишку."
-            if token_index not in _ludo_legal_tokens(state, player_id):
-                return "Этой фишкой сейчас нельзя ходить."
-            order = state.get("order", [])
-            seat = order.index(player_id)
-            tokens = state.setdefault("tokens", {})
-            own = tokens.setdefault(player_id, [-1, -1, -1, -1])
-            old_position = own[token_index]
-            new_position = 0 if old_position == -1 else old_position + dice
-            own[token_index] = new_position
-            captured = 0
-            if 0 <= new_position <= 51:
-                landing = (seat * 13 + new_position) % 52
-                if landing not in {0, 13, 26, 39}:
-                    for other_seat, other_id in enumerate(order):
-                        if other_id == player_id:
-                            continue
-                        for other_index, other_position in enumerate(tokens.get(other_id, [])):
-                            if 0 <= other_position <= 51 and (other_seat * 13 + other_position) % 52 == landing:
-                                tokens[other_id][other_index] = -1
-                                captured += 1
-            state["dice"] = None
-            if all(position == 57 for position in own):
-                winner_name = next((p["name"] for p in players if p["id"] == player_id), "Игрок")
-                _set_result(room, player_id, text=f"{winner_name} привёл все 4 фишки к финишу и победил!")
-                state["last_message"] = "Все четыре фишки дома. Победа!"
-            elif dice == 6:
-                state["last_message"] = "Шестёрка! Ты ходишь ещё раз."
-                state["turn"] = player_id
-            else:
-                state["last_message"] = "Фишка передвинута." + (f" Сбито фишек: {captured}." if captured else "")
-                _ludo_next_turn(state)
-            room["last_active"] = _now()
-            return None
+            if action == "ludo_move":
+                try:
+                    token_index = int(data.get("token"))
+                except (TypeError, ValueError):
+                    return "Не удалось определить фишку."
+
+                outcome = _ludo_move_token(state, player_id, token_index)
+                if outcome["won"]:
+                    winner_name = next(
+                        (player["name"] for player in players if player["id"] == player_id),
+                        "Игрок",
+                    )
+                    _set_result(
+                        room,
+                        player_id,
+                        text=f"{winner_name} привёл все 4 фишки к финишу и победил!",
+                    )
+                room["last_active"] = _now()
+                return None
+
+        except LudoRuleError as error:
+            return str(error)
+
 
     if room["game"] == "four" and action == "four_drop":
         if state.get("turn") != player_id:
