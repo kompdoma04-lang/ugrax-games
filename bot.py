@@ -13,7 +13,6 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.types import (
     InlineQuery, InlineQueryResultArticle, InputTextMessageContent,
     InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery, Message,
-    ChosenInlineResult,
 )
 from aiogram.filters import CommandStart
 from aiogram.exceptions import TelegramBadRequest
@@ -49,19 +48,31 @@ heart_tasks = {}
 
 # =============== HEART ANIMATION ===============
 
+def heart_keyboard():
+    return InlineKeyboardMarkup(
+        inline_keyboard=[[
+            InlineKeyboardButton(
+                text="❤️ Запустить сердечко",
+                callback_data="heart:start",
+            )
+        ]]
+    )
+
+
 async def animate_heart(inline_message_id):
     frames = ["💓", "❤️", "💗", "❤️"]
     task = asyncio.current_task()
 
     try:
-        # Три цикла пульсации
+        # Три цикла анимации в одном сообщении
         for _ in range(3):
             for emoji in frames:
-                await asyncio.sleep(1.5)
+                await asyncio.sleep(0.7)
 
                 await bot.edit_message_text(
                     inline_message_id=inline_message_id,
                     text=emoji,
+                    reply_markup=heart_keyboard(),
                 )
 
     except TelegramBadRequest as error:
@@ -81,11 +92,33 @@ async def animate_heart(inline_message_id):
 def start_heart_animation(inline_message_id):
     old_task = heart_tasks.get(inline_message_id)
 
+    # Не запускаем вторую анимацию для того же сообщения
     if old_task and not old_task.done():
-        old_task.cancel()
+        return False
 
-    task = asyncio.create_task(animate_heart(inline_message_id))
+    task = asyncio.create_task(
+        animate_heart(inline_message_id)
+    )
+
     heart_tasks[inline_message_id] = task
+    return True
+
+
+@dp.callback_query(F.data == "heart:start")
+async def heart_start(call: CallbackQuery):
+    if not call.inline_message_id:
+        await call.answer(
+            "Не удалось получить сообщение.",
+            show_alert=True,
+        )
+        return
+
+    started = start_heart_animation(call.inline_message_id)
+
+    if started:
+        await call.answer("❤️ Сердечко запущено!")
+    else:
+        await call.answer("❤️ Сердечко уже пульсирует!")
 
 
 # =============== DATABASE ===============
@@ -119,7 +152,9 @@ def init_database():
 
         columns = [
             row[1]
-            for row in db.execute("PRAGMA table_info(boxes)").fetchall()
+            for row in db.execute(
+                "PRAGMA table_info(boxes)"
+            ).fetchall()
         ]
 
         if "private" not in columns:
@@ -168,7 +203,11 @@ def save_game(gid):
     if not game:
         return
 
-    data = json.dumps(game, ensure_ascii=False, default=list)
+    data = json.dumps(
+        game,
+        ensure_ascii=False,
+        default=list,
+    )
 
     with db_connect() as db:
         db.execute(
@@ -553,21 +592,12 @@ async def inline_games(query: InlineQuery):
 
     # БЬЮЩЕЕСЯ СЕРДЕЧКО
     if search in ("сердечко", "сердце", "heart"):
-        heart_keyboard = InlineKeyboardMarkup(
-            inline_keyboard=[[
-                InlineKeyboardButton(
-                    text="💓",
-                    callback_data="heart:noop",
-                )
-            ]]
-        )
-
         results.append(make_article(
             "heart_animation",
             "❤️ Бьющееся сердечко",
-            "Анимированное сердечко",
+            "Нажми кнопку, чтобы запустить пульсацию",
             "❤️",
-            heart_keyboard,
+            heart_keyboard(),
         ))
 
         await query.answer(
@@ -750,7 +780,7 @@ async def inline_games(query: InlineQuery):
             "Загадай животное, а соперник исключит варианты",
             "🐾 Угадай животное!\n\n"
             "Первый игрок загадывает животное.\n"
-            "Второй задаёт вопросы и убирает неподходящие варианты.",
+            "Второй задаёт вопросы и убирает неподходящих животных.",
             join_keyboard("a", gid, "🐾 Играть"),
         ))
 
@@ -797,29 +827,6 @@ async def inline_games(query: InlineQuery):
         cache_time=0,
         is_personal=True,
     )
-
-
-# =============== HEART INLINE RESULT HANDLER ===============
-
-@dp.chosen_inline_result()
-async def heart_chosen(result: ChosenInlineResult):
-    if result.result_id != "heart_animation":
-        return
-
-    if not result.inline_message_id:
-        print(
-            "Heart animation: inline_message_id unavailable. "
-            "Check Inline Feedback in BotFather."
-        )
-        return
-
-    print("Heart animation started!")
-    start_heart_animation(result.inline_message_id)
-
-
-@dp.callback_query(F.data == "heart:noop")
-async def heart_noop(call: CallbackQuery):
-    await call.answer("❤️")
 
 
 # =============== ROCK PAPER SCISSORS ===============
