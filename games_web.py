@@ -608,12 +608,14 @@ def _mafia_check_winner(room):
     if mafia_alive == 0:
         room["finished"] = True
         state["phase"] = "end"
-        state["result"] = {"text": "Мирные жители победили! Мафия разоблачена."}
+        winners = [pid for pid, role in roles.items() if role != "mafia"]
+        state["result"] = {"text": "Мирные жители победили! Мафия разоблачена.", "winners": winners}
         return True
     if mafia_alive >= town_alive:
         room["finished"] = True
         state["phase"] = "end"
-        state["result"] = {"text": "Мафия победила! Город оказался во власти мафии."}
+        winners = [pid for pid, role in roles.items() if role == "mafia"]
+        state["result"] = {"text": "Мафия победила! Город оказался во власти мафии.", "winners": winners}
         return True
     return False
 
@@ -783,9 +785,10 @@ def _ai_finish_trivia(room):
         room["finished"] = True
         state["phase"] = "end"
         best = max(state["scores"].values()) if state["scores"] else 0
-        winners = [p["name"] for p in room["players"] if state["scores"].get(p["id"], 0) == best]
+        winner_ids = [p["id"] for p in room["players"] if state["scores"].get(p["id"], 0) == best]
+        winners = [p["name"] for p in room["players"] if p["id"] in winner_ids]
         result_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
-        state["result"] = {"text": f"Викторина завершена! {result_text}. Счёт: {best}/10."}
+        state["result"] = {"text": f"Викторина завершена! {result_text}. Счёт: {best}/10.", "winners": winner_ids}
     else:
         state["phase"] = "reveal"
 
@@ -801,9 +804,11 @@ def _ai_finish_spy(room):
     spy_id = next((pid for pid, role in state["roles"].items() if role == "spy"), None)
     state["phase"] = "end"
     room["finished"] = True
+    winner_ids = [pid for pid, role in state["roles"].items() if role != "spy"] if suspected == spy_id else ([spy_id] if spy_id else [])
     state["result"] = {
         "text": "Команда победила! Шпиона вычислили." if suspected == spy_id
-        else "Шпион победил! Голосование не раскрыло его."
+        else "Шпион победил! Голосование не раскрыло его.",
+        "winners": winner_ids,
     }
     state["spy_id"] = spy_id
 
@@ -1023,7 +1028,10 @@ def _advance_ai(room):
         if room.get("ai_mode") and not room.get("finished") and not any(state["alive"].get(pid) for pid in human_ids):
             room["finished"] = True
             state["phase"] = "end"
-            state["result"] = {"text": "Ты выбыл из игры. Партия с компьютерными соперниками завершена."}
+            state["result"] = {
+                "text": "Ты выбыл из игры. Партия с компьютерными соперниками завершена.",
+                "winners": [p["id"] for p in bots],
+            }
 
     elif game == "spy" and state.get("phase") == "discussion":
         spy_id = next((pid for pid, role in state["roles"].items() if role == "spy"), None)
@@ -1466,9 +1474,10 @@ async def _handle_room_action(room, player_id, action, data):
                     room["finished"] = True
                     state["phase"] = "end"
                     best = max(state["scores"].values()) if state["scores"] else 0
-                    winners = [p["name"] for p in players if state["scores"].get(p["id"], 0) == best]
+                    winner_ids = [p["id"] for p in players if state["scores"].get(p["id"], 0) == best]
+                    winners = [p["name"] for p in players if p["id"] in winner_ids]
                     result_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
-                    state["result"] = {"text": f"Викторина завершена! {result_text}. Счёт: {best}/10."}
+                    state["result"] = {"text": f"Викторина завершена! {result_text}. Счёт: {best}/10.", "winners": winner_ids}
                 else:
                     state["phase"] = "reveal"
             room["last_active"] = _now()
@@ -1644,10 +1653,11 @@ async def _handle_room_action(room, player_id, action, data):
             spy_id = next((pid for pid, r in state["roles"].items() if r == "spy"), None)
             state["phase"] = "end"
             room["finished"] = True
+            winner_ids = [pid for pid, role in state["roles"].items() if role != "spy"] if suspected == spy_id else ([spy_id] if spy_id else [])
             if suspected == spy_id:
-                state["result"] = {"text": "Команда победила! Шпиона вычислили."}
+                state["result"] = {"text": "Команда победила! Шпиона вычислили.", "winners": winner_ids}
             else:
-                state["result"] = {"text": "Шпион победил! Голосование не раскрыло его."}
+                state["result"] = {"text": "Шпион победил! Голосование не раскрыло его.", "winners": winner_ids}
             state["spy_id"] = spy_id
         room["last_active"] = _now()
         return None
@@ -1880,6 +1890,10 @@ async def games_websocket(request):
                     outcome = await _handle_room_action(room, current_player, action, data)
                     if not isinstance(outcome, str):
                         _advance_ai(room)
+                    if room.get("finished"):
+                        result = room.get("state", {}).get("result")
+                        if isinstance(result, dict):
+                            result.setdefault("result_id", secrets.token_hex(8))
                     if isinstance(outcome, str):
                         await _send(ws, {"type": "error", "message": outcome})
                     elif isinstance(outcome, dict) and "draw_line" in outcome:
