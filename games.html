@@ -1,820 +1,1925 @@
-<!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#090b12">
-<meta name="description" content="UGRAX Games — игры с друзьями онлайн.">
-<title>UGRAX Games — Играй вместе</title>
-<style>
-:root{color-scheme:dark;--bg:#090b12;--panel:#111521;--panel2:#171d2b;--stroke:#283146;--text:#f4f6fb;--muted:#9ba6ba;--accent:#8d79ff;--cyan:#5ed8e6;--good:#70d6a0;--danger:#ff778e;--shadow:0 24px 70px #0008}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 10% -10%,#30245d66,transparent 42%),radial-gradient(ellipse at 100% 20%,#123b4855,transparent 36%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}button,input,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1120px;margin:auto;padding:26px 22px 70px}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0 42px}.brand{display:flex;align-items:center;gap:12px;font-weight:850;font-size:20px;letter-spacing:.04em}.logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#9b87ff,#3d9fc0);display:grid;place-items:center;box-shadow:0 8px 28px #7762ff55;font-size:23px}.status{border:1px solid var(--stroke);border-radius:999px;color:var(--muted);padding:8px 13px;font-size:12px}.hero{padding:42px 38px;border:1px solid #343653;background:linear-gradient(120deg,#17172bdf,#101927e8);border-radius:28px;box-shadow:var(--shadow);position:relative;overflow:hidden}.hero:after{content:"✦";position:absolute;right:60px;top:-42px;font-size:220px;color:#8e7cff12}.eyebrow{font-size:11px;font-weight:800;letter-spacing:.2em;color:#a99aff;text-transform:uppercase}.hero h1{font-size:clamp(34px,6vw,58px);letter-spacing:-.045em;line-height:1.04;margin:14px 0 14px;max-width:650px}.hero p{color:var(--muted);font-size:16px;max-width:560px;margin:0}.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}.primary,.secondary,.ghost{border:0;border-radius:13px;padding:12px 17px;font-weight:750}.primary{background:linear-gradient(135deg,#9c89ff,#6c65df);color:white;box-shadow:0 9px 24px #7868ff45}.secondary{background:#20283a;color:var(--text);border:1px solid var(--stroke)}.ghost{background:transparent;color:var(--muted);border:1px solid var(--stroke)}.section-head{display:flex;align-items:end;justify-content:space-between;margin:38px 0 16px}.section-head h2{margin:0;font-size:23px;letter-spacing:-.025em}.section-head span{font-size:12px;color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{min-height:177px;padding:19px;border-radius:20px;border:1px solid var(--stroke);background:linear-gradient(155deg,#171e2c,#101520);color:var(--text);text-align:left;transition:transform .18s,border-color .18s,background .18s;position:relative;overflow:hidden}.card:hover{transform:translateY(-3px);border-color:#8175d9;background:linear-gradient(155deg,#20253a,#121b27)}.card .emoji{font-size:34px;display:block;margin-bottom:17px}.card b{font-size:16px;display:block}.card small{display:block;color:var(--muted);font-size:12px;margin-top:5px}.card .arrow{position:absolute;right:17px;top:17px;color:#79849b}.panel{margin-top:22px;border:1px solid var(--stroke);background:#101622f2;border-radius:24px;padding:22px;box-shadow:var(--shadow)}.hidden{display:none!important}.game-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.game-title h2{margin:0;font-size:24px}.game-title p{margin:4px 0 0;color:var(--muted);font-size:13px}.game-area{margin-top:18px}.board{display:grid;grid-template-columns:repeat(3,minmax(70px,112px));gap:9px;justify-content:center;margin:22px auto}.cell{aspect-ratio:1;border:1px solid #3b4660;background:#171e2c;border-radius:17px;color:white;font-size:36px;font-weight:800}.cell:disabled{cursor:default;opacity:1}.cell:not(:disabled):hover{background:#282544;border-color:#9584ff}.notice{padding:13px 15px;border-radius:13px;background:#1a2130;color:#dce4f2;margin:13px 0;text-align:center}.muted{color:var(--muted)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.choices{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:18px 0}.choice{min-width:76px;padding:15px;border-radius:15px;border:1px solid var(--stroke);background:#1a2231;color:white;font-size:25px}.choice:hover{border-color:var(--accent)}.choice:disabled{opacity:.5;cursor:default}.share{display:flex;gap:9px;align-items:center;flex-wrap:wrap;background:#171e2b;border:1px solid var(--stroke);padding:12px;border-radius:14px;margin:12px 0}.share code{overflow-wrap:anywhere;color:#b9c9e8;flex:1}.field{width:100%;border:1px solid #37425a;border-radius:13px;background:#0d121d;color:var(--text);padding:13px 14px;outline:none}.field:focus{border-color:#9485ff}.field-label{display:block;margin:10px 0 6px;color:var(--muted);font-size:12px}.animal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}.animal{padding:11px 8px;border:1px solid var(--stroke);border-radius:12px;background:#1a2231;color:white;font-size:13px}.animal:disabled{opacity:.35;text-decoration:line-through}.animal:hover:not(:disabled){border-color:var(--accent)}.dice-result{font-size:68px;font-weight:900;text-align:center;margin:18px 0;color:#b9aaff;text-shadow:0 8px 30px #806cff55}.magic-answer{font-size:30px;font-weight:850;text-align:center;padding:30px 12px;color:#b9aaff}.four-columns{display:grid;grid-template-columns:repeat(7,minmax(30px,52px));gap:7px;justify-content:center;max-width:430px;margin:14px auto 7px}.four-grid{display:grid;grid-template-columns:repeat(7,minmax(30px,52px));gap:7px;justify-content:center;max-width:430px;margin:0 auto 18px;padding:12px;background:#10213a;border:1px solid #28415f;border-radius:18px}.four-cell{aspect-ratio:1;border:1px solid #425675;border-radius:50%;background:#0b1220;color:#fff;font-size:clamp(16px,3vw,26px);padding:0}.four-drop{border:1px solid var(--stroke);border-radius:11px;background:#20283a;color:#c9c4ff;padding:7px}.four-drop:disabled{opacity:.35}.sea-grid{display:grid;grid-template-columns:repeat(5,minmax(34px,58px));gap:6px;justify-content:center;margin:12px auto 18px;max-width:350px}.sea-cell{aspect-ratio:1;border:1px solid #3c5976;border-radius:9px;background:linear-gradient(145deg,#173b58,#0b2035);color:white;font-size:clamp(15px,3vw,24px);padding:0;display:grid;place-items:center;transition:transform .15s,border-color .15s,background .15s;box-shadow:inset 0 1px 0 #ffffff12}.sea-cell:disabled{cursor:default;opacity:1}.sea-legend{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:8px 0 16px}
-.sea-placement-card,.sea-board-card{max-width:760px;margin:14px auto;padding:16px;border:1px solid #294968;border-radius:20px;background:linear-gradient(145deg,#10263b,#0b1728);box-shadow:inset 0 1px 0 #ffffff0b,0 12px 28px #0003;color:#eaf4ff}
-.sea-phase-pill,.sea-board-tag{display:inline-flex;align-items:center;gap:7px;border:1px solid #376383;border-radius:999px;padding:6px 10px;background:#12314a;color:#a8ddff;font-size:11px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
-.sea-placement-head,.sea-board-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.sea-placement-head h3,.sea-board-top h3{margin:0;color:#f0f7ff;font-size:17px}
-.sea-placement-copy{margin:10px 0;color:#a9bdd1;font-size:13px;line-height:1.55;text-align:center}
-.sea-progress-track{height:7px;overflow:hidden;border-radius:99px;background:#1f3549;margin:12px 0}.sea-progress-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#35b8d7,#7c91ff);transition:width .2s}
-.sea-placement-controls,.sea-placement-actions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
-.sea-orientation{border:1px solid #34516b;border-radius:11px;padding:9px 13px;background:#152b40;color:#bed3e7;font-weight:700}.sea-orientation.active{border-color:#72c6ed;background:#173f5a;color:#fff;box-shadow:0 0 0 2px #4ba9d522}
-.sea-current-ship{display:flex;align-items:center;justify-content:center;gap:9px;margin:12px 0;color:#e6f4ff;font-weight:800}.sea-ship-preview{display:inline-flex;gap:3px}.sea-ship-preview i{width:12px;height:12px;border-radius:3px;background:linear-gradient(145deg,#d9efff,#5796c4);box-shadow:0 1px 4px #0007}
-.sea-grid.sea-placement-grid{max-width:330px;margin:15px auto 10px;gap:7px}.sea-cell.ship{background:linear-gradient(145deg,#5b9ec7,#245579);border-color:#9bdcff;color:#fff;box-shadow:inset 0 1px 0 #ffffff65,0 0 9px #3ca7dc33}.sea-cell.water{background:radial-gradient(circle at 35% 30%,#194566,#0b2035 75%)}.sea-cell.water:not(:disabled):hover,.sea-cell.target:not(:disabled):hover{transform:translateY(-2px);border-color:#74d7ff;background:linear-gradient(145deg,#20577b,#12324b)}.sea-cell.hit{background:linear-gradient(145deg,#783d4a,#3a1c2b);border-color:#ff8b9b;color:#ffdce1}.sea-cell.miss{background:linear-gradient(145deg,#1d354a,#122538);border-color:#42617a;color:#7fa1ba}.sea-cell:disabled{cursor:default;opacity:1}.sea-cell.target:disabled{opacity:.68}.sea-board-tag{font-size:10px;padding:5px 8px;color:#b8d5ea}.sea-battle-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:790px;margin:14px auto}.sea-board-card{margin:0;min-width:0;padding:14px}.sea-board-card .sea-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:min(100%,310px);margin:14px auto 5px}.sea-board-card .sea-cell{min-width:0;font-size:clamp(16px,3vw,23px)}.sea-turn-banner{display:flex;align-items:center;justify-content:center;gap:10px;max-width:790px;margin:14px auto;padding:13px 15px;border:1px solid #31516b;border-radius:15px;background:#10283d;color:#dceeff;text-align:center}.sea-turn-banner.my-turn{border-color:#3a967e;background:linear-gradient(100deg,#123b39,#10283d)}.sea-turn-dot{width:9px;height:9px;border-radius:50%;background:#57d6b1;box-shadow:0 0 12px #57d6b1}.sea-turn-banner.waiting .sea-turn-dot{background:#e2b96e;box-shadow:0 0 12px #e2b96e}.sea-turn-banner b{display:block;font-size:14px}.sea-turn-banner small{display:block;color:#a9bfd2;font-size:12px;margin-top:2px}.sea-cell-mark{font-size:clamp(14px,2.6vw,22px);filter:drop-shadow(0 1px 2px #0008)}
-.sea-cell.hit{box-shadow:inset 0 0 0 2px #ff8b9b66,0 0 14px #ff506255}
-.sea-hit-burst{display:grid;place-items:center;width:100%;height:100%;font-size:clamp(21px,4vw,30px);filter:drop-shadow(0 2px 3px #000b);animation:sea-hit-pop .25s ease-out}
-.sea-hit-stack{position:relative;display:grid;place-items:center;width:100%;height:100%}
-.sea-ship-under,.sea-hit-stack b{grid-area:1/1}
-.sea-ship-under{font-size:clamp(18px,3vw,25px);opacity:.83;filter:grayscale(.2)}
-.sea-hit-stack b{font-size:clamp(20px,3.8vw,28px);font-weight:900;transform:translate(6px,-6px);text-shadow:0 2px 4px #000}
-.sea-miss-mark{font-size:clamp(22px,4vw,30px);line-height:1;color:#b9d5e8;text-shadow:0 1px 5px #0008}
-.sea-finished-banner{max-width:790px;margin:14px auto;padding:15px 18px;border:1px solid #6c5a9c;border-radius:15px;background:linear-gradient(110deg,#292143,#14293c);color:#f2ecff;font-weight:800;text-align:center;box-shadow:0 8px 22px #0003}
-@keyframes sea-hit-pop{0%{transform:scale(.45);opacity:.35}75%{transform:scale(1.16)}100%{transform:scale(1);opacity:1}}
-.sea-board-foot{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;color:#8da9c0;font-size:11px}
-@media(max-width:620px){.sea-battle-layout{grid-template-columns:1fr;max-width:390px;gap:10px}.sea-board-card{padding:12px}.sea-board-card .sea-grid{width:min(100%,300px)}.sea-placement-card{padding:13px}.sea-board-top h3{font-size:15px}}.score-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}.score-chip{border:1px solid var(--stroke);border-radius:999px;padding:7px 11px;color:#d9def0;background:#171e2b}.answer-option{display:block;width:100%;text-align:left;padding:13px 15px;margin:8px 0;border:1px solid var(--stroke);border-radius:13px;background:#1a2231;color:white}.answer-option:disabled{opacity:.7}.answer-option:hover:not(:disabled){border-color:var(--accent)}
-.memory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-width:460px;margin:18px auto}.memory-tile{aspect-ratio:1;border:1px solid #3b4660;background:#1a2231;border-radius:14px;color:#fff;font-size:clamp(22px,5vw,36px)}.memory-tile:disabled{opacity:1;cursor:default}.mini-stat{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0;color:#cbd4e6}.mini-stat span{background:#1b2333;border:1px solid var(--stroke);border-radius:11px;padding:8px 12px}.big-number{font-size:clamp(42px,8vw,72px);font-weight:900;text-align:center;color:#b9aaff;margin:18px 0}.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.quiz-option{padding:14px;border:1px solid var(--stroke);border-radius:13px;background:#1a2231;color:white;text-align:left}.quiz-option:hover:not(:disabled){border-color:var(--accent)}.quiz-option:disabled{cursor:default;opacity:1}.party-box{border:1px solid var(--stroke);background:#151d2b;border-radius:16px;padding:14px;margin:12px 0}.party-roster{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}.role-card{border:1px solid #6e61bd;background:#211e3b;border-radius:16px;padding:18px;text-align:center;margin:14px 0}.role-card b{display:block;font-size:25px;margin:6px 0}.alive-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.alive-pill{padding:7px 10px;border:1px solid var(--stroke);border-radius:999px;background:#1a2231}.alive-pill.dead{opacity:.45;text-decoration:line-through}.draw-canvas{display:block;width:100%;max-width:900px;aspect-ratio:16/9;background:#f4f4f4;border-radius:14px;touch-action:none;border:1px solid #48536a;margin:12px auto}.draw-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:10px 0}.color-dot{width:30px;height:30px;border-radius:50%;border:2px solid #77839b}.color-dot.active{outline:2px solid white;outline-offset:2px}.scoreboard{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.score-chip{border:1px solid var(--stroke);background:#192233;border-radius:11px;padding:7px 10px;font-size:12px}.role-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.party-action{width:100%;text-align:left;padding:12px;border:1px solid var(--stroke);border-radius:12px;background:#1a2231;color:white;margin:4px 0}.party-action:hover{border-color:var(--accent)}.party-action:disabled{opacity:.4}.draw-timer{font-size:22px;font-weight:850;text-align:center;color:#b9aaff}.game-progress{height:8px;background:#222b3c;border-radius:99px;overflow:hidden;margin:12px 0}.game-progress>i{display:block;height:100%;background:linear-gradient(90deg,#8d79ff,#5ed8e6)}.players{display:flex;gap:8px;flex-wrap:wrap}.player{border:1px solid var(--stroke);padding:7px 10px;border-radius:99px;color:#c5cde0;font-size:12px}.player.me{border-color:#8277dc;color:#c8bdff}.footer{text-align:center;color:#66738b;font-size:12px;margin-top:42px}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222a3c;border:1px solid #3a4762;color:white;padding:11px 17px;border-radius:14px;box-shadow:var(--shadow);z-index:10;max-width:90vw;text-align:center}.back{margin-top:18px}
-@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:32px 25px}.hero:after{right:5px;font-size:150px}.animal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:480px){.quiz-options{grid-template-columns:1fr}.shell{padding:16px 14px 48px}.top{padding-bottom:22px}.hero{padding:27px 20px;border-radius:22px}.grid{gap:9px}.card{min-height:155px;padding:14px}.card .emoji{font-size:30px}.section-head h2{font-size:20px}.panel{padding:16px}.status{font-size:10px}.animal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+"""UGRAX Games web portal routes and lightweight multiplayer rooms."""
 
-.color-game-felt{max-width:900px;margin:12px auto;padding:18px;border:2px solid #78b987;border-radius:20px;background:linear-gradient(145deg,#07531a,#003d10);box-shadow:inset 0 0 0 5px #ffffff12,0 14px 36px #0007;color:#f8fff8}
-.color-wheel-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;margin:16px auto}
-.color-wheel-stage{position:relative;width:min(78vw,370px);aspect-ratio:1;padding:12px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#f8eab2,#b98d3b 52%,#5f421d 76%,#e0b75d 80%,#503313 100%);box-shadow:0 15px 34px #0008,inset 0 0 0 3px #fff8}
-.color-wheel-svg{display:block;width:100%;height:100%;border-radius:50%;filter:drop-shadow(0 5px 8px #0008);transform:rotate(0deg)}
-.color-wheel-svg.spinning{animation:party-wheel-spin 4.1s cubic-bezier(.10,.72,.10,1) forwards}
-@keyframes party-wheel-spin{from{transform:rotate(0deg)}to{transform:rotate(var(--wheel-target))}}
-.color-wheel-pointer{position:absolute;z-index:3;top:0;left:50%;transform:translateX(-50%);width:0;height:0;border-left:15px solid transparent;border-right:15px solid transparent;border-top:29px solid #fff4c4;filter:drop-shadow(0 3px 4px #0009)}
-.color-wheel-hint{font-size:12px;color:#dcf4df;text-align:center}
-.color-wheel-result{background:#063b13;border:1px solid #8cc998;border-radius:14px;padding:12px 18px;font-weight:850;font-size:20px;text-align:center;color:#fff;box-shadow:0 6px 18px #001b0877}
-.color-wheel-result.red{color:#ffb4b4}.color-wheel-result.black{color:#f3f5fc}.color-wheel-result.green{color:#b4ffc8}
-.color-wheel-board{margin:8px auto 4px;padding:12px;border:2px solid #d5f3d9;border-radius:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;background:#064411;max-width:560px}
-.color-sector-choice{min-height:48px;border:2px solid #e8faea;border-radius:7px;color:white;font-size:18px;font-weight:850;background:#242424;box-shadow:inset 0 0 0 1px #ffffff16}
-.color-sector-choice.red{background:#d51f2b}.color-sector-choice.black{background:#101010}.color-sector-choice.green{background:#087d2c}
-.color-sector-choice:disabled{opacity:.52;filter:grayscale(.45);cursor:default}
-.color-choice-row{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin:12px auto}
-.color-choice{min-width:110px;border:2px solid #e7f8e9;border-radius:10px;padding:12px 18px;background:#151515;color:#fff;font-weight:850}
-.color-choice:disabled{opacity:.5;cursor:default}.color-choice.red{background:#d51f2b}.color-choice.black{background:#111}.color-choice.green{background:#087d2c}
-.color-choice-title{text-align:center;color:#e8f6e9;font-weight:750;margin:12px 0 6px}.blackwhite-panel{max-width:760px;margin:12px auto;padding:18px;border:1px solid #d5e0dc;border-radius:16px;background:linear-gradient(145deg,#102018,#07110c);color:#fff}.blackwhite-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:520px;margin:18px auto}.blackwhite-choice{min-height:84px;border:2px solid #fff;border-radius:14px;font-size:23px;font-weight:900;color:#fff;box-shadow:0 7px 18px #0005}.blackwhite-choice.black{background:#101010}.blackwhite-choice.white{background:#f4f4f4;color:#121212;border-color:#cfd5dc}.blackwhite-choice:disabled{opacity:.55;cursor:default}.blackwhite-result{max-width:440px;margin:18px auto;padding:22px;text-align:center;border:3px solid #fff;border-radius:16px;font-weight:900;font-size:30px;box-shadow:0 10px 24px #0006}.blackwhite-result.black{background:#101010;color:#fff}.blackwhite-result.white{background:#fff;color:#111}.blackwhite-score{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}
-@media(max-width:480px){.color-game-felt{padding:10px}.color-wheel-board{gap:5px;padding:7px}.color-sector-choice{min-height:42px;font-size:16px}}
+import asyncio
+import json
+import re
+import secrets
+import time
+from pathlib import Path
 
+from aiohttp import WSMsgType, web
 
+BASE_DIR = Path(__file__).resolve().parent
+INDEX_FILE = BASE_DIR / "games.html"
+ROOM_TTL = 3 * 60 * 60
+MAX_PLAYERS = 2
+PARTY_MAX_PLAYERS = 8
+PARTY_GAMES = {"mafia", "crocodile", "spy"}
+THREE_PLAYER_GAMES = {"trivia", "colorwheel", "blackwhite"}
+COLLAB_GAMES = {"canvas"}
+TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "four", "battleship"}
 
-/* UGRAX HOME — refreshed start screen */
-body{position:relative;isolation:isolate;background-color:#080b13;background-image:radial-gradient(ellipse at 9% 0%,#5140a333 0,transparent 34%),radial-gradient(ellipse at 94% 18%,#0d829333 0,transparent 30%),radial-gradient(ellipse at 48% 100%,#263b6722 0,transparent 45%),linear-gradient(180deg,#0b0e18 0%,#090c14 50%,#080b12 100%)}
-body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.17;background-image:linear-gradient(#8ca7d10d 1px,transparent 1px),linear-gradient(90deg,#8ca7d10d 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,black,transparent 78%)}
-.shell{max-width:1180px;padding-top:24px}
-.top{padding:7px 2px 30px}
-.brand{gap:13px;font-size:19px;letter-spacing:.075em}
-.logo{width:46px;height:46px;border-radius:16px;position:relative;isolation:isolate;background:linear-gradient(145deg,#b2a1ff 0%,#7966f5 48%,#36b8c5 100%);box-shadow:0 9px 26px #7865ff55,inset 0 1px 0 #ffffff9c;font-size:24px}
-.logo:after{content:"";position:absolute;inset:4px;border:1px solid #ffffff70;border-radius:12px;z-index:-1}
-.status{background:#111927bd;border-color:#35445d;color:#b1c1d9;backdrop-filter:blur(14px);padding:8px 14px}
-.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);align-items:center;gap:12px;min-height:365px;padding:48px 46px;border:1px solid transparent;border-radius:32px;isolation:isolate;background:linear-gradient(120deg,#171b30f5 0%,#111b2af2 58%,#102631ed 100%) padding-box;box-shadow:0 28px 80px #0007,inset 0 1px 0 #ffffff17;}
-.hero:before{content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;padding:1px;background:linear-gradient(130deg,#a999ff88,#53618330 45%,#4fd7d588);mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
-.hero:after{content:"";position:absolute;z-index:0;right:26%;top:-120px;width:460px;height:460px;border-radius:50%;background:radial-gradient(circle,#6e5df026,transparent 68%);pointer-events:none}
-.hero-copy{position:relative;z-index:2;max-width:640px}
-.eyebrow{display:flex;align-items:center;gap:9px;color:#b8adff;font-size:11px;letter-spacing:.22em}
-.eyebrow-dot{width:7px;height:7px;border-radius:50%;background:#76e3d4;box-shadow:0 0 13px #76e3d4}
-.hero h1{font-size:clamp(39px,5.2vw,64px);line-height:1.02;letter-spacing:-.055em;margin:16px 0 17px;text-wrap:balance}
-.hero h1 span{background:linear-gradient(100deg,#c7bbff 4%,#8cdeeb 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero p{max-width:520px;color:#b0bbcf;font-size:15px;line-height:1.75}
-.hero-actions{gap:11px;margin-top:27px}
-.hero-actions button{min-height:48px;padding:13px 18px;border-radius:14px;transition:transform .18s,filter .18s,box-shadow .18s}
-.hero-actions .primary{background:linear-gradient(115deg,#9e8aff,#736bf0 60%,#5d9de8);box-shadow:0 10px 28px #7868ff45,inset 0 1px 0 #ffffff55}
-.hero-actions .primary span{margin-left:8px;font-size:17px}
-.hero-actions .secondary{background:#ffffff0a;border-color:#ffffff21;color:#e3e9f8;backdrop-filter:blur(10px)}
-.hero-actions button:hover{transform:translateY(-2px);filter:brightness(1.09)}
-.hero-actions button:active{transform:translateY(0) scale(.98)}
-.hero-highlights{display:flex;flex-wrap:wrap;gap:9px 19px;margin-top:27px;color:#92a0b7;font-size:11px}
-.hero-highlights span{display:inline-flex;align-items:center;gap:7px}
-.hero-highlights i{font-style:normal;color:#91a5ff;font-size:10px;font-weight:850;letter-spacing:.08em}
-.hero-visual{position:relative;z-index:1;justify-self:stretch;min-height:270px;max-width:430px;width:100%;margin:auto}
-.hero-glow{position:absolute;left:50%;top:50%;width:210px;height:210px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#6a67ff48 0%,#39bfd126 42%,transparent 72%);filter:blur(5px)}
-.hero-orbit{position:absolute;left:50%;top:50%;border:1px solid #9dabe33a;border-radius:50%;transform:translate(-50%,-50%) rotate(-18deg)}
-.orbit-one{width:310px;height:190px}.orbit-two{width:220px;height:290px;transform:translate(-50%,-50%) rotate(54deg);border-color:#5cd9d535}
-.hero-core{position:absolute;left:50%;top:50%;width:132px;height:132px;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:38px;border:1px solid #c9c1ff70;background:linear-gradient(145deg,#514a94e8,#182c48ed 80%);box-shadow:0 17px 45px #0008,inset 0 1px 0 #ffffff6b,0 0 50px #8474ff30;rotate:-8deg}
-.hero-core b{font-size:61px;line-height:1;font-weight:900;letter-spacing:-.09em;background:linear-gradient(145deg,#fff,#a9eaff);-webkit-background-clip:text;background-clip:text;color:transparent}
-.hero-core small{font-size:8px;letter-spacing:.19em;color:#c4c9f4;font-weight:800}
-.float-card{position:absolute;display:grid;grid-template-columns:37px 1fr;grid-template-rows:auto auto;align-items:center;column-gap:9px;min-width:150px;padding:10px 12px;border:1px solid #ffffff22;border-radius:15px;background:linear-gradient(145deg,#202a40eF,#111d2deF);box-shadow:0 12px 30px #0006,inset 0 1px 0 #ffffff14;backdrop-filter:blur(14px);animation:home-float 5s ease-in-out infinite}
-.float-card>span{grid-row:1/3;display:grid;place-items:center;width:37px;height:37px;border-radius:11px;background:#ffffff0d;font-size:21px}
-.float-card b{font-size:11px;color:#f1f3fc}.float-card small{font-size:9px;color:#99a9c1;white-space:nowrap}
-.float-card-one{top:12px;right:0;animation-delay:-1.3s}.float-card-two{left:-5px;top:104px;animation-delay:-2.7s}.float-card-three{right:1px;bottom:8px;animation-delay:-.4s}
-.visual-spark{position:absolute;color:#b8b1ff;text-shadow:0 0 18px #8b7bff;font-size:24px}.spark-one{top:18px;left:66px}.spark-two{right:47px;bottom:72px;color:#72e6e1}
-@keyframes home-float{0%,100%{translate:0 0}50%{translate:0 -7px}}
-.section-head{align-items:center;margin:39px 2px 17px}
-.section-heading-copy{display:flex;align-items:flex-end;gap:15px}.section-kicker{color:#8e9bb5;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;padding-bottom:5px}
-.section-head h2{font-size:25px;letter-spacing:-.035em}
-.game-count{display:inline-flex;align-items:center;gap:5px;border:1px solid #35435c;border-radius:999px;background:#111927bf;padding:7px 12px;color:#9eacc2;font-size:11px}
-.game-count b{color:#c6bcff;font-size:13px}.game-count i{font-style:normal;color:#64718a}
-.grid{gap:13px}
-.card{min-height:184px;padding:18px 19px 17px;border-radius:21px;border-color:#2b354a;background:linear-gradient(150deg,#171f30 0%,#111824 72%,#101722 100%);box-shadow:inset 0 1px 0 #ffffff0a,0 8px 24px #0002;transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .22s,box-shadow .22s,background .22s}
-.card:before{content:"";position:absolute;inset:0;opacity:0;background:radial-gradient(circle at 12% 0%,#a697ff25,transparent 54%);transition:opacity .22s;pointer-events:none}
-.card:after{content:"";position:absolute;right:-34px;bottom:-52px;width:120px;height:120px;border-radius:50%;border:1px solid #ffffff0a;box-shadow:0 0 0 14px #ffffff04,0 0 0 29px #ffffff02;pointer-events:none}
-.card:hover{transform:translateY(-4px);border-color:#716ac4;background:linear-gradient(150deg,#202941,#131d2b);box-shadow:0 15px 34px #0005,0 0 0 1px #8e7cff16}
-.card:hover:before{opacity:1}
-.card .emoji{position:relative;z-index:1;display:grid;place-items:center;width:50px;height:50px;margin-bottom:16px;border:1px solid #ffffff15;border-radius:15px;background:linear-gradient(145deg,#ffffff13,#ffffff05);font-size:27px;box-shadow:inset 0 1px 0 #ffffff12,0 6px 16px #0002;transition:transform .22s,background .22s}
-.card:hover .emoji{transform:translateY(-2px) rotate(-4deg);background:linear-gradient(145deg,#a99aff26,#5ed8e61a)}
-.card b{position:relative;z-index:1;font-size:15px;letter-spacing:-.015em;line-height:1.3}
-.card small{position:relative;z-index:1;color:#99a7bd;font-size:11px;line-height:1.45;margin-top:7px}
-.card .arrow{z-index:2;top:16px;right:17px;color:#74839d;font-size:17px;transition:transform .2s,color .2s}
-.card:hover .arrow{transform:translate(2px,-2px);color:#c5bcff}
-.card:active{transform:translateY(-1px) scale(.99)}
-button:focus-visible{outline:2px solid #9b8cff;outline-offset:3px}
-.footer{color:#77839a}
-@media(max-width:850px){.hero{grid-template-columns:minmax(0,1fr) minmax(240px,.8fr);padding:36px 30px;gap:0}.hero-visual{min-height:250px}.float-card-two{left:-12px}.section-heading-copy{display:block}.section-kicker{padding-bottom:2px}}
-@media(max-width:620px){.shell{padding-top:17px}.top{padding-bottom:20px}.brand{font-size:17px}.logo{width:41px;height:41px}.hero{grid-template-columns:1fr;padding:30px 22px 18px;gap:2px;border-radius:25px;min-height:0}.hero h1{font-size:clamp(38px,10vw,50px);margin-top:13px}.hero p{font-size:14px;max-width:100%}.hero-visual{min-height:205px;max-width:330px;margin-top:5px}.hero-core{width:105px;height:105px;border-radius:31px}.hero-core b{font-size:50px}.orbit-one{width:250px;height:150px}.orbit-two{width:180px;height:230px}.float-card{min-width:132px;padding:8px 9px;grid-template-columns:31px 1fr;column-gap:7px;border-radius:13px}.float-card>span{width:31px;height:31px;font-size:18px}.float-card b{font-size:10px}.float-card small{font-size:8px}.float-card-one{top:1px;right:0}.float-card-two{top:0;left:0}.float-card-three{bottom:0;right:0}.spark-one{left:32px;top:8px}.spark-two{right:30px;bottom:48px}.hero-highlights{margin-top:20px;gap:8px 14px;font-size:10px}.section-head{margin:31px 1px 14px}.section-head h2{font-size:22px}.section-heading-copy{display:block}.game-count{font-size:10px;padding:6px 9px}.grid{gap:9px}.card{min-height:158px;padding:14px;border-radius:17px}.card .emoji{width:43px;height:43px;border-radius:13px;font-size:24px;margin-bottom:13px}.card b{font-size:13px}.card small{font-size:10px;line-height:1.4;margin-top:5px}.card .arrow{top:12px;right:12px;font-size:15px}.status{padding:7px 9px;font-size:10px}}
-@media(max-width:370px){.hero{padding-inline:17px}.hero-actions{gap:8px}.hero-actions button{padding:11px 12px;font-size:12px}.hero-highlights{display:grid;gap:5px}.section-head{align-items:flex-start}.game-count{white-space:nowrap}.card{min-height:153px;padding:12px}.card b{font-size:12px}.card small{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.float-card{animation:none}.card,.hero-actions button,.card .emoji{transition:none}}
-.profile-points{display:inline-flex;align-items:center;gap:11px;margin-top:17px;padding:10px 15px;border:1px solid #7789b45c;border-radius:15px;background:linear-gradient(120deg,#202a43d9,#172536d9);box-shadow:0 8px 24px #0003,inset 0 1px 0 #ffffff18;backdrop-filter:blur(12px);min-width:170px}
-.profile-points-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#9f8bff,#4c9fbc);color:#fff;font-size:20px;box-shadow:0 5px 16px #806cff4d}
-.profile-points div{display:grid;gap:1px}.profile-points small{color:#aab8d0;font-size:10px;letter-spacing:.07em;text-transform:uppercase}.profile-points b{font-size:18px;line-height:1.15;color:#f5f7ff;font-variant-numeric:tabular-nums}
-@media(max-width:620px){.profile-points{margin-top:15px;padding:8px 12px}.profile-points-icon{width:30px;height:30px}}
+CROCODILE_WORDS = [
+    "самолёт", "подводная лодка", "пингвин", "микрофон", "велосипед",
+    "космонавт", "пылесос", "динозавр", "пожарный", "пианино",
+    "мороженое", "паутина", "чемодан", "робот", "попкорн",
+    "светофор", "бабочка", "телескоп", "скейтборд", "черепаха",
+    "водопад", "пират", "снежный человек", "воздушный шар", "ракета",
+    "зубная щётка", "кактус", "дракон", "гамбургер", "вертолёт",
+    "акула", "пиратский корабль", "корона", "будильник", "фламинго",
+    "шахматы", "гитара", "молния", "пауза", "жираф",
+]
+
+TRIVIA_QUESTIONS = [
+    {"text": "Сколько планет в Солнечной системе?", "options": ["7", "8", "9", "10"], "correct": 1},
+    {"text": "Какой океан самый большой?", "options": ["Атлантический", "Индийский", "Тихий", "Северный Ледовитый"], "correct": 2},
+    {"text": "Сколько сторон у шестиугольника?", "options": ["5", "6", "7", "8"], "correct": 1},
+    {"text": "Какая столица Франции?", "options": ["Рим", "Мадрид", "Париж", "Берлин"], "correct": 2},
+    {"text": "Какое животное самое крупное на Земле?", "options": ["Слон", "Синий кит", "Жираф", "Белая акула"], "correct": 1},
+    {"text": "Сколько минут в одном часе?", "options": ["30", "45", "60", "100"], "correct": 2},
+    {"text": "Какой газ растения поглощают из воздуха?", "options": ["Кислород", "Углекислый газ", "Азот", "Водород"], "correct": 1},
+    {"text": "Какой континент самый большой?", "options": ["Африка", "Европа", "Австралия", "Азия"], "correct": 3},
+    {"text": "Сколько будет 9 × 7?", "options": ["56", "63", "72", "49"], "correct": 1},
+    {"text": "Какая планета известна как Красная планета?", "options": ["Венера", "Марс", "Юпитер", "Меркурий"], "correct": 1},
+    {"text": "Как называется замёрзшая вода?", "options": ["Пар", "Туман", "Лёд", "Роса"], "correct": 2},
+    {"text": "Сколько цветов обычно выделяют в радуге?", "options": ["5", "6", "7", "8"], "correct": 2},
+    {"text": "Какая птица не умеет летать и живёт в Антарктиде?", "options": ["Орёл", "Пингвин", "Ласточка", "Сова"], "correct": 1},
+    {"text": "Какой металл жидкий при комнатной температуре?", "options": ["Железо", "Алюминий", "Ртуть", "Медь"], "correct": 2},
+    {"text": "Сколько дней в високосном году?", "options": ["364", "365", "366", "367"], "correct": 2},
+    {"text": "Какая звезда ближе всего к Земле?", "options": ["Сириус", "Солнце", "Полярная звезда", "Вега"], "correct": 1},
+    {"text": "Какой прибор измеряет температуру?", "options": ["Барометр", "Термометр", "Компас", "Микроскоп"], "correct": 1},
+    {"text": "Сколько будет 12 × 2?", "options": ["12", "24", "120", "144"], "correct": 1},
+    {"text": "Как называется самая высокая гора Земли?", "options": ["Эльбрус", "Килиманджаро", "Эверест", "Монблан"], "correct": 2},
+    {"text": "Какой язык используют для разметки веб-страниц?", "options": ["HTML", "Python", "SQL", "C++"], "correct": 0},
+]
+
+SPY_LOCATIONS = [
+    "Аэропорт", "Больница", "Школа", "Космическая станция", "Пляж",
+    "Ресторан", "Кинотеатр", "Зоопарк", "Полицейский участок", "Музей",
+    "Отель", "Поезд", "Стадион", "Супермаркет", "Пиратский корабль",
+    "Цирк", "Библиотека", "Аквапарк", "Горнолыжный курорт", "Телестудия",
+]
+
+ANIMALS = [
+    "🐶 Собака", "🐱 Кошка", "🐻 Медведь", "🦊 Лиса", "🐺 Волк",
+    "🐰 Кролик", "🦁 Лев", "🐯 Тигр", "🐸 Лягушка", "🐵 Обезьяна",
+    "🐼 Панда", "🐨 Коала", "🐮 Корова", "🐷 Свинья", "🐴 Лошадь",
+    "🐘 Слон", "🦒 Жираф", "🦓 Зебра", "🐧 Пингвин", "🐬 Дельфин",
+]
+
+MAGIC_ANSWERS = [
+    "Да", "Нет", "Может быть", "Скорее да", "Скорее нет",
+    "Определённо да", "Определённо нет", "Не сегодня", "Спроси позже",
+    "Пока неизвестно", "Шансы высоки", "Шансы малы",
+    "Всё указывает на «да»", "Знаки говорят «нет»",
+    "Не рассчитывай на это", "Время покажет", "Ответ скрыт",
+    "Никогда", "Очень вероятно", "Маловероятно",
+    "Вполне возможно", "Похоже на правду", "Лучше подожди",
+    "Сейчас не время", "Вселенная пока молчит", "Вероятность есть",
+    "Ответ положительный", "Ответ отрицательный", "Почти наверняка",
+    "Сомнительно", "Даже не сомневайся", "Есть препятствия",
+    "Хороший знак", "Плохой знак", "Попробуй ещё раз позже",
+    "Сложно сказать", "Всё возможно", "Не исключено", "Пока нет",
+    "Однозначно!",
+]
+
+# Index 0 is the green zero sector; sectors 1–12 follow after it.
+COLOR_WHEEL_SECTOR_COLORS = [
+    "green", "red", "black", "red", "green", "black", "red",
+    "green", "black", "red", "green", "black", "red",
+]
+
+ROOMS = {}
+ROOM_LOCKS = {}
 
 
-.ai-mode-card{max-width:560px;margin:18px auto;padding:24px;border:1px solid #485477;border-radius:20px;background:linear-gradient(145deg,#1c2540,#111a2b);box-shadow:0 16px 38px #0005;text-align:center}
-.ai-mode-title{font-size:22px;font-weight:850;letter-spacing:-.03em;color:#f1f3ff}
-.ai-mode-card p{color:#aab8d0;font-size:13px;line-height:1.55;margin:9px auto 18px;max-width:420px}
-.ai-difficulty-label{display:block;color:#aab8d0;font-size:12px;margin:6px 0}
-.ai-difficulty{display:block;max-width:260px;margin:0 auto 15px}
-.ai-mode-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
-.ai-mode-actions button{min-width:170px;min-height:46px}
-@media(max-width:480px){.ai-mode-card{padding:18px 14px}.ai-mode-actions{display:grid}.ai-mode-actions button{width:100%}}
+def _now():
+    return time.time()
 
-</style>
-</head>
-<body>
-<div class="shell">
-  <header class="top">
-    <div class="brand"><div class="logo">U</div><span>UGRAX <span style="color:#a99aff">GAMES</span></span></div>
-    <div class="status" id="connectionStatus">● Подключение…</div>
-  </header>
-  <section class="hero" id="hero">
-    <div class="hero-copy">
-      <div class="eyebrow"><span class="eyebrow-dot"></span> Играй вместе</div>
-      <h1>Твои игры.<br><span>Твои правила.</span></h1>
-      <p>Собирай компанию, выбирай игру и создавай свою комнату. Друзья подключатся по одной ссылке.</p>
-      <div class="hero-actions"><button class="primary" onclick="document.getElementById('games').scrollIntoView({behavior:'smooth'})">Выбрать игру <span aria-hidden="true">↘</span></button><button class="secondary" onclick="openGame('magic')"><span aria-hidden="true">🔮</span> Магический шар</button></div>
-      <div class="profile-points" id="profilePointsBadge"><span class="profile-points-icon">✦</span><div><small>Твои игровые очки</small><b id="profilePointsValue">1000</b></div></div>
-      <div class="hero-highlights"><span><i>01</i> Игры для двоих и компании</span><span><i>02</i> Комнаты по ссылке</span></div>
-    </div>
-    <div class="hero-visual" aria-hidden="true">
-      <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
-      <div class="hero-glow"></div>
-      <div class="hero-core"><b>U</b><small>PLAY TOGETHER</small></div>
-      <div class="float-card float-card-one"><span>🎲</span><b>Твой ход</b><small>Бросай и побеждай</small></div>
-      <div class="float-card float-card-two"><span>⭕</span><b>На двоих</b><small>Пригласи друга</small></div>
-      <div class="float-card float-card-three"><span>🧠</span><b>Для компании</b><small>20 игр в каталоге</small></div>
-      <div class="visual-spark spark-one">✦</div><div class="visual-spark spark-two">✧</div>
-    </div>
-  </section>
-  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>20</b> игр <i>·</i> выбери и начни</span></div>
-  <section class="grid" id="catalog">
-    <button class="card" onclick="openGame('ttt')"><span class="arrow">↗</span><span class="emoji">⭕</span><b>Крестики-нолики</b><small>Два игрока · Комната по ссылке</small></button>
-    <button class="card" onclick="openGame('rps')"><span class="arrow">↗</span><span class="emoji">✊</span><b>Камень, ножницы, бумага</b><small>Два игрока · Кто победит?</small></button>
-    <button class="card" onclick="openGame('dice')"><span class="arrow">↗</span><span class="emoji">🎲</span><b>Кубик</b><small>Бросок от 1 до 12</small></button>
-    <button class="card" onclick="openGame('coin')"><span class="arrow">↗</span><span class="emoji">🪙</span><b>Орёл или решка</b><small>Проверь свою удачу</small></button>
-    <button class="card" onclick="openGame('animal')"><span class="arrow">↗</span><span class="emoji">🐾</span><b>Угадай животное</b><small>Загадай и попробуй угадать</small></button>
-    <button class="card" onclick="openGame('magic')"><span class="arrow">↗</span><span class="emoji">🔮</span><b>Магический шар</b><small>40 случайных ответов</small></button>
-    <button class="card" onclick="openGame('memory')"><span class="arrow">↗</span><span class="emoji">🧠</span><b>Память</b><small>Найди одинаковые пары</small></button>
-    <button class="card" onclick="openGame('guess')"><span class="arrow">↗</span><span class="emoji">🔢</span><b>Угадай число</b><small>Число от 1 до 100</small></button>
-    <button class="card" onclick="openGame('reaction')"><span class="arrow">↗</span><span class="emoji">⚡</span><b>Тест реакции</b><small>Проверь скорость нажатия</small></button>
-    <button class="card" onclick="openGame('clicker')"><span class="arrow">↗</span><span class="emoji">🎯</span><b>Кликер</b><small>Клики за 10 секунд</small></button>
-    <button class="card" onclick="openGame('quiz')"><span class="arrow">↗</span><span class="emoji">❓</span><b>Викторина</b><small>10 вопросов на знания</small></button>
-    <button class="card" onclick="openGame('mafia')"><span class="arrow">↗</span><span class="emoji">🕵️</span><b>Мафия</b><small>4–8 игроков · Найди мафию</small></button>
-    <button class="card" onclick="openGame('crocodile')"><span class="arrow">↗</span><span class="emoji">🎨</span><b>Крокодил</b><small>3–8 игроков · Рисуй и угадывай</small></button>
-    <button class="card" onclick="openGame('canvas')"><span class="arrow">↗</span><span class="emoji">🖌️</span><b>Общий холст</b><small>2–8 игроков · Рисуйте вместе</small></button>
-    <button class="card" onclick="openGame('spy')"><span class="arrow">↗</span><span class="emoji">🕶️</span><b>Шпион</b><small>3–8 игроков · Вычисли шпиона</small></button>
-    <button class="card" onclick="openGame('four')"><span class="arrow">↗</span><span class="emoji">🔴</span><b>Четыре в ряд</b><small>2 игрока · Собери линию из четырёх</small></button>
-    <button class="card" onclick="openGame('battleship')"><span class="arrow">↗</span><span class="emoji">🚢</span><b>Морской бой</b><small>2 игрока · Найди корабли соперника</small></button>
-    <button class="card" onclick="openGame('trivia')"><span class="arrow">↗</span><span class="emoji">⚡</span><b>Блиц-викторина</b><small>2–3 игрока · Кто наберёт больше очков?</small></button>
-    <button class="card" onclick="openGame('colorwheel')"><span class="arrow">↗</span><span class="emoji">🎨</span><b>Цветовой барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
-    <button class="card" onclick="openGame('blackwhite')"><span class="arrow">↗</span><span class="emoji">⚫⚪</span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
-  </section>
-  <section class="panel hidden" id="gamePanel">
-    <div class="game-title"><div><h2 id="gameName">Игра</h2><p id="gameSubtitle"></p></div><button class="ghost" onclick="closeGame()">✕ Закрыть</button></div>
-    <div class="players" id="players"></div>
-    <div id="shareArea"></div>
-    <div class="game-area" id="gameArea"></div>
-    <button class="ghost back" onclick="closeGame()">← Все игры</button>
-  </section>
-  <footer class="footer">UGRAX Games · Играй честно и приглашай друзей</footer>
-</div>
-<div class="toast hidden" id="toast"></div>
-<script>
-const $=id=>document.getElementById(id);
-const PROFILE_POINTS_KEY='ugrax:profile-points:v1';
-function loadProfilePoints(){
-  try{
-    const saved=localStorage.getItem(PROFILE_POINTS_KEY);
-    if(saved===null){localStorage.setItem(PROFILE_POINTS_KEY,'1000');return 1000;}
-    const parsed=Number.parseInt(saved,10);
-    return Number.isFinite(parsed)&&parsed>=0?parsed:1000;
-  }catch{return 1000;}
-}
-let profilePoints=loadProfilePoints();
-const rewardedWheelRounds=new Set();
-function updateProfilePointsDisplay(){const el=$('profilePointsValue');if(el)el.textContent=profilePoints.toLocaleString('ru-RU');}
-function addProfilePoints(amount){
-  const safe=Math.max(0,Math.floor(Number(amount)||0));
-  if(!safe)return;
-  profilePoints+=safe;
-  try{localStorage.setItem(PROFILE_POINTS_KEY,String(profilePoints));}catch{}
-  updateProfilePointsDisplay();
-}
-updateProfilePointsDisplay();
-const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],clicker:['🎯 Кликер','Набери как можно больше кликов за 10 секунд.'],quiz:['❓ Викторина','Ответь на 10 случайных вопросов.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],trivia:['⚡ Блиц-викторина','Соревнуйтесь вдвоём или втроём в 10 вопросах.'],colorwheel:['🎨 Цветовой барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.']};
-let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
-let lastColorWheelAnimationKey=null;
-let battleshipOrientation="horizontal";
-const params=new URLSearchParams(location.search);
-const wsUrl=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/games/ws';
-function notify(text){const t=$('toast');t.textContent=text;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2800)}
-function setStatus(text,ok=false){$('connectionStatus').textContent=(ok?'● ':'○ ')+text;$('connectionStatus').style.color=ok?'#70d6a0':'#b1b8c8'}
-let socketPromise=null;
-function connect(){
-  if(socket&&socket.readyState===WebSocket.OPEN)return Promise.resolve();
-  if(socket&&socket.readyState===WebSocket.CONNECTING&&socketPromise)return socketPromise;
-  if(!('WebSocket' in window))return Promise.reject(new Error('Этот браузер не поддерживает подключение к игре.'));
-  const ws=new WebSocket(wsUrl);socket=ws;
-  socketPromise=new Promise((resolve,reject)=>{
-    let settled=false;
-    const timer=setTimeout(()=>{if(ws.readyState!==WebSocket.OPEN){ws.close();if(!settled){settled=true;reject(new Error('Сервер не ответил за 10 секунд. Проверь интернет и открой приглашение ещё раз.'));}}},10000);
-    ws.onopen=()=>{clearTimeout(timer);setStatus('Сервер доступен',true);if(!settled){settled=true;resolve();}};
-    ws.onerror=()=>{clearTimeout(timer);setStatus('Нет соединения');if(!settled){settled=true;reject(new Error('Не удалось подключиться к серверу. Проверь, что Render запущен.'));}};
-    ws.onclose=()=>{clearTimeout(timer);setStatus('Соединение закрыто');if(socket===ws)socket=null;if(!settled){settled=true;reject(new Error('Соединение закрыто до входа в комнату.'));}};
-    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}handleMessage(m)};
-  }).finally(()=>{if(socket===ws)socketPromise=null;});
-  return socketPromise;
-}
-function send(data){if(socket&&socket.readyState===1)socket.send(JSON.stringify(data));else notify('Нет соединения с сервером. Обнови страницу.')}
-function roomLink(id){return location.origin+location.pathname+'?room='+encodeURIComponent(id)}
-async function startCreate(game,versusAi=false){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=$('aiDifficulty')?.value||'medium';send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});$('gamePanel').classList.remove('hidden');$('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
-async function startJoin(id){
-  id=String(id||'').trim().toUpperCase();
-  if(!/^[A-Z0-9_-]{5,16}$/.test(id)){notify('В ссылке неверный код комнаты. Попроси ведущего скопировать приглашение заново.');return;}
-  roomId=id;currentGame=null;
-  $('gamePanel').classList.remove('hidden');$('gameName').textContent='Подключение к комнате';$('gameArea').innerHTML='<div class="notice">Подключаемся к комнате '+escapeHtml(id)+'…</div>';
-  try{
-    await connect();
-    const pid=localStorage.getItem('ugrax:'+id)||sessionStorage.getItem('ugrax:'+id)||'';
-    const savedName=localStorage.getItem('ugrax:name')||'';
-    const name=savedName||prompt('Как тебя называть?')||'Игрок';
-    localStorage.setItem('ugrax:name',name);
-    send({action:'join',room:id,pid,name});
-  }catch(e){notify(e.message);$('gameArea').innerHTML='<div class="notice">'+escapeHtml(e.message)+'</div><button class="primary" onclick="startJoin(\''+id+'\')">Попробовать снова</button>';}
-}
-const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','trivia','canvas','blackwhite','colorwheel'];
-function openGame(game){
-  stopMiniTimers();
-  if(MULTIPLAYER_GAMES.includes(game)){
-    currentGame=game;$('gamePanel').classList.remove('hidden');
-    $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
-    $('players').innerHTML='';$('shareArea').innerHTML='';
-    const aiAllowed=game!=='colorwheel';
-    $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Позови компьютерного соперника или создай комнату для игры с другом.</p>'+ 
-      '<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>'+ 
-      '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'<button class="secondary" disabled>ИИ недоступен</button>')+ 
-      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">Цветовой барабан оставлен в режиме игры с друзьями.</div>')+'</div>';
-    $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});return;
-  }
-  currentGame=game;$('gamePanel').classList.remove('hidden');
-  $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
-  $('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';
-  $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
-  if(game==='magic')renderMagic();if(game==='memory')startMemory();if(game==='guess')renderGuess();
-  if(game==='reaction')renderReaction();if(game==='clicker')renderClicker();if(game==='quiz')startQuiz();
-}
-function closeGame(){stopMiniTimers();currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
-function handleMessage(m){if(m.type==='error'){notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share"><code>${roomLink(roomId)}</code><button class="secondary" onclick="copyInvite()">Скопировать приглашение</button></div>`;return}if(m.type==='state'){roomState=m;renderRoom();return}if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
-function copyText(text){navigator.clipboard?.writeText(text).then(()=>notify('Ссылка скопирована!')).catch(()=>notify(text))}function copyInvite(){copyText(roomLink(roomId))}
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function action(data){send({action:data.action,...data})}
-function renderRoom(){
-  if(!roomState)return;
-  const s=roomState.state||{},players=roomState.players||[];
-  $('players').innerHTML=players.map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.you?' · ты':''}${p.alive===false?' · выбыл':''}${p.online?'':' · не в сети'}</span>`).join('');
-  if(!roomState.started){renderPartyLobby();return}
-  if(crocInterval){clearInterval(crocInterval);crocInterval=null}
-  if(currentGame==='ttt')renderTtt(s);
-  if(currentGame==='rps')renderRps(s);
-  if(currentGame==='dice')renderDice(s);
-  if(currentGame==='coin')renderCoin(s);
-  if(currentGame==='animal')renderAnimal(s);
-  if(currentGame==='mafia')renderMafia(s);
-  if(currentGame==='crocodile')renderCrocodile(s);
-  if(currentGame==='spy')renderSpy(s);
-  if(currentGame==='four')renderFour(s);
-  if(currentGame==='battleship')renderBattleship(s);
-  if(currentGame==='trivia')renderTrivia(s);
-  if(currentGame==='colorwheel')renderColorWheel(s);
-  if(currentGame==='blackwhite')renderBlackWhite(s);
-  if(currentGame==='canvas')renderSharedCanvas(s);
-}
-function renderPartyLobby(){
-  const count=(roomState.players||[]).length,min=roomState.min_players||3,max=roomState.max_players||8,isHost=roomState.you===roomState.host;
-  let html=`<div class="notice">В комнате: <b>${count}/${max}</b> игроков. Для старта нужно минимум ${min}.</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}</span>`).join('')}</div>`;
-  if(isHost){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})" ${count<min?'disabled':''}>▶ Начать игру</button></div>`;}
-  else html+='<div class="notice">Ожидаем, пока ведущий запустит игру.</div>';
-  $('gameArea').innerHTML=html;
-}
 
-function renderEnd(s){if(!roomState.finished)return '';const res=s.result||{};const ready=roomState.rematch_ready||[];const mine=ready.includes(roomState.you);const total=roomState.ai_mode?(roomState.players||[]).filter(p=>!p.bot).length:(roomState.players||[]).length;return `<div class="notice">🏁 ${escapeHtml(res.text||'Игра завершена')}</div><div class="notice">Готовы сыграть снова: ${ready.length}/${total}</div><div class="choices"><button class="primary" onclick="action({action:'rematch'})" ${mine?'disabled':''}>${mine?'✓ Ты готов — ждём остальных':'🔄 Играть снова'}</button><button class="secondary" onclick="closeGame()">Выйти в каталог</button></div>`}
-function renderTtt(s){const board=s.board||Array(9).fill(null),role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mark=role===0?'X':'O';let html=`<div class="notice">${roomState.finished?((s.result||{}).text):`Сейчас ход: ${s.turn==='X'?'❌':'⭕'} · Ты играешь за ${mark==='X'?'❌':'⭕'}`}</div><div class="board">`;board.forEach((v,i)=>{const disabled=!!v||roomState.finished||!roomState.started||(s.turn!==mark);html+=`<button class="cell" ${disabled?'disabled':''} onclick="action({action:'move',index:${i}})">${v==='X'?'❌':v==='O'?'⭕':''}</button>`});html+='</div>';html+=renderEnd(s);$('gameArea').innerHTML=html}
-function renderRps(s){const picks=s.picks||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=picks[String(role)],names=['Камень','Бумага','Ножницы'],vals=['rock','paper','scissors'],em=['🪨','📄','✂️'];let html=roomState.finished?renderEnd(s):`<div class="notice">${mine?'Твой выбор принят. Ждём соперника.':'Выбери один вариант:'}</div><div class="choices">${vals.map((v,i)=>`<button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'${v}'})">${em[i]}<br><small>${names[i]}</small></button>`).join('')}</div>`;$('gameArea').innerHTML=html}
-function renderDice(s){const rolls=s.rolls||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=rolls[String(role)];let html='';if(roomState.finished){html=`<div class="dice-result">${rolls['0']??'—'} : ${rolls['1']??'—'}</div>${renderEnd(s)}`}else{html=`<div class="notice">${mine!==undefined?'Твой бросок сделан. Ждём второго игрока.':'Нажми кнопку, чтобы бросить кубик от 1 до 12.'}</div>${mine!==undefined?`<div class="dice-result">${mine}</div>`:''}<div class="choices"><button class="primary" ${mine!==undefined?'disabled':''} onclick="action({action:'roll'})">🎲 Бросить кубик</button></div>`}$('gameArea').innerHTML=html}
-function renderCoin(s){const picks=s.picks||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=picks[String(role)];let html=roomState.finished?`<div class="magic-answer">${s.coin_result==='heads'?'🪙 Орёл':s.coin_result==='tails'?'⚫ Решка':''}</div>`+renderEnd(s):`<div class="notice">${mine?'Твой выбор принят. Ждём соперника.':'Выбери сторону монетки.'}</div><div class="choices"><button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'heads'})">🪙<br><small>Орёл</small></button><button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'tails'})">⚫<br><small>Решка</small></button></div>`;$('gameArea').innerHTML=html}
-function renderAnimal(s){
-  const role=(roomState.players||[]).findIndex(p=>p.id===roomState.you);
-  const animals=s.animals||[];
-  const remaining=s.remaining||[];
-  const phase=s.phase;
-  if(roomState.finished){$('gameArea').innerHTML=renderEnd(s);return}
-  let html='';
-  if(phase==='choose'&&role===0){
-    html=`<div class="notice">Выбери тайное животное. Соперник его не увидит.</div><div class="animal-grid">${animals.map((a,i)=>`<button class="animal" onclick="action({action:'choose_animal',index:${i}})">${escapeHtml(a)}</button>`).join('')}</div>`;
-  }else if(phase==='choose'){
-    html='<div class="notice">Первый игрок выбирает животное…</div>';
-  }else if(role===0){
-    const prompt=roomState.ai_mode
-      ? (s.ai_guess!==undefined&&s.ai_guess!==null?`🤖 ИИ спрашивает: это ${escapeHtml(animals[s.ai_guess]||'это животное')}?`:'ИИ выбирает вариант…')
-      : 'Отвечай на вопросы соперника.';
-    html=`<div class="notice">Твоё загаданное животное: ${escapeHtml(animals[s.secret]||'')}<br>${prompt}</div><div class="choices"><button class="primary" onclick="action({action:'answer',answer:'yes'})">✅ Да</button><button class="secondary" onclick="action({action:'answer',answer:'no'})">❌ Нет</button></div><div class="notice">Последний ответ: ${s.last_answer==='yes'?'✅ Да':s.last_answer==='no'?'❌ Нет':'—'}</div>`;
-  }else{
-    html=`<div class="notice">Убирай животных, задавая вопросы первому игроку. Не нажми на загаданное!</div><div class="animal-grid">${remaining.map(i=>`<button class="animal" onclick="action({action:'remove_animal',index:${i}})">${escapeHtml(animals[i])}</button>`).join('')}</div><div class="notice">Последний ответ: ${s.last_answer==='yes'?'✅ Да':s.last_answer==='no'?'❌ Нет':'—'}</div>`;
-  }
-  $('gameArea').innerHTML=html;
-}
-function secureIndex(length){const max=0x100000000-(0x100000000%length);const a=new Uint32Array(1);do{crypto.getRandomValues(a)}while(a[0]>=max);return a[0]%length}
-function partyTargets(exceptId,aliveOnly=false){return (roomState.players||[]).filter(p=>p.id!==exceptId&&(!aliveOnly||p.alive!==false));}
-function renderFour(s){
-  const board=s.board||Array.from({length:6},()=>Array(7).fill(null));
-  const isTurn=s.turn===roomState.you;
-  let html=`<div class="notice">${roomState.finished?'Партия завершена.':(isTurn?'Твой ход — выбери столбец.':'Ход соперника.')}</div>`;
-  html+='<div class="four-columns">';
-  for(let c=0;c<7;c++){
-    const full=board[0][c]!==null;
-    html+=`<button class="four-drop" onclick="action({action:'four_drop',column:${c}})" ${(!isTurn||full||roomState.finished)?'disabled':''}>▼</button>`;
-  }
-  html+='</div><div class="four-grid">';
-  for(let r=0;r<6;r++)for(let c=0;c<7;c++){
-    const v=board[r][c];
-    html+=`<div class="four-cell" style="display:grid;place-items:center;background:${v===0?'#d84e5c':v===1?'#e7b949':'#0b1220'}">${v===0?'🔴':v===1?'🟡':''}</div>`;
-  }
-  html+='</div><div class="notice">Первый игрок — красные фишки. Второй — жёлтые.</div>';
-  html+=renderEnd(s);$('gameArea').innerHTML=html;
-}
-function setBattleshipOrientation(value){
-  battleshipOrientation=value==='vertical'?'vertical':'horizontal';
-  if(roomState&&currentGame==='battleship')renderBattleship(roomState.state||{});
-}
-function battleshipPlace(index){
-  const s=roomState?.state||{};
-  if(s.phase!=='placing'||s.placement_ready)return;
-  const count=(s.my_placements||[]).length;
-  const length=[3,2,1][count];
-  if(!length)return;
-  const row=Math.floor(index/5),col=index%5,cells=[];
-  if(battleshipOrientation==='horizontal'&&col+length>5){notify('Корабль не помещается по горизонтали. Выбери клетку левее.');return;}
-  if(battleshipOrientation==='vertical'&&row+length>5){notify('Корабль не помещается по вертикали. Выбери клетку выше.');return;}
-  for(let offset=0;offset<length;offset++)cells.push(index+(battleshipOrientation==='horizontal'?offset:offset*5));
-  action({action:'battleship_place_ship',length,cells});
-}
-function battleshipUndo(){action({action:'battleship_undo'});}
-function battleshipReady(){action({action:'battleship_ready'});}
-function renderBattleship(s){
-  const finished=!!roomState.finished;
-  const players=roomState.players||[];
-  if(s.phase==='placing'){
-    const placements=s.my_placements||[],ships=new Set(s.my_ships||[]),ready=!!s.placement_ready;
-    const nextLength=[3,2,1][placements.length]||0;
-    const progress=Math.min(100,placements.length/3*100);
-    const status=players.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.ships_placed||0}/3 ${p.placement_ready?'✓ готов':''}</span>`).join('');
-    let html=`<div class="sea-placement-card"><div class="sea-placement-head"><h3>⚓ Расстановка флота</h3><span class="sea-phase-pill">Этап 1 из 2</span></div><p class="sea-placement-copy">Каждый игрок сам размещает корабли на своём поле. Соперник не увидит твою расстановку.</p><div class="sea-progress-track"><i style="width:${progress}%"></i></div><div class="mini-stat"><span>Твои корабли: ${placements.length}/3</span><span>Готовы: ${s.ready_count||0}/2</span></div>`;
-    if(ready){
-      html+='<div class="notice">✓ Твой флот сохранён. Ждём, пока соперник закончит расстановку.</div>';
-    }else if(nextLength){
-      html+=`<div class="sea-current-ship"><span>Сейчас ставим:</span><span class="sea-ship-preview">${'<i></i>'.repeat(nextLength)}</span><b> ${nextLength} ${nextLength===1?'клетка':'клетки'}</b></div>`;
-      html+='<div class="sea-placement-controls"><button class="sea-orientation '+(battleshipOrientation==='horizontal'?'active':'')+'" onclick="setBattleshipOrientation(\'horizontal\')">↔ Горизонтально</button><button class="sea-orientation '+(battleshipOrientation==='vertical'?'active':'')+'" onclick="setBattleshipOrientation(\'vertical\')">↕ Вертикально</button></div>';
-      html+='<div class="notice">Нажми на первую клетку корабля. Его остальные клетки займут места по выбранному направлению.</div>';
-    }else{
-      html+='<div class="notice">Флот готов. Проверь расположение и подтверди готовность к бою.</div>';
+def _cleanup_expired():
+    now = _now()
+    expired_rooms = [
+        rid for rid, room in ROOMS.items()
+        if now - room.get("last_active", room["created"]) > ROOM_TTL
+    ]
+    for room_id in expired_rooms:
+        ROOMS.pop(room_id, None)
+        ROOM_LOCKS.pop(room_id, None)
+
+
+def _new_id(length=7):
+    return secrets.token_urlsafe(9).replace("-", "").replace("_", "")[:length].upper()
+
+
+def _initial_game_state(game):
+    """Return a clean state for a new round without replacing the party."""
+    if game == "ttt":
+        return {"board": [None] * 9, "turn": "X", "winner": None}
+    if game == "four":
+        return {"board": [[None] * 7 for _ in range(6)], "turn": None, "moves": 0}
+    if game == "battleship":
+        return {
+            "phase": "placing", "placements": {}, "ready": {},
+            "boards": {}, "shots": [], "turn": None,
+        }
+    if game == "trivia":
+        return {
+            "phase": "lobby", "questions": [], "question_index": 0,
+            "answers": {}, "scores": {}, "last_result": None,
+        }
+    if game == "colorwheel":
+        return {
+            "phase": "choose", "round": 1, "total_rounds": 10,
+            "match_id": _new_id(8), "picks": {}, "scores": {},
+            "round_awards": {}, "result_color": None,
+            "result_slot": None, "last_result": None,
+        }
+    if game == "blackwhite":
+        return {
+            "phase": "choose", "round": 1, "total_rounds": 10,
+            "picks": {}, "scores": {}, "result_color": None,
+        }
+    if game == "rps":
+        return {"picks": {}}
+    if game == "dice":
+        return {"rolls": {}}
+    if game == "coin":
+        return {"picks": {}, "result": None}
+    if game == "animal":
+        return {
+            "animals": list(ANIMALS),
+            "remaining": list(range(len(ANIMALS))),
+            "secret": None,
+            "last_answer": None,
+            "phase": "choose",
+        }
+    if game == "mafia":
+        return {
+            "phase": "lobby", "roles": {}, "alive": {},
+            "night_actions": {}, "votes": {}, "checks": {},
+            "round": 1, "last_report": "", "result": None,
+        }
+    if game == "spy":
+        return {
+            "phase": "lobby", "roles": {}, "location": "",
+            "votes": {}, "result": None,
+        }
+    if game == "crocodile":
+        return {
+            "phase": "lobby", "drawer": None, "word": "",
+            "round": 0, "strokes": [], "scores": {},
+            "deadline": None, "round_result": "",
+        }
+    if game == "canvas":
+        return {"strokes": []}
+    return {}
+
+
+def _new_room(game):
+    _cleanup_expired()
+    room_id = _new_id()
+    while room_id in ROOMS:
+        room_id = _new_id()
+    room = {
+        "id": room_id,
+        "game": game,
+        "created": _now(),
+        "last_active": _now(),
+        "players": [],
+        "host": None,
+        "max_players": 3 if game in THREE_PLAYER_GAMES else (PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES) else MAX_PLAYERS),
+        "started": False,
+        "finished": False,
+        "rematch_ready": [],
+        "state": _initial_game_state(game),
     }
-    html+='<div class="sea-grid sea-placement-grid">';
-    for(let i=0;i<25;i++){
-      const occupied=ships.has(i);
-      html+=`<button class="sea-cell ${occupied?'ship':'water'}" aria-label="Ряд ${Math.floor(i/5)+1}, столбец ${i%5+1}${occupied?', корабль':''}" onclick="battleshipPlace(${i})" ${ready||!nextLength?'disabled':''}>${occupied?'<span class="sea-cell-mark">🚢</span>':''}</button>`;
+    ROOMS[room_id] = room
+    ROOM_LOCKS[room_id] = asyncio.Lock()
+    return room
+
+
+def _player(room, player_id):
+    for player in room["players"]:
+        if player["id"] == player_id:
+            return player
+    return None
+
+
+def _safe_state(room, player_id):
+    state = dict(room["state"])
+    game = room["game"]
+
+    if game == "battleship":
+        raw = room["state"]
+        boards = raw.get("boards", {})
+        placements = raw.get("placements", {})
+        ready = raw.get("ready", {})
+        shots = raw.get("shots", [])
+        own_placements = [list(ship) for ship in placements.get(player_id, [])]
+        state.pop("boards", None)
+        state.pop("shots", None)
+        state.pop("placements", None)
+        state.pop("ready", None)
+        state["my_placements"] = own_placements
+        state["my_ships"] = list(boards.get(
+            player_id, [cell for ship in own_placements for cell in ship]
+        ))
+        state["placement_ready"] = bool(ready.get(player_id))
+        state["ready_count"] = sum(1 for value in ready.values() if value)
+        state["my_incoming"] = [
+            {"index": shot["index"], "hit": shot["hit"]}
+            for shot in shots if shot["target"] == player_id
+        ]
+        state["my_attacks"] = [
+            {"index": shot["index"], "hit": shot["hit"]}
+            for shot in shots if shot["by"] == player_id
+        ]
+        state["my_turn"] = raw.get("turn") == player_id
+
+    if game == "colorwheel":
+        raw_picks = room["state"].get("picks", {})
+        state.pop("picks", None)
+        state["my_pick"] = raw_picks.get(player_id)
+        state["picks_count"] = len(raw_picks)
+        state["round_picks"] = dict(raw_picks) if room["state"].get("phase") == "reveal" else {}
+
+    if game == "blackwhite":
+        raw_picks = room["state"].get("picks", {})
+        state.pop("picks", None)
+        state["my_pick"] = raw_picks.get(player_id)
+        state["picks_count"] = len(raw_picks)
+        state["round_picks"] = dict(raw_picks) if room["state"].get("phase") == "reveal" else {}
+
+    if game == "trivia":
+        raw_questions = room["state"].get("questions", [])
+        question_index = room["state"].get("question_index", 0)
+        answers = room["state"].get("answers", {})
+        state.pop("questions", None)
+        state.pop("answers", None)
+        if 0 <= question_index < len(raw_questions):
+            q = raw_questions[question_index]
+            state["question"] = {"text": q["text"], "options": list(q["options"])}
+        else:
+            state["question"] = None
+        state["question_index"] = question_index
+        state["question_total"] = len(raw_questions)
+        state["my_answer"] = answers.get(player_id)
+        state["answers_count"] = len(answers)
+
+    if game == "animal":
+        state["secret"] = (
+            state.get("secret")
+            if room["players"] and room["players"][0]["id"] == player_id
+            else None
+        )
+
+    if game == "mafia":
+        roles = state.get("roles", {})
+        actions = state.get("night_actions", {})
+        checks = state.get("checks", {})
+        state.pop("roles", None)
+        state.pop("night_actions", None)
+        state.pop("checks", None)
+        votes = state.pop("votes", {})
+        state["my_role"] = roles.get(player_id)
+        state["my_action_done"] = bool(
+            actions.get(state.get("my_role"))
+        ) if state.get("my_role") in {"mafia", "detective", "doctor"} else False
+        state["my_check_result"] = checks.get(player_id)
+        state["votes_count"] = len(votes)
+        if room["finished"]:
+            state["role_reveal"] = roles
+
+    if game == "spy":
+        roles = state.get("roles", {})
+        votes = state.pop("votes", {})
+        my_role = roles.get(player_id)
+        location = state.pop("location", None)
+        state.pop("roles", None)
+        state["my_role"] = my_role
+        state["my_location"] = location if my_role == "crew" else None
+        state["votes_count"] = len(votes)
+        state["my_voted"] = player_id in votes
+        if room["finished"]:
+            state["role_reveal"] = roles
+
+    if game == "crocodile":
+        word = state.get("word", "")
+        drawer = state.get("drawer")
+        if state.get("phase") == "drawing":
+            state["my_word"] = word if drawer == player_id else None
+            state.pop("word", None)
+        else:
+            state["my_word"] = None
+            if state.get("phase") != "round_end":
+                state.pop("word", None)
+
+    players = []
+    for p in room["players"]:
+        item = {
+            "id": p["id"],
+            "name": p["name"],
+            "online": bool(p.get("bot") or p.get("ws") is not None),
+            "bot": bool(p.get("bot")),
+        }
+        if game == "battleship":
+            item["ships_placed"] = len(room["state"].get("placements", {}).get(p["id"], []))
+            item["placement_ready"] = bool(room["state"].get("ready", {}).get(p["id"]))
+        if game == "mafia":
+            item["alive"] = bool(room["state"].get("alive", {}).get(p["id"], True))
+        if game == "crocodile":
+            item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
+        if game == "trivia":
+            item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
+        if game == "colorwheel":
+            item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
+        if game == "blackwhite":
+            item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
+        players.append(item)
+
+    return {
+        "type": "state",
+        "room": room["id"],
+        "game": game,
+        "players": players,
+        "you": player_id,
+        "host": room.get("host"),
+        "started": room["started"],
+        "finished": room["finished"],
+        "ai_mode": bool(room.get("ai_mode")),
+        "min_players": 1 if game in COLLAB_GAMES else (4 if game == "mafia" else (2 if game in THREE_PLAYER_GAMES else (3 if game in PARTY_GAMES else 2))),
+        "max_players": room.get("max_players", MAX_PLAYERS),
+        "rematch_ready": list(room.get("rematch_ready", [])),
+        "state": state,
     }
-    html+='</div><div class="sea-legend"><span>🚢 Твои корабли</span><span>🌊 Свободная клетка</span></div><div class="sea-placement-actions">';
-    html+=`<button class="secondary" onclick="battleshipUndo()" ${ready||!placements.length?'disabled':''}>↶ Отменить последний</button>`;
-    html+=`<button class="primary" onclick="battleshipReady()" ${ready||placements.length!==3?'disabled':''}>✓ Готов к бою</button></div><div class="party-roster">${status}</div></div>`;
-    $('gameArea').innerHTML=html;return;
-  }
-  const ships=new Set(s.my_ships||[]);
-  const incoming=Object.fromEntries((s.my_incoming||[]).map(x=>[x.index,x.hit?'hit':'miss']));
-  const attacks=Object.fromEntries((s.my_attacks||[]).map(x=>[x.index,x.hit?'hit':'miss']));
-  const myTurn=!!s.my_turn&&!finished;
-  const hitsDone=(s.my_attacks||[]).filter(x=>x.hit).length;
-  const hitsReceived=(s.my_incoming||[]).filter(x=>x.hit).length;
-  let html=finished
-    ? `<div class="sea-finished-banner">🏁 Матч завершён · все выстрелы остались на полях</div>`
-    : `<div class="sea-turn-banner ${myTurn?'my-turn':'waiting'}"><span class="sea-turn-dot"></span><div><b>${myTurn?'ТВОЙ ХОД':'ХОД СОПЕРНИКА'}</b><small>${myTurn?'Выбери клетку на вражеском поле.':'Соперник выбирает клетку на твоём поле.'}</small></div></div>`;
-  html+='<div class="sea-battle-layout"><section class="sea-board-card"><div class="sea-board-top"><h3>🛡️ Твоя акватория</h3><span class="sea-board-tag">ОБОРОНА</span></div><div class="sea-grid">';
-  for(let i=0;i<25;i++){
-    const state=incoming[i]|| (ships.has(i)?'ship':'water');
-    const mark=state==='hit'
-      ? '<span class="sea-hit-stack"><span class="sea-ship-under">🚢</span><b>💥</b></span>'
-      : state==='miss' ? '<span class="sea-miss-mark">•</span>'
-      : state==='ship' ? '<span class="sea-cell-mark">🚢</span>' : '';
-    const title=state==='hit'?'Попадание по твоему кораблю':state==='miss'?'Соперник промахнулся':state==='ship'?'Твой корабль':'Море';
-    html+=`<button class="sea-cell ${state}" disabled title="${title}">${mark}</button>`;
-  }
-  html+='</div><div class="sea-board-foot"><span>Попадания по тебе: '+hitsReceived+'/6</span></div></section>';
-  html+='<section class="sea-board-card"><div class="sea-board-top"><h3>🎯 Поле соперника</h3><span class="sea-board-tag">АТАКА</span></div><div class="sea-grid">';
-  for(let i=0;i<25;i++){
-    const state=attacks[i]||'target';
-    const mark=state==='hit' ? '<span class="sea-hit-burst">💥</span>' : state==='miss' ? '<span class="sea-miss-mark">•</span>' : '';
-    const title=state==='hit'?'Попадание':state==='miss'?'Промах':`Выстрелить: ряд ${Math.floor(i/5)+1}, столбец ${i%5+1}`;
-    html+=`<button class="sea-cell ${state}" onclick="action({action:'fire',index:${i}})" ${(!myTurn||state!=='target'||finished)?'disabled':''} title="${title}">${mark}</button>`;
-  }
-  html+='</div><div class="sea-board-foot"><span>Твои попадания: '+hitsDone+'/6</span></div></section></div>';
-  html+='<div class="sea-legend"><span>🚢 Твой корабль</span><span>💥 Попадание</span><span>• Промах</span><span>🌊 Неизвестная клетка</span></div>';
-  html+=finished?renderEnd(s):'<div class="notice">У каждого флота 3 корабля: длиной 3, 2 и 1 клетка. Попадание и промах отмечаются на обоих полях.</div>';
-  $('gameArea').innerHTML=html;
-}
-const PARTY_WHEEL_COLORS=['green','red','black','red','green','black','red','green','black','red','green','black','red'];
-function partyWheelSvg(resultSlot,animate){
-  const cx=180,cy=180,r=164,labelR=116,count=PARTY_WHEEL_COLORS.length,step=360/count;
-  const colorMap={red:'#d91f2d',black:'#121212',green:'#087d2d'};
-  const slices=PARTY_WHEEL_COLORS.map((color,i)=>{
-    const start=(-90-step/2+i*step)*Math.PI/180,end=start+step*Math.PI/180;
-    const x1=cx+r*Math.cos(start),y1=cy+r*Math.sin(start);
-    const x2=cx+r*Math.cos(end),y2=cy+r*Math.sin(end);
-    const d=`M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
-    const mid=(-90+i*step)*Math.PI/180;
-    const tx=cx+labelR*Math.cos(mid),ty=cy+labelR*Math.sin(mid)+8;
-    const numberLabel=String(i);
-    return `<path d="${d}" fill="${colorMap[color]}" stroke="#f4e3a9" stroke-width="2.4"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" font-size="${count>12?20:24}" font-weight="850" fill="#fff" stroke="#0008" stroke-width=".7" paint-order="stroke">${numberLabel}</text>`;
-  }).join('');
-  const index=Math.max(0,Math.min(count-1,Number.isFinite(Number(resultSlot))?Number(resultSlot):0));
-  const target=`${360*7-index*step}deg`;
-  const cls=animate?'color-wheel-svg spinning':'color-wheel-svg';
-  const style=animate?` style="--wheel-target:${target}"`:'';
-  return `<div class="color-wheel-stage"><div class="color-wheel-pointer"></div><svg class="${cls}"${style} viewBox="0 0 360 360" role="img" aria-label="Цветовой барабан с секторами от нуля до двенадцати"><circle cx="180" cy="180" r="173" fill="#9c7130" stroke="#f3d98c" stroke-width="4"/>${slices}<circle cx="180" cy="180" r="48" fill="#102016" stroke="#f1d98f" stroke-width="6"/><text x="180" y="185" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">UGRAX</text><circle cx="180" cy="180" r="8" fill="#f2d98f"/></svg></div>`;
-}
-function awardColorWheelRound(s){
-  if(s.phase!=='reveal'||!roomId||!roomState?.you)return 0;
-  const key=`${roomId}:${s.match_id||'match'}:${s.round||1}`;
-  if(rewardedWheelRounds.has(key))return 0;
-  try{if(localStorage.getItem('ugrax:wheel-awarded:'+key)!==null){rewardedWheelRounds.add(key);return 0;}}catch{}
-  const pick=(s.round_picks||{})[roomState.you];
-  let reward=0;
-  if(pick&&pick.kind==='number'&&Number(pick.value)===Number(s.result_slot))reward=3;
-  else if(pick&&pick.kind==='color'&&pick.value===s.result_color)reward=2;
-  rewardedWheelRounds.add(key);
-  try{localStorage.setItem('ugrax:wheel-awarded:'+key,String(reward));}catch{}
-  if(reward){addProfilePoints(reward);notify(`+${reward} игровых очка!`);}
-  return reward;
-}
-function renderColorWheel(s){
-  const names={red:'Красный',black:'Чёрный',green:'Зелёный'};
-  const emojis={red:'🔴',black:'⚫',green:'🟢'};
-  const scores=(roomState.players||[]).slice().sort((a,b)=>(b.score||0)-(a.score||0));
-  const scoreHtml='<div class="scoreboard">'+scores.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.score||0} очк.</span>`).join('')+'</div>';
-  const roundKey=`${roomId||''}:${s.round||1}`;
-  const animate=s.phase==='reveal'&&lastColorWheelAnimationKey!==roundKey;
-  if(animate)lastColorWheelAnimationKey=roundKey;
-  const slot=Number.isFinite(Number(s.result_slot))?Number(s.result_slot):0;
-  const wheel=`<div class="color-wheel-wrap">${partyWheelSvg(slot,animate)}<div class="color-wheel-hint">Секторы 0–12 · UGRAX Games</div></div>`;
-  const gridColors=PARTY_WHEEL_COLORS;
-  const numberGrid='<div class="color-wheel-board">'+gridColors.map((c,i)=>`<button class="color-sector-choice ${c}" ${s.my_pick?'disabled':''} onclick="action({action:'color_pick_number',number:${i}})" title="Выбрать сектор ${i}">${i}</button>`).join('')+'</div>';
-  if(s.phase==='reveal'){
-    const myReward=awardColorWheelRound(s);
-    const color=s.result_color||'black';
-    const resultText=`Сектор ${slot} · ${emojis[color]} ${names[color]}`;
-    let html=scoreHtml+`<div class="mini-stat"><span>Раунд ${s.round||1}/10</span><span>Твои общие очки: ${profilePoints.toLocaleString('ru-RU')}</span></div><div class="color-game-felt">${wheel}<div class="color-wheel-result ${color}">${resultText}</div><div class="notice">За правильный цвет начисляется +2 очка, за точный сектор вместе с цветом — +3 очка. За ошибку очки не снимаются.</div><div class="party-roster">${(roomState.players||[]).map(p=>{const pick=(s.round_picks||{})[p.id];let label='—';let reward=0;if(pick&&typeof pick==='object'){label=pick.kind==='number'?`№ ${pick.value} · ${emojis[PARTY_WHEEL_COLORS[Number(pick.value)] ]||''}`:((emojis[pick.value]||'')+' '+(names[pick.value]||''));if(pick.kind==='number'&&Number(pick.value)===slot)reward=3;else if(pick.kind==='color'&&pick.value===color)reward=2;}return `<span class="score-chip">${escapeHtml(p.name)}: ${escapeHtml(label)} ${reward?'✓ +'+reward+' очк.':'— 0'}</span>`}).join('')}</div>${myReward?`<div class="notice">Тебе начислено +${myReward} очка. Всего: ${profilePoints.toLocaleString('ru-RU')}.</div>`:''}</div>`;
-    if(roomState.finished)html+=renderEnd(s);
-    else if(roomState.you===roomState.host)html+=`<div class="choices"><button class="primary" onclick="action({action:'color_next'})">Следующий раунд →</button></div>`;
-    else html+='<div class="notice">Ждём ведущего — он запустит следующий раунд.</div>';
-    $('gameArea').innerHTML=html;return;
-  }
-  let html=scoreHtml+`<div class="mini-stat"><span>Раунд ${s.round||1}/10</span><span>Выбрали: ${s.picks_count||0}/${(roomState.players||[]).length}</span><span>Твои общие очки: ${profilePoints.toLocaleString('ru-RU')}</span></div><div class="color-game-felt">${wheel}<div class="color-wheel-hint">Выберите красный, чёрный или зелёный цвет (+2 очка) либо точный сектор 0–12 (+3 очка при совпадении). За ошибку очки не снимаются.</div><div class="color-choice-title">Выбрать цвет</div>`;
-  if(s.my_pick){
-    const p=s.my_pick;const chosen=p.kind==='number'?`Сектор № ${p.value} (${emojis[PARTY_WHEEL_COLORS[Number(p.value)]]||''})`:`${emojis[p.value]||''} ${names[p.value]||''}`;
-    html+=`<div class="color-wheel-result">Твой выбор: ${escapeHtml(chosen)}. Ждём остальных игроков.</div>`;
-  }else{
-    html+='<div class="color-choice-row"><button class="color-choice red" onclick="action({action:\'color_pick\',color:\'red\'})">🔴 Красный · +2</button><button class="color-choice black" onclick="action({action:\'color_pick\',color:\'black\'})">⚫ Чёрный · +2</button><button class="color-choice green" onclick="action({action:\'color_pick\',color:\'green\'})">🟢 Зелёный · +2</button></div><div class="color-choice-title">Или выбери точный сектор · +3</div>'+numberGrid;
-  }
-  html+='</div>';
-  $('gameArea').innerHTML=html;
-}
 
-function renderBlackWhite(s){
-  const players=roomState.players||[];
-  const ranking=players.slice().sort((a,b)=>(b.score||0)-(a.score||0));
-  const scoreHtml='<div class="blackwhite-score">'+ranking.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.score||0} очк.</span>`).join('')+'</div>';
-  if(roomState.finished){
-    $('gameArea').innerHTML=scoreHtml+'<div class="blackwhite-panel"><div class="notice">🏁 Десять раундов завершены!</div><div class="blackwhite-result '+(s.result_color||'black')+'">'+(s.result_color==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ')+'</div></div>'+renderEnd(s);
-    return;
-  }
-  if(s.phase==='reveal'){
-    const color=s.result_color==='white'?'white':'black';
-    const text=color==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ';
-    let html=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span></div><div class="blackwhite-result ${color}">${text}</div><div class="notice">Результаты раунда</div><div class="party-roster">`;
-    for(const p of players){
-      const pick=(s.round_picks||{})[p.id];
-      const ok=pick===s.result_color;
-      html+=`<span class="score-chip">${escapeHtml(p.name)}: ${pick==='white'?'⚪ Белое':pick==='black'?'⚫ Чёрное':'—'} ${ok?'✓ +1':'—'}</span>`;
+
+async def _send(ws, payload):
+    if ws is None or ws.closed:
+        return
+    try:
+        await ws.send_str(json.dumps(payload, ensure_ascii=False))
+    except (ConnectionError, RuntimeError):
+        pass
+
+
+async def _broadcast(room):
+    for player in list(room["players"]):
+        await _send(player.get("ws"), _safe_state(room, player["id"]))
+
+
+def _winner_ttt(board):
+    lines = (
+        (0, 1, 2), (3, 4, 5), (6, 7, 8),
+        (0, 3, 6), (1, 4, 7), (2, 5, 8),
+        (0, 4, 8), (2, 4, 6),
+    )
+    for line in lines:
+        a, b, c = line
+        if board[a] and board[a] == board[b] == board[c]:
+            return board[a], line
+    return None, None
+
+
+def _set_result(room, winner_id=None, draw=False, text=None):
+    room["finished"] = True
+    room["rematch_ready"] = []
+    room["state"]["result"] = {
+        "winner": winner_id,
+        "draw": bool(draw),
+        "text": text or ("Ничья!" if draw else "Игра завершена"),
     }
-    html+='</div></div>';
-    if(roomState.you===roomState.host)html+='<div class="choices"><button class="primary" onclick="action({action:\'blackwhite_next\'})">Следующий раунд →</button></div>';
-    else html+='<div class="notice">Ждём ведущего — он запустит следующий раунд.</div>';
-    $('gameArea').innerHTML=html;
-    return;
-  }
-  const picked=!!s.my_pick;
-  let html=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span><span>Выбрали: ${s.picks_count||0}/${players.length}</span></div><div class="notice">Каждый выбирает один цвет. После выбора всех участников откроется общий результат. За совпадение начисляется +1 очко.</div>`;
-  if(picked){
-    html+=`<div class="blackwhite-result ${s.my_pick}">Твой выбор: ${s.my_pick==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ'}</div><div class="notice">Выбор принят. Ждём остальных игроков.</div>`;
-  }else{
-    html+='<div class="blackwhite-choices"><button class="blackwhite-choice black" onclick="action({action:\'blackwhite_pick\',color:\'black\'})">⚫ ЧЁРНОЕ</button><button class="blackwhite-choice white" onclick="action({action:\'blackwhite_pick\',color:\'white\'})">⚪ БЕЛОЕ</button></div>';
-  }
-  html+='</div>';
-  $('gameArea').innerHTML=html;
-}
 
-function renderTrivia(s){
-  const ranking=(roomState.players||[]).slice().sort((a,b)=>(b.score||0)-(a.score||0));
-  const scoreHtml='<div class="score-row">'+ranking.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.score||0}</span>`).join('')+'</div>';
-  if(roomState.finished){
-    $('gameArea').innerHTML=scoreHtml+`<div class="role-card">🏁 ${escapeHtml((s.result||{}).text||'Викторина завершена')}</div>${renderEnd(s)}`;
-    return;
-  }
-  if(s.phase==='reveal'){
-    let html=scoreHtml+`<div class="notice">Правильный ответ: <b>${escapeHtml(s.last_result?.correct_text||'')}</b></div>`;
-    if(roomState.you===roomState.host)html+='<div class="choices"><button class="primary" onclick="action({action:\'trivia_next\'})">Следующий вопрос →</button></div>';
-    else html+='<div class="notice">Ждём ведущего — он откроет следующий вопрос.</div>';
-    $('gameArea').innerHTML=html;return;
-  }
-  const q=s.question||{text:'Загружаем вопрос…',options:[]};
-  let html=scoreHtml+`<div class="mini-stat"><span>Вопрос ${(s.question_index||0)+1}/${s.question_total||10}</span><span>Ответили: ${s.answers_count||0}/${(roomState.players||[]).length}</span></div><h3 style="text-align:center">${escapeHtml(q.text)}</h3>`;
-  if(s.my_answer!==null&&s.my_answer!==undefined)html+='<div class="notice">Твой ответ принят. Ждём остальных игроков.</div>';
-  else (q.options||[]).forEach((option,i)=>{html+=`<button class="answer-option" onclick="action({action:'trivia_answer',choice:${i}})">${escapeHtml(option)}</button>`;});
-  $('gameArea').innerHTML=html;
-}
 
-function renderMafia(s){
-  if(roomState.finished){let reveal=s.role_reveal||{};let roleNames={mafia:'Мафия',detective:'Детектив',doctor:'Доктор',citizen:'Мирный житель'};let revealHtml=(roomState.players||[]).map(p=>`<div class="alive-pill">${escapeHtml(p.name)} — ${roleNames[reveal[p.id]]||'?'}</div>`).join('');$('gameArea').innerHTML=`<div class="role-card">🏁 <b>Игра окончена</b>${escapeHtml((s.result||{}).text||'')}</div><div class="party-roster">${revealHtml}</div>${renderEnd(s)}`;return;}
-  const roleNames={mafia:'Мафия 🔪',detective:'Детектив 🔎',doctor:'Доктор 🩺',citizen:'Мирный житель 🏠'};
-  let html=`<div class="role-card">Твоя роль<b>${roleNames[s.my_role]||'Участник'}</b><small>Раунд ${s.round||1} · ${s.phase==='night'?'Ночь':'День'}</small></div>`;
-  html+=`<div class="notice">${escapeHtml(s.last_report||'Игра началась. Следи за ходом событий.')}</div>`;
-  if(s.my_check_result)html+=`<div class="notice">🔎 ${escapeHtml(s.my_check_result.text)}</div>`;
-  html+='<div class="alive-list">'+(roomState.players||[]).map(p=>`<span class="alive-pill ${p.alive===false?'dead':''}">${escapeHtml(p.name)}${p.alive===false?' · выбыл':''}</span>`).join('')+'</div>';
-  if(s.phase==='night'){
-    const map={mafia:['mafia_kill','Выбери цель для мафии'],detective:['detective_check','Кого проверить?'],doctor:['doctor_heal','Кого защитить этой ночью?']};
-    const cfg=map[s.my_role];
-    const me=(roomState.players||[]).find(p=>p.id===roomState.you);
-    if(me&&me.alive===false)html+='<div class="notice">Ты выбыл из игры. Наблюдай за оставшимися игроками.</div>';
-    else if(cfg){if(s.my_action_done)html+='<div class="notice">Твой ночной ход сделан. Дождись остальных.</div>';else{html+=`<h3>${cfg[1]}</h3><div class="role-list">`;partyTargets(roomState.you,true).forEach(p=>{html+=`<button class="party-action" onclick="action({action:'${cfg[0]}',target:'${p.id}'})">${escapeHtml(p.name)}</button>`});html+='</div>';}}
-    else html+='<div class="notice">Ты мирный житель. Ночью город спит — жди утра.</div>';
-  }else if(s.phase==='day'){
-    html+=`<div class="notice">Голосование: ${s.votes_count||0}/${(roomState.players||[]).filter(p=>p.alive!==false).length}</div>`;
-    if(roomState.players.find(p=>p.id===roomState.you)?.alive===false)html+='<div class="notice">Ты выбыл и больше не можешь голосовать.</div>';
-    else if(s.my_voted)html+='<div class="notice">Твой голос принят. Ждём остальных игроков.</div>';
-    else{html+='<h3>Кого исключим из города?</h3><div class="role-list">';partyTargets(roomState.you,true).filter(p=>p.alive!==false).forEach(p=>{html+=`<button class="party-action" onclick="action({action:'mafia_vote',target:'${p.id}'})">🗳️ ${escapeHtml(p.name)}</button>`});html+='</div>';}
-  }
-  $('gameArea').innerHTML=html;
-}
-function renderSpy(s){
-  if(roomState.finished){const spy=(s.role_reveal||{})[s.spy_id||''];$('gameArea').innerHTML=`<div class="role-card">${escapeHtml((s.result||{}).text||'Игра окончена')}<b>Шпион: ${escapeHtml((roomState.players||[]).find(p=>p.id===s.spy_id)?.name||'—')}</b></div>${renderEnd(s)}`;return;}
-  const isSpy=s.my_role==='spy';
-  $('gameArea').innerHTML=`<div class="role-card">Твоя роль<b>${isSpy?'🕶️ Ты — ШПИОН':'🧭 Ты не шпион'}</b>${isSpy?'Попробуй вычислить секретную локацию.':'Локация: '+escapeHtml(s.my_location||'—')}</div><div class="notice">Обсуждайте, задавайте друг другу вопросы и попробуйте вычислить шпиона. Затем каждый голосует один раз.</div><div class="notice">Проголосовали: ${s.votes_count||0}/${(roomState.players||[]).length}</div>`+(s.my_voted?'<div class="notice">Твой голос принят. Ждём остальных.</div>':'<h3>Кто кажется шпионом?</h3><div class="role-list">'+partyTargets(roomState.you).map(p=>`<button class="party-action" onclick="action({action:'spy_vote',target:'${p.id}'})">🗳️ ${escapeHtml(p.name)}</button>`).join('')+'</div>');
-}
-function drawSharedLine(line){
-  const c=$('sharedCanvas');if(!c||!line)return;const ctx=c.getContext('2d');
-  ctx.strokeStyle=line.color||'#111111';ctx.lineWidth=Math.max(2,(line.width||0.006)*c.width);ctx.lineCap='round';ctx.lineJoin='round';
-  ctx.beginPath();ctx.moveTo(line.x1*c.width,line.y1*c.height);ctx.lineTo(line.x2*c.width,line.y2*c.height);ctx.stroke();
-}
-function renderSharedCanvas(s){
-  const html='<div class="notice">Общий холст · Все участники могут рисовать одновременно. Рисунки видны всем в реальном времени.</div>'+
-    '<canvas id="sharedCanvas" class="draw-canvas" width="1200" height="675" aria-label="Общий холст для всех игроков"></canvas>'+
-    '<div class="draw-tools">'+['#111111','#ffffff','#ff5d73','#ffbd4a','#70d6a0','#5ed8e6','#8d79ff','#3b82f6'].map(c=>`<button class="color-dot ${c===crocColor?'active':''}" data-color="${c}" style="background:${c}" onclick="setSharedColor('${c}')" title="Цвет"></button>`).join('')+
-    `<button class="secondary" onclick="action({action:'clear_canvas'})">Очистить всем</button></div>`+
-    '<div class="notice">Игроков: '+(roomState.players||[]).length+'/8 · Ссылка-приглашение выше.</div>';
-  $('gameArea').innerHTML=html;
-  const c=$('sharedCanvas');const ctx=c.getContext('2d');(s.strokes||[]).forEach(drawSharedLine);
-  let drawing=false,last=null,lastSent=0;
-  c.addEventListener('pointerdown',e=>{drawing=true;last=crocPoint(e,c);lastSent=0;c.setPointerCapture(e.pointerId);});
-  c.addEventListener('pointermove',e=>{
-    if(!drawing||!last)return;
-    const now=performance.now();if(now-lastSent<16)return;lastSent=now;
-    const next=crocPoint(e,c);
-    action({action:'draw_line',line:{x1:last.x,y1:last.y,x2:next.x,y2:next.y,color:crocColor,width:0.007}});last=next;
-  });
-  const stop=()=>{drawing=false;last=null;};c.addEventListener('pointerup',stop);c.addEventListener('pointercancel',stop);c.addEventListener('lostpointercapture',stop);
-}
-function setSharedColor(color){crocColor=color;document.querySelectorAll('#gameArea .color-dot').forEach(b=>b.classList.toggle('active',b.dataset.color===color));}
+def _start_mafia(room):
+    player_ids = [p["id"] for p in room["players"]]
+    roles = ["mafia", "detective"]
+    if len(player_ids) >= 5:
+        roles.append("doctor")
+    roles.extend(["citizen"] * (len(player_ids) - len(roles)))
+    secrets.SystemRandom().shuffle(roles)
+    role_map = dict(zip(player_ids, roles))
+    room["state"] = {
+        "phase": "night",
+        "roles": role_map,
+        "alive": {pid: True for pid in player_ids},
+        "night_actions": {"mafia": None, "detective": None, "doctor": None},
+        "votes": {},
+        "checks": {},
+        "round": 1,
+        "last_report": "Наступила ночь. Город засыпает.",
+        "result": None,
+    }
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
 
-let crocLastPoint=null;
-function crocDrawOnCanvas(line){const c=$('crocCanvas');if(!c||!line)return;const ctx=c.getContext('2d');ctx.strokeStyle=line.color||'#111111';ctx.lineWidth=Math.max(2,(line.width||0.006)*c.width);ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(line.x1*c.width,line.y1*c.height);ctx.lineTo(line.x2*c.width,line.y2*c.height);ctx.stroke();}
-function drawCrocLine(line){crocDrawOnCanvas(line);}
-function crocPoint(event,canvas){const r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))};}
-function setCrocColor(color){crocColor=color;document.querySelectorAll('.color-dot').forEach(b=>b.classList.toggle('active',b.dataset.color===color));}
-function setupCrocCanvas(s,isDrawer){const canvas=$('crocCanvas');if(!canvas)return;const ctx=canvas.getContext('2d');(s.strokes||[]).forEach(crocDrawOnCanvas);if(!isDrawer)return;let drawing=false,last=null;canvas.addEventListener('pointerdown',e=>{drawing=true;last=crocPoint(e,canvas);canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!drawing||!last)return;const next=crocPoint(e,canvas);action({action:'draw_line',line:{x1:last.x,y1:last.y,x2:next.x,y2:next.y,color:crocColor,width:0.007}});last=next;});const stop=()=>{drawing=false;last=null;};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);}
-function renderCrocodile(s){
-  const drawer=s.drawer===roomState.you,isEnd=s.phase==='round_end';
-  const sorted=(roomState.players||[]).slice().sort((a,b)=>(b.score||0)-(a.score||0));
-  if(crocInterval){clearInterval(crocInterval);crocInterval=null;}
-  let html=`<div class="scoreboard">${sorted.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.score||0}</span>`).join('')}</div><div class="notice">Раунд ${s.round||1} · Рисует: ${escapeHtml((roomState.players||[]).find(p=>p.id===s.drawer)?.name||'—')}</div>`;
-  if(isEnd){html+=`<div class="role-card">${escapeHtml(s.round_result||'Раунд завершён')}<b>Слово: ${escapeHtml(s.word||'')}</b></div>`;if(roomState.you===roomState.host)html+='<div class="choices"><button class="primary" onclick="action({action:\'next_round\'})">Следующий раунд →</button></div>';else html+='<div class="notice">Ожидаем ведущего — он запустит следующий раунд.</div>';}
-  else{
-    html+=`<div class="draw-timer" id="crocTimer">60 сек.</div>`;
-    if(drawer)html+=`<div class="role-card">Твоё слово<b>${escapeHtml(s.my_word||'')}</b><small>Нарисуй слово так, чтобы друзья его угадали. Не пиши буквы и цифры.</small></div>`;
-    else html+='<div class="notice">Смотри на рисунок и первым угадай слово!</div>';
-    html+='<canvas id="crocCanvas" class="draw-canvas" width="1000" height="562" aria-label="Общий холст для рисования"></canvas>';
-    if(drawer){html+='<div class="draw-tools">'+['#111111','#ffffff','#ff5d73','#ffbd4a','#70d6a0','#5ed8e6','#8d79ff','#3b82f6'].map(c=>`<button class="color-dot ${c===crocColor?'active':''}" data-color="${c}" style="background:${c}" onclick="setCrocColor('${c}')" title="Цвет"></button>`).join('')+'<button class="secondary" onclick="action({action:\'clear_canvas\'})">Очистить</button></div><div class="notice">Рисуешь только ты. Остальные видят линии сразу.</div>';}
-    else html+='<div class="row"><input id="crocGuess" class="field" maxlength="80" placeholder="Угадай слово…" style="flex:1;min-width:170px" onkeydown="if(event.key===\'Enter\')sendCrocGuess()"><button class="primary" onclick="sendCrocGuess()">Ответить</button></div>';
-    if(s.last_guess)html+=`<div class="notice">Последняя догадка: ${escapeHtml(s.last_guess)}</div>`;
-  }
-  $('gameArea').innerHTML=html;
-  if(!isEnd){setupCrocCanvas(s,drawer);if(s.deadline){const timer=$('crocTimer');const update=()=>{const left=Math.max(0,Math.ceil(s.deadline-Date.now()/1000));if(timer)timer.textContent=left+' сек.';};update();crocInterval=setInterval(update,500);}}
-}
-function sendCrocGuess(){const input=$('crocGuess');if(!input)return;const guess=input.value.trim();if(!guess)return;action({action:'croc_guess',guess});input.value='';}
 
-function renderMagic(){$('gameArea').innerHTML='<label class="field-label" for="magicQuestion">Твой вопрос</label><input id="magicQuestion" class="field" maxlength="300" placeholder="Например: У меня получится?"><div class="choices"><button class="primary" onclick="askMagic()">🔮 Спросить шар</button></div><div id="magicResult"></div>'}
-function askMagic(){const q=$('magicQuestion').value.trim();if(!q){notify('Сначала напиши вопрос.');return}if(!crypto?.getRandomValues){notify('В этом браузере нет безопасного генератора случайных чисел.');return}send({action:'magic_ball'});$('magicResult').innerHTML='<div class="notice">Шар думает…</div>'}
-// Standalone mini-games: no room or server changes required.
-let miniTimeout=null,miniInterval=null;
-function stopMiniTimers(){
-  if(miniTimeout!==null){clearTimeout(miniTimeout);miniTimeout=null;}
-  if(miniInterval!==null){clearInterval(miniInterval);miniInterval=null;}
-}
-function shuffled(items){
-  const a=items.slice();
-  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
-  return a;
-}
+def _start_spy(room):
+    player_ids = [p["id"] for p in room["players"]]
+    spy_id = secrets.choice(player_ids)
+    room["state"] = {
+        "phase": "discussion",
+        "roles": {pid: ("spy" if pid == spy_id else "crew") for pid in player_ids},
+        "location": secrets.choice(SPY_LOCATIONS),
+        "votes": {},
+        "result": None,
+    }
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
 
-// Memory: play against a computer that remembers revealed cards.
-let memoryCards=[],memoryOpen=[],memoryMatched=[],memoryMoves=0,memoryLock=false;
-let memoryTurn='human',memoryPlayerScore=0,memoryAiScore=0,memoryKnown={};
-function startMemory(){
-  stopMiniTimers();
-  const icons=['🐶','🐱','🦊','🐼','🐸','🦁','🐵','🐧'];
-  memoryCards=shuffled(icons.concat(icons));memoryOpen=[];memoryMatched=[];memoryMoves=0;memoryLock=false;
-  memoryTurn='human';memoryPlayerScore=0;memoryAiScore=0;memoryKnown={};renderMemory();
-}
-function rememberMemoryCard(index){
-  const value=memoryCards[index];
-  if(!memoryKnown[value])memoryKnown[value]=[];
-  if(!memoryKnown[value].includes(index))memoryKnown[value].push(index);
-}
-function renderMemory(){
-  const done=memoryMatched.length===16;
-  let html='<div class="mini-stat"><span>Ты: '+memoryPlayerScore+' пар</span><span>🤖 ИИ: '+memoryAiScore+' пар</span></div><div class="mini-stat"><span>Твои ходы: '+memoryMoves+'</span><span>Найдено: '+(memoryMatched.length/2)+'/8</span></div><div class="memory-grid">';
-  memoryCards.forEach((v,i)=>{
-    const shown=memoryOpen.includes(i)||memoryMatched.includes(i);
-    html+='<button class="memory-tile" '+(memoryMatched.includes(i)||memoryLock||memoryTurn!=="human"?'disabled':'')+' onclick="flipMemory('+i+')">'+(shown?v:'?')+'</button>';
-  });
-  const result=done?(memoryPlayerScore>memoryAiScore?'🏆 Ты победил!':memoryPlayerScore<memoryAiScore?'🤖 ИИ победил!':'Ничья!'):'';
-  html+='</div><div class="notice">'+(done?'Все пары найдены. '+result:memoryTurn==='human'?'Твой ход: открой две карточки.':'🤖 ИИ вспоминает карточки и выбирает пару…')+'</div><div class="choices"><button class="secondary" onclick="startMemory()">🔄 Новая игра</button></div>';
-  $('gameArea').innerHTML=html;
-}
-function flipMemory(i){
-  if(memoryLock||memoryTurn!=='human'||memoryOpen.includes(i)||memoryMatched.includes(i))return;
-  rememberMemoryCard(i);memoryOpen.push(i);
-  if(memoryOpen.length===2){
-    rememberMemoryCard(memoryOpen[1]);memoryMoves++;memoryLock=true;renderMemory();
-    miniTimeout=setTimeout(()=>{
-      const [a,b]=memoryOpen,matched=memoryCards[a]===memoryCards[b];
-      if(matched){memoryMatched.push(a,b);memoryPlayerScore++;}
-      memoryOpen=[];memoryLock=false;miniTimeout=null;
-      if(!matched&&memoryMatched.length!==16){memoryTurn='ai';renderMemory();miniTimeout=setTimeout(aiMemoryTurn,650);}
-      else renderMemory();
-    },650);
-  }else renderMemory();
-}
-function aiMemoryTurn(){
-  if(memoryTurn!=='ai'||memoryMatched.length===16)return;
-  const available=memoryCards.map((_,i)=>i).filter(i=>!memoryMatched.includes(i));
-  let pair=null;
-  for(const indices of Object.values(memoryKnown)){
-    const remaining=indices.filter(i=>!memoryMatched.includes(i));
-    if(remaining.length>=2){pair=remaining.slice(0,2);break;}
-  }
-  if(!pair){
-    const unknown=available.filter(i=>!Object.values(memoryKnown).some(list=>list.includes(i)));
-    const pool=unknown.length>=2?unknown:available;
-    const first=Math.floor(Math.random()*pool.length);
-    let second=Math.floor(Math.random()*(pool.length-1));if(second>=first)second++;
-    pair=[pool[first],pool[second]];
-  }
-  memoryOpen=pair;pair.forEach(rememberMemoryCard);memoryLock=true;renderMemory();
-  miniTimeout=setTimeout(()=>{
-    const [a,b]=memoryOpen;
-    const matched=memoryCards[a]===memoryCards[b];
-    if(matched){memoryMatched.push(a,b);memoryAiScore++;}
-    memoryOpen=[];memoryLock=false;miniTimeout=null;
-    if(matched&&memoryMatched.length!==16){memoryTurn='ai';renderMemory();miniTimeout=setTimeout(aiMemoryTurn,500);}
-    else{memoryTurn='human';renderMemory();}
-  },850);
-}
 
-// Guess the number.
-let guessSecret=0,guessAttempts=0;
-function renderGuess(){
-  guessSecret=Math.floor(Math.random()*100)+1;guessAttempts=0;
-  $('gameArea').innerHTML='<div class="notice">🤖 Компьютер загадал число от 1 до 100. Попробуй его угадать.</div><div class="row"><input class="field" id="guessInput" type="number" min="1" max="100" placeholder="Твоё число" style="flex:1;min-width:130px"><button class="primary" onclick="submitGuess()">Проверить</button></div><div class="mini-stat"><span id="guessAttempts">Попытки: 0</span></div><div id="guessFeedback" class="notice">Подсказки появятся после первой попытки.</div><div class="choices"><button class="secondary" onclick="renderGuess()">Загадать новое число</button></div>';
-  $('guessInput').addEventListener('keydown',e=>{if(e.key==='Enter')submitGuess();});
-}
-function submitGuess(){
-  const input=$('guessInput'),value=Number(input.value);
-  if(!Number.isInteger(value)||value<1||value>100){notify('Введи целое число от 1 до 100.');return;}
-  guessAttempts++;$('guessAttempts').textContent='Попытки: '+guessAttempts;
-  const feedback=$('guessFeedback');
-  if(value===guessSecret){feedback.textContent='🎉 Верно! Это число '+guessSecret+'. Попыток: '+guessAttempts+'.';input.disabled=true;}
-  else if(value<guessSecret)feedback.textContent='Моё число больше. Попробуй ещё!';
-  else feedback.textContent='Моё число меньше. Попробуй ещё!';
-  input.value='';if(!input.disabled)input.focus();
-}
+def _valid_battleship_ship(cells, expected_length):
+    """Accept only an in-bounds, straight, contiguous ship of the requested length."""
+    if not isinstance(cells, list) or len(cells) != expected_length:
+        return False
+    if any(type(cell) is not int or not 0 <= cell < 25 for cell in cells):
+        return False
+    if len(set(cells)) != expected_length:
+        return False
 
-// Reaction test.
-let reactionPhase='ready',reactionStarted=0,reactionAiMs=0;
-function renderReaction(){
-  stopMiniTimers();reactionPhase='ready';reactionAiMs=0;
-  $('gameArea').innerHTML='<div id="reactionBox" class="notice" style="padding:42px 12px;font-size:20px">Соревнуйся с виртуальным соперником.</div><div class="choices"><button id="reactionButton" class="primary" onclick="reactionAction()">Начать</button></div><div id="reactionResult" class="notice">Кто быстрее нажмёт после зелёного сигнала?</div>';
-}
-function reactionAction(){
-  const btn=$('reactionButton'),box=$('reactionBox'),result=$('reactionResult');
-  if(reactionPhase==='ready'||reactionPhase==='done'){
-    stopMiniTimers();reactionPhase='waiting';btn.textContent='Жди зелёного…';btn.className='secondary';
-    box.style.background='#6b2638';box.textContent='Пока рано!';result.textContent='Жди сигнала и нажми как можно быстрее.';
-    miniTimeout=setTimeout(()=>{
-      if(reactionPhase!=='waiting')return;
-      reactionPhase='go';reactionStarted=performance.now();reactionAiMs=210+Math.floor(Math.random()*181);box.style.background='#174b3a';box.textContent='ЖМИ СЕЙЧАС!';btn.textContent='ЖМИ!';btn.className='primary';miniTimeout=null;
-    },1400+Math.random()*3600);
-    return;
-  }
-  if(reactionPhase==='waiting'){
-    stopMiniTimers();reactionPhase='done';box.style.background='';box.textContent='Слишком рано!';btn.textContent='Попробовать ещё';btn.className='primary';result.textContent='Дождись зелёного сигнала.';return;
-  }
-  if(reactionPhase==='go'){
-    const ms=Math.round(performance.now()-reactionStarted);reactionPhase='done';box.style.background='';box.textContent=ms+' мс';btn.textContent='Попробовать ещё';btn.className='primary';
-    result.textContent=(ms<reactionAiMs?'🏆 Ты быстрее! ':'🤖 ИИ быстрее. ')+ms+' мс · ИИ: '+reactionAiMs+' мс.';
-  }
-}
+    rows = {cell // 5 for cell in cells}
+    cols = {cell % 5 for cell in cells}
+    if len(rows) == 1:
+        ordered = sorted(cell % 5 for cell in cells)
+        return ordered == list(range(ordered[0], ordered[0] + expected_length))
+    if len(cols) == 1:
+        ordered = sorted(cell // 5 for cell in cells)
+        return ordered == list(range(ordered[0], ordered[0] + expected_length))
+    return False
 
-// Ten-second clicker.
-let clickCount=0,clickDeadline=0,clickAiCount=0;
-function renderClicker(){
-  stopMiniTimers();clickCount=0;
-  $('gameArea').innerHTML='<div class="big-number" id="clickCount">0</div><div class="mini-stat"><span id="clickTime">Время: 10.0 с</span></div><div class="game-progress"><i id="clickProgress" style="width:100%"></i></div><div class="choices"><button id="clickButton" class="primary" style="min-width:190px;padding:24px" onclick="tapClicker()" disabled>Сначала нажми «Старт»</button></div><div class="choices"><button class="secondary" onclick="startClicker()">▶ Старт на 10 секунд</button></div><div id="clickResult" class="notice">Нажимай как можно быстрее!</div>';
-}
-function startClicker(){
-  stopMiniTimers();clickCount=0;clickAiCount=55+Math.floor(Math.random()*36);clickDeadline=Date.now()+10000;
-  $('clickCount').textContent='0';$('clickTime').textContent='Время: 10.0 с';$('clickProgress').style.width='100%';$('clickButton').disabled=false;$('clickButton').textContent='НАЖИМАЙ!';$('clickResult').textContent='Поехали!';
-  miniInterval=setInterval(()=>{
-    const left=Math.max(0,clickDeadline-Date.now());$('clickTime').textContent='Время: '+(left/1000).toFixed(1)+' с';$('clickProgress').style.width=(left/10000*100)+'%';
-    if(left<=0){stopMiniTimers();$('clickButton').disabled=true;$('clickButton').textContent='Время вышло';$('clickResult').textContent='Ты: '+clickCount+' кликов · 🤖 ИИ: '+clickAiCount+'. '+(clickCount>clickAiCount?'🏆 Ты победил!':clickCount<clickAiCount?'ИИ победил!':'Ничья!');}
-  },50);
-}
-function tapClicker(){if(Date.now()>=clickDeadline||!miniInterval)return;clickCount++;$('clickCount').textContent=String(clickCount);}
 
-// Ten-question quiz.
-const quizBank=[
-  ['Сколько планет в Солнечной системе?',['8','7','9','10'],0],
-  ['Какой океан самый большой?',['Атлантический','Тихий','Индийский','Северный Ледовитый'],1],
-  ['Сколько сторон у шестиугольника?',['5','6','7','8'],1],
-  ['Как называется столица Франции?',['Рим','Мадрид','Париж','Берлин'],2],
-  ['Какое животное самое крупное на Земле?',['Синий кит','Слон','Жираф','Белая акула'],0],
-  ['Сколько минут в одном часе?',['30','45','60','100'],2],
-  ['Какой газ растения поглощают из воздуха?',['Кислород','Углекислый газ','Азот','Водород'],1],
-  ['Какой континент самый большой?',['Африка','Европа','Австралия','Азия'],3],
-  ['Сколько будет 9 × 7?',['56','63','72','49'],1],
-  ['Какая планета известна как Красная планета?',['Венера','Марс','Юпитер','Меркурий'],1],
-  ['Как называется замёрзшая вода?',['Пар','Туман','Лёд','Роса'],2],
-  ['Сколько цветов обычно выделяют в радуге?',['5','6','7','8'],2],
-  ['Какая птица не умеет летать и живёт в Антарктиде?',['Орёл','Пингвин','Ласточка','Сова'],1],
-  ['Какой металл жидкий при комнатной температуре?',['Железо','Алюминий','Ртуть','Медь'],2],
-  ['Сколько дней в високосном году?',['364','365','366','367'],2],
-  ['Какая звезда ближе всего к Земле?',['Сириус','Солнце','Полярная звезда','Вега'],1],
-  ['Какой прибор измеряет температуру?',['Барометр','Термометр','Компас','Микроскоп'],1],
-  ['Сколько будет 12 × 2?',['12','24','120','144'],1]
-];
-let quizQuestions=[],quizIndex=0,quizScore=0,quizAiScore=0,quizAiCorrect=false,quizLocked=false;
-function startQuiz(){quizQuestions=shuffled(quizBank).slice(0,10);quizIndex=0;quizScore=0;quizAiScore=0;quizAiCorrect=false;quizLocked=false;renderQuiz();}
-function renderQuiz(){
-  if(quizIndex>=quizQuestions.length){
-    $('gameArea').innerHTML='<div class="big-number">'+quizScore+'/10</div><div class="notice">🤖 ИИ: '+quizAiScore+'/10 · '+(quizScore>quizAiScore?'🏆 Ты победил!':quizScore<quizAiScore?'ИИ победил!':'Ничья!')+'</div><div class="notice">'+(quizScore===10?'Идеально! Ни одной ошибки.':quizScore>=7?'Отличный результат!':quizScore>=4?'Неплохо! Можно попробовать ещё.':'Попробуй ещё раз — получится лучше!')+'</div><div class="choices"><button class="primary" onclick="startQuiz()">🔄 Новая викторина</button></div>';
-    return;
-  }
-  const q=quizQuestions[quizIndex];let html='<div class="mini-stat"><span>Вопрос '+(quizIndex+1)+' из 10</span><span>Правильно: '+quizScore+'</span></div><div class="game-progress"><i style="width:'+((quizIndex)/10*100)+'%"></i></div><h3 style="text-align:center;margin:22px 0">'+escapeHtml(q[0])+'</h3><div class="quiz-options">';
-  q[1].forEach((option,i)=>{html+='<button class="quiz-option" onclick="answerQuiz('+i+')">'+escapeHtml(option)+'</button>';});
-  html+='</div><div id="quizFeedback"></div>';$('gameArea').innerHTML=html;
-}
-function answerQuiz(index){
-  if(quizLocked)return;quizLocked=true;const q=quizQuestions[quizIndex],correct=index===q[2];quizAiCorrect=Math.random()<0.76;if(correct)quizScore++;if(quizAiCorrect)quizAiScore++;
-  document.querySelectorAll('.quiz-option').forEach((b,i)=>{b.disabled=true;if(i===q[2])b.style.borderColor='#70d6a0';else if(i===index)b.style.borderColor='#ff778e';});
-  $('quizFeedback').innerHTML='<div class="notice">'+(correct?'✅ Верно!':'❌ Не совсем. Правильный ответ: '+escapeHtml(q[1][q[2]]))+'</div><div class="notice">🤖 ИИ '+(quizAiCorrect?'ответил верно.':'ошибся.')+' · Счёт ИИ: '+quizAiScore+'</div><div class="choices"><button class="primary" onclick="nextQuiz()">Дальше →</button></div>';
-}
-function nextQuiz(){quizIndex++;quizLocked=false;renderQuiz();}
+def _start_battleship(room):
+    player_ids = [p["id"] for p in room["players"]]
+    if len(player_ids) != 2:
+        return
+    room["state"] = {
+        "phase": "placing",
+        "placements": {pid: [] for pid in player_ids},
+        "ready": {pid: False for pid in player_ids},
+        "boards": {},
+        "shots": [],
+        "turn": None,
+    }
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
 
-window.addEventListener('load',()=>{const room=params.get('room')||localStorage.getItem('ugrax:lastRoom');if(room)startJoin(room);else connect().catch(()=>{});});
-</script>
-</body>
-</html>
+
+def _start_trivia(room):
+    questions = secrets.SystemRandom().sample(TRIVIA_QUESTIONS, 10)
+    room["state"] = {
+        "phase": "answering",
+        "questions": questions,
+        "question_index": 0,
+        "answers": {},
+        "scores": {p["id"]: 0 for p in room["players"]},
+        "last_result": None,
+    }
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+
+
+def _four_has_win(board, row, col, mark):
+    for dr, dc in ((0, 1), (1, 0), (1, 1), (1, -1)):
+        count = 1
+        for sign in (-1, 1):
+            r, c = row + dr * sign, col + dc * sign
+            while 0 <= r < 6 and 0 <= c < 7 and board[r][c] == mark:
+                count += 1
+                r += dr * sign
+                c += dc * sign
+        if count >= 4:
+            return True
+    return False
+
+
+def _ai_crocodile_drawing():
+    """Return a small hand-built vector sketch and its answer for the AI drawer."""
+    drawings = {
+        "дом": [
+            (0.20,0.42,0.50,0.16),(0.50,0.16,0.80,0.42),(0.25,0.40,0.25,0.82),
+            (0.75,0.40,0.75,0.82),(0.25,0.82,0.75,0.82),(0.43,0.82,0.43,0.58),
+            (0.43,0.58,0.57,0.58),(0.57,0.58,0.57,0.82),(0.32,0.49,0.41,0.49),
+            (0.41,0.49,0.41,0.58),(0.41,0.58,0.32,0.58),(0.32,0.58,0.32,0.49),
+        ],
+        "рыба": [
+            (0.20,0.50,0.42,0.30),(0.42,0.30,0.70,0.34),(0.70,0.34,0.82,0.50),
+            (0.82,0.50,0.70,0.66),(0.70,0.66,0.42,0.70),(0.42,0.70,0.20,0.50),
+            (0.20,0.50,0.08,0.35),(0.08,0.35,0.08,0.65),(0.08,0.65,0.20,0.50),
+            (0.56,0.42,0.58,0.42),(0.58,0.42,0.58,0.44),
+        ],
+        "дерево": [
+            (0.43,0.58,0.43,0.88),(0.57,0.58,0.57,0.88),(0.43,0.88,0.57,0.88),
+            (0.50,0.12,0.24,0.50),(0.24,0.50,0.76,0.50),(0.76,0.50,0.50,0.12),
+            (0.50,0.30,0.30,0.65),(0.30,0.65,0.70,0.65),(0.70,0.65,0.50,0.30),
+        ],
+        "машина": [
+            (0.12,0.58,0.20,0.42),(0.20,0.42,0.67,0.42),(0.67,0.42,0.82,0.58),
+            (0.12,0.58,0.12,0.72),(0.12,0.72,0.85,0.72),(0.85,0.72,0.85,0.58),
+            (0.28,0.42,0.37,0.25),(0.37,0.25,0.62,0.25),(0.62,0.25,0.72,0.42),
+            (0.28,0.72,0.28,0.78),(0.28,0.78,0.42,0.78),(0.42,0.78,0.42,0.72),
+            (0.62,0.72,0.62,0.78),(0.62,0.78,0.76,0.78),(0.76,0.78,0.76,0.72),
+        ],
+        "солнце": [
+            (0.40,0.22,0.60,0.22),(0.60,0.22,0.76,0.38),(0.76,0.38,0.76,0.58),
+            (0.76,0.58,0.60,0.74),(0.60,0.74,0.40,0.74),(0.40,0.74,0.24,0.58),
+            (0.24,0.58,0.24,0.38),(0.24,0.38,0.40,0.22),
+            (0.50,0.05,0.50,0.14),(0.50,0.82,0.50,0.94),(0.08,0.48,0.18,0.48),
+            (0.82,0.48,0.92,0.48),(0.19,0.18,0.27,0.26),(0.73,0.70,0.81,0.78),
+            (0.19,0.78,0.27,0.70),(0.73,0.26,0.81,0.18),
+        ],
+        "кошка": [
+            (0.28,0.40,0.25,0.16),(0.25,0.16,0.45,0.30),(0.45,0.30,0.55,0.30),
+            (0.55,0.30,0.75,0.16),(0.75,0.16,0.72,0.40),(0.72,0.40,0.75,0.58),
+            (0.75,0.58,0.65,0.78),(0.65,0.78,0.35,0.78),(0.35,0.78,0.25,0.58),
+            (0.25,0.58,0.28,0.40),(0.40,0.48,0.42,0.48),(0.58,0.48,0.60,0.48),
+            (0.46,0.58,0.54,0.58),(0.50,0.58,0.50,0.66),
+            (0.32,0.60,0.12,0.56),(0.32,0.65,0.12,0.69),(0.68,0.60,0.88,0.56),(0.68,0.65,0.88,0.69),
+        ],
+    }
+    word = secrets.choice(tuple(drawings))
+    strokes = [
+        {"x1": x1, "y1": y1, "x2": x2, "y2": y2, "color": "#111111", "width": 0.006}
+        for x1, y1, x2, y2 in drawings[word]
+    ]
+    return word, strokes
+
+
+def _start_crocodile_round(room, round_number):
+    players = room["players"]
+    word = secrets.choice(CROCODILE_WORDS)
+    strokes = []
+    if room.get("ai_mode"):
+        human = next((p for p in players if not p.get("bot")), players[0])
+        bot = next((p for p in players if p.get("bot")), None)
+        if bot and round_number % 2 == 1:
+            drawer = bot["id"]
+            word, strokes = _ai_crocodile_drawing()
+        else:
+            drawer = human["id"]
+    else:
+        drawer = players[(round_number - 1) % len(players)]["id"]
+    state = room["state"]
+    state.update({
+        "phase": "drawing",
+        "drawer": drawer,
+        "word": word,
+        "round": round_number,
+        "strokes": strokes,
+        "deadline": _now() + 60,
+        "round_result": "",
+        "last_guess": "",
+        "ai_last_guess_strokes": 0,
+    })
+    room["started"] = True
+    room["finished"] = False
+    room["last_active"] = _now()
+    asyncio.create_task(_crocodile_timeout(room["id"], round_number))
+
+
+async def _crocodile_timeout(room_id, round_number):
+    await asyncio.sleep(60)
+    room = ROOMS.get(room_id)
+    if not room:
+        return
+    lock = ROOM_LOCKS.get(room_id)
+    if not lock:
+        return
+    async with lock:
+        state = room["state"]
+        if state.get("phase") == "drawing" and state.get("round") == round_number:
+            state["phase"] = "round_end"
+            state["round_result"] = "Время вышло! Загаданное слово: " + state.get("word", "")
+            state["deadline"] = None
+            room["last_active"] = _now()
+            await _broadcast(room)
+
+
+def _mafia_check_winner(room):
+    state = room["state"]
+    roles = state["roles"]
+    alive = state["alive"]
+    mafia_alive = sum(1 for pid, role in roles.items() if role == "mafia" and alive.get(pid))
+    town_alive = sum(1 for pid, role in roles.items() if role != "mafia" and alive.get(pid))
+    if mafia_alive == 0:
+        room["finished"] = True
+        state["phase"] = "end"
+        state["result"] = {"text": "Мирные жители победили! Мафия разоблачена."}
+        return True
+    if mafia_alive >= town_alive:
+        room["finished"] = True
+        state["phase"] = "end"
+        state["result"] = {"text": "Мафия победила! Город оказался во власти мафии."}
+        return True
+    return False
+
+
+def _resolve_mafia_night(room):
+    state = room["state"]
+    roles = state["roles"]
+    alive = state["alive"]
+    actions = state["night_actions"]
+    target = actions.get("mafia")
+    protected = actions.get("doctor")
+    if target and target != protected and alive.get(target):
+        alive[target] = False
+        target_name = next((p["name"] for p in room["players"] if p["id"] == target), "Игрок")
+        state["last_report"] = f"Ночью выбыл игрок {target_name}."
+    else:
+        state["last_report"] = "Этой ночью никто не выбыл."
+    detective_target = actions.get("detective")
+    detective_id = next((pid for pid, role in roles.items() if role == "detective"), None)
+    if detective_id and detective_target:
+        target_name = next((p["name"] for p in room["players"] if p["id"] == detective_target), "Игрок")
+        state["checks"][detective_id] = {
+            "text": f"Проверка: {target_name} {'— мафия' if roles.get(detective_target) == 'mafia' else '— не мафия'}."
+        }
+    if _mafia_check_winner(room):
+        return
+    state["phase"] = "day"
+    state["votes"] = {}
+    state["night_actions"] = {"mafia": None, "detective": None, "doctor": None}
+
+
+def _mafia_maybe_resolve_night(room):
+    state = room["state"]
+    roles = state["roles"]
+    alive = state["alive"]
+    actions = state["night_actions"]
+    required = [role for role in ("mafia", "detective", "doctor")
+                if any(r == role and alive.get(pid) for pid, r in roles.items())]
+    if all(actions.get(role) is not None for role in required):
+        _resolve_mafia_night(room)
+
+
+def _resolve_mafia_vote(room):
+    state = room["state"]
+    votes = state["votes"]
+    counts = {}
+    for target in votes.values():
+        counts[target] = counts.get(target, 0) + 1
+    if not counts:
+        state["last_report"] = "Голосование не состоялось."
+    else:
+        highest = max(counts.values())
+        winners = [pid for pid, count in counts.items() if count == highest]
+        if len(winners) != 1:
+            state["last_report"] = "Голоса разделились поровну. Никого не исключили."
+        else:
+            eliminated = winners[0]
+            state["alive"][eliminated] = False
+            name = next((p["name"] for p in room["players"] if p["id"] == eliminated), "Игрок")
+            role = state["roles"].get(eliminated, "citizen")
+            role_names = {"mafia": "мафией", "detective": "детективом", "doctor": "доктором", "citizen": "мирным жителем"}
+            state["last_report"] = f"Город исключил {name}. Его роль: {role_names.get(role, 'мирный житель')}."
+    if _mafia_check_winner(room):
+        return
+    state["round"] += 1
+    state["phase"] = "night"
+    state["votes"] = {}
+    state["night_actions"] = {"mafia": None, "detective": None, "doctor": None}
+
+
+def _normalize_word(value):
+    value = str(value or "").casefold().replace("ё", "е")
+    return re.sub(r"[^a-zа-я0-9]+", "", value)
+
+
+def _ai_random_fleet():
+    occupied = set()
+    fleet = []
+    rng = secrets.SystemRandom()
+    for length in (3, 2, 1):
+        for _ in range(300):
+            horizontal = rng.choice((True, False))
+            if horizontal:
+                row, col = rng.randrange(5), rng.randrange(6 - length)
+                cells = [row * 5 + col + offset for offset in range(length)]
+            else:
+                row, col = rng.randrange(6 - length), rng.randrange(5)
+                cells = [(row + offset) * 5 + col for offset in range(length)]
+            if not occupied.intersection(cells):
+                occupied.update(cells)
+                fleet.append(cells)
+                break
+    return fleet
+
+
+def _ai_ttt_move(board, difficulty="medium"):
+    empty = [i for i, value in enumerate(board) if value is None]
+    if not empty:
+        return None
+    if difficulty == "easy":
+        return secrets.choice(empty)
+    for mark in ("O", "X"):
+        for index in empty:
+            trial = list(board)
+            trial[index] = mark
+            winner, _ = _winner_ttt(trial)
+            if winner == mark:
+                return index
+    if difficulty == "hard":
+        def minimax(current, turn):
+            winner, _ = _winner_ttt(current)
+            if winner == "O": return 10
+            if winner == "X": return -10
+            if all(current): return 0
+            values = []
+            for i, cell in enumerate(current):
+                if cell is not None: continue
+                nxt = list(current)
+                nxt[i] = turn
+                values.append(minimax(nxt, "X" if turn == "O" else "O"))
+            return (max(values) if turn == "O" else min(values)) if values else 0
+        best_move, best_score = empty[0], -10_000
+        for index in empty:
+            trial = list(board)
+            trial[index] = "O"
+            score = minimax(trial, "X")
+            if score > best_score:
+                best_move, best_score = index, score
+        return best_move
+    for index in (4, 0, 2, 6, 8, 1, 3, 5, 7):
+        if board[index] is None:
+            return index
+    return empty[0]
+
+
+def _ai_four_move(room, bot_id):
+    board = room["state"]["board"]
+    bot_mark = room["state"].get("marks", {}).get(bot_id, 1)
+    human_mark = 0 if bot_mark == 1 else 1
+    legal = [c for c in range(7) if board[0][c] is None]
+    if not legal:
+        return None
+    if room.get("ai_difficulty") != "easy":
+        for mark in (bot_mark, human_mark):
+            for col in legal:
+                row = next(r for r in range(5, -1, -1) if board[r][col] is None)
+                trial = [line[:] for line in board]
+                trial[row][col] = mark
+                if _four_has_win(trial, row, col, mark):
+                    return col
+    if room.get("ai_difficulty") == "easy":
+        return secrets.choice(legal)
+    preferred = [c for c in (3, 2, 4, 1, 5, 0, 6) if c in legal]
+    return preferred[0]
+
+
+def _ai_finish_trivia(room):
+    state = room["state"]
+    question = state["questions"][state["question_index"]]
+    correct = question["correct"]
+    state["last_result"] = {
+        "correct": correct,
+        "correct_text": question["options"][correct],
+        "answers": dict(state["answers"]),
+    }
+    if state["question_index"] + 1 >= len(state["questions"]):
+        room["finished"] = True
+        state["phase"] = "end"
+        best = max(state["scores"].values()) if state["scores"] else 0
+        winners = [p["name"] for p in room["players"] if state["scores"].get(p["id"], 0) == best]
+        result_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
+        state["result"] = {"text": f"Викторина завершена! {result_text}. Счёт: {best}/10."}
+    else:
+        state["phase"] = "reveal"
+
+
+def _ai_finish_spy(room):
+    state = room["state"]
+    counts = {}
+    for voted in state["votes"].values():
+        counts[voted] = counts.get(voted, 0) + 1
+    high = max(counts.values()) if counts else 0
+    top = [pid for pid, count in counts.items() if count == high]
+    suspected = top[0] if len(top) == 1 else None
+    spy_id = next((pid for pid, role in state["roles"].items() if role == "spy"), None)
+    state["phase"] = "end"
+    room["finished"] = True
+    state["result"] = {
+        "text": "Команда победила! Шпиона вычислили." if suspected == spy_id
+        else "Шпион победил! Голосование не раскрыло его."
+    }
+    state["spy_id"] = spy_id
+
+
+def _advance_ai(room):
+    """Apply one turn of each scripted computer opponent."""
+    if not room.get("ai_mode") or room.get("finished"):
+        return
+    bots = [p for p in room["players"] if p.get("bot")]
+    humans = [p for p in room["players"] if not p.get("bot")]
+    if not bots or not humans:
+        return
+    game = room["game"]
+    state = room["state"]
+    bot_ids = {p["id"] for p in bots}
+    human_ids = {p["id"] for p in humans}
+    difficulty = room.get("ai_difficulty", "medium")
+
+    if game == "ttt" and state.get("turn") == "O":
+        index = _ai_ttt_move(state["board"], difficulty)
+        if index is not None:
+            state["board"][index] = "O"
+            winner, line = _winner_ttt(state["board"])
+            if winner:
+                state["winning_line"] = list(line)
+                _set_result(room, bots[0]["id"], text="Победил UGRAX ИИ!")
+            elif all(state["board"]):
+                _set_result(room, draw=True, text="Ничья!")
+            else:
+                state["turn"] = "X"
+
+    elif game == "rps":
+        picks = state.setdefault("picks", {})
+        if "1" not in picks:
+            picks["1"] = secrets.choice(("rock", "paper", "scissors"))
+        if len(picks) == 2:
+            a, b = picks["0"], picks["1"]
+            if a == b:
+                _set_result(room, draw=True, text="Ничья!")
+            elif (a, b) in (("rock", "scissors"), ("paper", "rock"), ("scissors", "paper")):
+                _set_result(room, humans[0]["id"], text=f"Победил {humans[0]['name']}!")
+            else:
+                _set_result(room, bots[0]["id"], text="Победил UGRAX ИИ!")
+
+    elif game == "dice":
+        rolls = state.setdefault("rolls", {})
+        if "1" not in rolls:
+            rolls["1"] = secrets.randbelow(12) + 1
+        if len(rolls) == 2:
+            a, b = rolls["0"], rolls["1"]
+            if a == b:
+                _set_result(room, draw=True, text="Выпало одинаковое число — ничья!")
+            else:
+                winner = humans[0] if a > b else bots[0]
+                _set_result(room, winner["id"], text=f"Победил {winner['name']}!")
+
+    elif game == "coin":
+        picks = state.setdefault("picks", {})
+        if "1" not in picks:
+            picks["1"] = secrets.choice(("heads", "tails"))
+        if len(picks) == 2 and "coin_result" not in state:
+            outcome = secrets.choice(("heads", "tails"))
+            state["coin_result"] = outcome
+            winners = [i for i in range(2) if picks[str(i)] == outcome]
+            if len(winners) == 2:
+                _set_result(room, draw=True, text="Оба угадали!")
+            elif len(winners) == 1:
+                winner = room["players"][winners[0]]
+                _set_result(room, winner["id"], text=f"Угадал {winner['name']}!")
+            else:
+                side = "Орёл" if outcome == "heads" else "Решка"
+                _set_result(room, draw=True, text=f"Выпало {side} — никто не угадал.")
+
+    elif game == "animal":
+        if state.get("phase") == "play":
+            if not state.get("ai_remaining"):
+                state["ai_remaining"] = list(range(len(state.get("animals", ANIMALS))))
+            guess = state.get("ai_guess")
+            answer = state.get("last_answer")
+            if guess is not None and answer == "yes":
+                _set_result(room, bots[0]["id"], text=f"UGRAX ИИ угадал животное: {state['animals'][guess]}!")
+            else:
+                if guess is not None and answer == "no":
+                    state["ai_remaining"] = [i for i in state["ai_remaining"] if i != guess]
+                if not state.get("ai_remaining"):
+                    _set_result(room, humans[0]["id"], text="Ты победил! ИИ перебрал все варианты.")
+                else:
+                    state["ai_guess"] = secrets.choice(state["ai_remaining"])
+                    state["last_answer"] = None
+
+    elif game == "four" and state.get("turn") in bot_ids:
+        bot = next(p for p in bots if p["id"] == state["turn"])
+        column = _ai_four_move(room, bot["id"])
+        if column is not None:
+            row = next(r for r in range(5, -1, -1) if state["board"][r][column] is None)
+            mark = state.get("marks", {}).get(bot["id"], 1)
+            state["board"][row][column] = mark
+            state["moves"] = state.get("moves", 0) + 1
+            if _four_has_win(state["board"], row, column, mark):
+                _set_result(room, bot["id"], text="Победил UGRAX ИИ! Четыре фишки в ряд.")
+            elif state["moves"] >= 42:
+                _set_result(room, draw=True, text="Ничья! Поле заполнено.")
+            else:
+                state["turn"] = humans[0]["id"]
+
+    elif game == "battleship":
+        bot = bots[0]
+        if state.get("phase") == "placing":
+            placements = state.setdefault("placements", {})
+            ready = state.setdefault("ready", {})
+            if not ready.get(bot["id"]):
+                placements[bot["id"]] = _ai_random_fleet()
+                ready[bot["id"]] = True
+            player_ids = [p["id"] for p in room["players"]]
+            if all(ready.get(pid) for pid in player_ids):
+                state["boards"] = {
+                    pid: sorted(cell for ship in placements.get(pid, []) for cell in ship)
+                    for pid in player_ids
+                }
+                state["phase"] = "battle"
+                state["turn"] = humans[0]["id"]
+        elif state.get("phase") == "battle" and state.get("turn") == bot["id"]:
+            already = {shot["index"] for shot in state["shots"] if shot["by"] == bot["id"]}
+            available = [cell for cell in range(25) if cell not in already]
+            if available:
+                if difficulty == "hard":
+                    hit_cells = [shot["index"] for shot in state["shots"] if shot["by"] == bot["id"] and shot["hit"]]
+                    nearby = []
+                    for cell in hit_cells:
+                        row, col = divmod(cell, 5)
+                        for rr, cc in ((row-1,col),(row+1,col),(row,col-1),(row,col+1)):
+                            idx = rr*5+cc
+                            if 0 <= rr < 5 and 0 <= cc < 5 and idx in available:
+                                nearby.append(idx)
+                    if nearby:
+                        available = list(set(nearby))
+                target = humans[0]["id"]
+                index = secrets.choice(available)
+                hit = index in state["boards"][target]
+                state["shots"].append({"by": bot["id"], "target": target, "index": index, "hit": hit})
+                hit_count = sum(1 for shot in state["shots"] if shot["by"] == bot["id"] and shot["target"] == target and shot["hit"])
+                if hit_count >= len(state["boards"][target]):
+                    _set_result(room, bot["id"], text="Победил UGRAX ИИ! Все корабли найдены.")
+                else:
+                    state["turn"] = target
+
+    elif game == "trivia" and state.get("phase") == "answering":
+        question = state["questions"][state["question_index"]]
+        correct = question["correct"]
+        rate = {"easy": 55, "medium": 75, "hard": 90}.get(difficulty, 75)
+        for bot in bots:
+            if bot["id"] in state["answers"]:
+                continue
+            if secrets.randbelow(100) < rate:
+                choice = correct
+            else:
+                choice = secrets.choice([i for i in range(len(question["options"])) if i != correct])
+            state["answers"][bot["id"]] = choice
+        if len(state["answers"]) == len(room["players"]):
+            for pid, answer in state["answers"].items():
+                if answer == correct:
+                    state["scores"][pid] = state["scores"].get(pid, 0) + 1
+            _ai_finish_trivia(room)
+
+    elif game == "blackwhite" and state.get("phase") == "choose":
+        for bot in bots:
+            state.setdefault("picks", {}).setdefault(bot["id"], secrets.choice(("black", "white")))
+        if len(state["picks"]) == len(room["players"]):
+            result = secrets.choice(("black", "white"))
+            state["result_color"] = result
+            state["phase"] = "reveal"
+            state["round_picks"] = dict(state["picks"])
+            for pid, pick in state["picks"].items():
+                if pick == result:
+                    state["scores"][pid] = state["scores"].get(pid, 0) + 1
+            if state.get("round", 1) >= state.get("total_rounds", 10):
+                room["finished"] = True
+                best = max(state["scores"].values()) if state["scores"] else 0
+                winners = [p["name"] for p in room["players"] if state["scores"].get(p["id"], 0) == best]
+                state["result"] = {"text": "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)}
+
+    elif game == "mafia":
+        if state.get("phase") == "night":
+            roles, alive, actions = state["roles"], state["alive"], state["night_actions"]
+            for bot in bots:
+                bot_role = roles.get(bot["id"])
+                if not bot_role or not alive.get(bot["id"]):
+                    continue
+                slot = bot_role if bot_role in {"mafia", "detective", "doctor"} else None
+                if not slot or actions.get(slot) is not None:
+                    continue
+                candidates = [p["id"] for p in room["players"] if p["id"] != bot["id"] and alive.get(p["id"])]
+                if bot_role == "mafia":
+                    candidates = [pid for pid in candidates if roles.get(pid) != "mafia"]
+                if candidates:
+                    actions[slot] = secrets.choice(candidates)
+            _mafia_maybe_resolve_night(room)
+
+        if state.get("phase") == "day" and not room.get("finished"):
+            for bot in bots:
+                if not state["alive"].get(bot["id"]) or bot["id"] in state["votes"]:
+                    continue
+                candidates = [p["id"] for p in room["players"] if p["id"] != bot["id"] and state["alive"].get(p["id"])]
+                if not candidates:
+                    continue
+                if state["roles"].get(bot["id"]) == "mafia":
+                    targets = [pid for pid in candidates if state["roles"].get(pid) != "mafia"]
+                    target = humans[0]["id"] if humans[0]["id"] in targets else secrets.choice(targets or candidates)
+                else:
+                    mafias = [pid for pid in candidates if state["roles"].get(pid) == "mafia"]
+                    target = mafias[0] if mafias else secrets.choice(candidates)
+                state["votes"][bot["id"]] = target
+            living = [pid for pid, alive in state["alive"].items() if alive]
+            if living and all(pid in state["votes"] for pid in living):
+                _resolve_mafia_vote(room)
+
+        if room.get("ai_mode") and not room.get("finished") and not any(state["alive"].get(pid) for pid in human_ids):
+            room["finished"] = True
+            state["phase"] = "end"
+            state["result"] = {"text": "Ты выбыл из игры. Партия с компьютерными соперниками завершена."}
+
+    elif game == "spy" and state.get("phase") == "discussion":
+        spy_id = next((pid for pid, role in state["roles"].items() if role == "spy"), None)
+        for bot in bots:
+            if bot["id"] in state["votes"]:
+                continue
+            candidates = [p["id"] for p in room["players"] if p["id"] != bot["id"]]
+            if not candidates:
+                continue
+            if state["roles"].get(bot["id"]) == "spy":
+                target = humans[0]["id"]
+            elif spy_id and spy_id != bot["id"]:
+                target = spy_id
+            else:
+                target = secrets.choice(candidates)
+            state["votes"][bot["id"]] = target
+        if len(state["votes"]) == len(room["players"]):
+            _ai_finish_spy(room)
+
+    elif game == "crocodile" and state.get("phase") == "drawing":
+        if state.get("drawer") in human_ids and len(state.get("strokes", [])) >= 4:
+            stroke_count = len(state["strokes"])
+            last = state.get("ai_last_guess_strokes", 0)
+            if stroke_count - last >= 2:
+                state["ai_last_guess_strokes"] = stroke_count
+                chance = {"easy": 15, "medium": 30, "hard": 50}.get(difficulty, 30)
+                if stroke_count >= 12:
+                    chance = min(75, chance + 15)
+                if secrets.randbelow(100) < chance:
+                    bot = secrets.choice(bots)
+                    drawer_id = state["drawer"]
+                    state["phase"] = "round_end"
+                    state["deadline"] = None
+                    state["scores"][bot["id"]] = state["scores"].get(bot["id"], 0) + 1
+                    state["scores"][drawer_id] = state["scores"].get(drawer_id, 0) + 1
+                    state["round_result"] = "UGRAX ИИ угадал рисунок! Очко рисующему."
+                else:
+                    state["last_guess"] = "UGRAX ИИ: пока не могу разобрать рисунок…"
+
+    room["last_active"] = _now()
+
+
+async def _handle_create(ws, data, name):
+    game = str(data.get("game", ""))
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | COLLAB_GAMES
+    if game not in allowed:
+        await _send(ws, {"type": "error", "message": "Неизвестная игра."})
+        return None
+    vs_ai = bool(data.get("vs_ai"))
+    if vs_ai and game == "colorwheel":
+        await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
+        return None
+
+    room = _new_room(game)
+    pid = _new_id(12)
+    room["host"] = pid
+    room["players"].append({"id": pid, "name": name[:32] or "Игрок 1", "ws": ws, "bot": False})
+
+    if vs_ai:
+        room["ai_mode"] = True
+        room["ai_difficulty"] = str(data.get("ai_difficulty", "medium"))
+        if room["ai_difficulty"] not in {"easy", "medium", "hard"}:
+            room["ai_difficulty"] = "medium"
+
+        if game == "animal":
+            room["players"].append({"id": _new_id(12), "name": "UGRAX ИИ", "ws": None, "bot": True})
+            room["state"] = _initial_game_state("animal")
+            room["started"] = True
+        else:
+            bot_count = 3 if game == "mafia" else (2 if game == "spy" else 1)
+            for index in range(bot_count):
+                room["players"].append({
+                    "id": _new_id(12),
+                    "name": "UGRAX ИИ" if bot_count == 1 else f"UGRAX ИИ {index + 1}",
+                    "ws": None,
+                    "bot": True,
+                })
+
+            if game == "mafia":
+                _start_mafia(room)
+            elif game == "spy":
+                _start_spy(room)
+            elif game == "crocodile":
+                room["state"] = _initial_game_state("crocodile")
+                room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+                _start_crocodile_round(room, 1)
+            elif game == "trivia":
+                _start_trivia(room)
+            elif game == "blackwhite":
+                room["state"] = _initial_game_state("blackwhite")
+                room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+                room["started"] = True
+            elif game == "battleship":
+                _start_battleship(room)
+            elif game == "four":
+                bot_id = room["players"][1]["id"]
+                room["state"]["turn"] = pid
+                room["state"]["marks"] = {pid: 0, bot_id: 1}
+                room["started"] = True
+            elif game == "canvas":
+                room["started"] = True
+                room["state"]["strokes"] = [
+                    {"x1": 0.50, "y1": 0.15, "x2": 0.80, "y2": 0.80, "color": "#8d79ff", "width": 0.012},
+                    {"x1": 0.80, "y1": 0.80, "x2": 0.20, "y2": 0.80, "color": "#8d79ff", "width": 0.012},
+                    {"x1": 0.20, "y1": 0.80, "x2": 0.50, "y2": 0.15, "color": "#8d79ff", "width": 0.012},
+                ]
+            else:
+                room["started"] = True
+
+        _advance_ai(room)
+    elif game in COLLAB_GAMES:
+        room["started"] = True
+
+    await _send(ws, {"type": "created", "room": room["id"], "you": pid, "game": game})
+    await _broadcast(room)
+    return room["id"], pid
+
+
+async def _handle_join(ws, data, name):
+    room_id = str(data.get("room", "")).strip().upper()
+    room = ROOMS.get(room_id)
+    lock = ROOM_LOCKS.get(room_id)
+    if not room or not lock or _now() - room.get("last_active", room["created"]) > ROOM_TTL:
+        await _send(ws, {"type": "error", "message": "Комната не найдена или срок её действия истёк. Попроси ведущего прислать актуальную ссылку."})
+        return None
+
+    async with lock:
+        room = ROOMS.get(room_id)
+        if not room or _now() - room.get("last_active", room["created"]) > ROOM_TTL:
+            await _send(ws, {"type": "error", "message": "Комната уже закрыта или срок её действия истёк."})
+            return None
+
+        pid = str(data.get("pid", ""))
+        existing = _player(room, pid) if pid else None
+        if existing:
+            old_ws = existing.get("ws")
+            existing["ws"] = ws
+            room["last_active"] = _now()
+            await _send(ws, {"type": "joined", "room": room_id, "you": pid, "game": room["game"]})
+            await _broadcast(room)
+            if old_ws is not None and old_ws is not ws and not old_ws.closed:
+                await old_ws.close()
+            return room_id, pid
+
+        if room.get("ai_mode"):
+            await _send(ws, {"type": "error", "message": "Это закрытая комната для игры с ИИ."})
+            return None
+
+        if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES) and room["started"]:
+            await _send(ws, {"type": "error", "message": "Эта игра уже началась. Новые игроки могут войти до старта партии."})
+            return None
+
+        max_players = room.get("max_players", MAX_PLAYERS)
+        if len(room["players"]) >= max_players:
+            await _send(ws, {"type": "error", "message": f"Комната заполнена (максимум {max_players} игроков)."})
+            return None
+
+        pid = _new_id(12)
+        room["players"].append({"id": pid, "name": name[:32] or f"Игрок {len(room['players']) + 1}", "ws": ws})
+        room["last_active"] = _now()
+        if room["game"] in TWO_PLAYER_GAMES and len(room["players"]) == MAX_PLAYERS:
+            if room["game"] == "battleship":
+                _start_battleship(room)
+            elif room["game"] == "four":
+                room["state"]["turn"] = room["players"][0]["id"]
+                room["state"]["marks"] = {
+                    room["players"][0]["id"]: 0,
+                    room["players"][1]["id"]: 1,
+                }
+                room["started"] = True
+            else:
+                room["started"] = True
+        await _send(ws, {"type": "joined", "room": room_id, "you": pid, "game": room["game"]})
+        await _broadcast(room)
+        return room_id, pid
+
+
+async def _handle_room_action(room, player_id, action, data):
+    player = _player(room, player_id)
+    if not player:
+        return "Ты не участвуешь в этой игре."
+
+    if action == "rematch":
+        if not room["finished"]:
+            return "Сначала нужно закончить текущую партию."
+        ready = room.setdefault("rematch_ready", [])
+        if player_id not in ready:
+            ready.append(player_id)
+        required_players = [p for p in room["players"] if not room.get("ai_mode") or not p.get("bot")]
+        if all(p["id"] in ready for p in required_players):
+            room["rematch_ready"] = []
+            if room["game"] == "mafia":
+                _start_mafia(room)
+            elif room["game"] == "spy":
+                _start_spy(room)
+            elif room["game"] == "battleship":
+                _start_battleship(room)
+            elif room["game"] == "trivia":
+                _start_trivia(room)
+            elif room["game"] == "colorwheel":
+                room["state"] = _initial_game_state("colorwheel")
+                room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+                room["finished"] = False
+                room["started"] = True
+            elif room["game"] == "blackwhite":
+                room["state"] = _initial_game_state("blackwhite")
+                room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+                room["finished"] = False
+                room["started"] = True
+            elif room["game"] == "crocodile":
+                room["state"] = _initial_game_state("crocodile")
+                room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+                _start_crocodile_round(room, 1)
+            elif room.get("ai_mode") and room["game"] == "animal":
+                room["state"] = _initial_game_state("animal")
+                room["finished"] = False
+                room["started"] = True
+            else:
+                room["state"] = _initial_game_state(room["game"])
+                room["finished"] = False
+                room["started"] = True
+                if room["game"] == "four":
+                    human_id = next(p["id"] for p in room["players"] if not p.get("bot"))
+                    bot_id = next(p["id"] for p in room["players"] if p.get("bot"))
+                    room["state"]["turn"] = human_id
+                    room["state"]["marks"] = {human_id: 0, bot_id: 1}
+            if room.get("ai_mode"):
+                _advance_ai(room)
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES) and action == "start_party":
+        if room.get("host") != player_id:
+            return "Начать игру может только создатель комнаты."
+        if room["started"]:
+            return "Эта игра уже началась."
+        minimum = 4 if room["game"] == "mafia" else (2 if room["game"] in THREE_PLAYER_GAMES else 3)
+        if len(room["players"]) < minimum:
+            return f"Для этой игры нужно минимум {minimum} игрока. Сейчас в комнате: {len(room['players'])}."
+        if room["game"] == "mafia":
+            _start_mafia(room)
+        elif room["game"] == "spy":
+            _start_spy(room)
+        elif room["game"] == "crocodile":
+            room["state"] = _initial_game_state("crocodile")
+            room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+            _start_crocodile_round(room, 1)
+        elif room["game"] == "trivia":
+            _start_trivia(room)
+        elif room["game"] == "colorwheel":
+            room["state"] = _initial_game_state("colorwheel")
+            room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+            room["started"] = True
+            room["finished"] = False
+        elif room["game"] == "blackwhite":
+            room["state"] = _initial_game_state("blackwhite")
+            room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+            room["started"] = True
+            room["finished"] = False
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "canvas":
+        state = room["state"]
+        if action == "draw_line":
+            raw = data.get("line") or {}
+            try:
+                line = {
+                    "x1": max(0.0, min(1.0, float(raw.get("x1")))),
+                    "y1": max(0.0, min(1.0, float(raw.get("y1")))),
+                    "x2": max(0.0, min(1.0, float(raw.get("x2")))),
+                    "y2": max(0.0, min(1.0, float(raw.get("y2")))),
+                    "color": str(raw.get("color", "#111111")),
+                    "width": max(0.001, min(0.05, float(raw.get("width", 0.007)))),
+                }
+            except (TypeError, ValueError):
+                return "Не удалось прочитать линию рисунка."
+            color_value = line["color"]
+            valid_hex = (
+                isinstance(color_value, str)
+                and len(color_value) == 7
+                and color_value.startswith("#")
+                and all(ch in "0123456789abcdefABCDEF" for ch in color_value[1:])
+            )
+            if not valid_hex:
+                line["color"] = "#111111"
+            strokes = state.setdefault("strokes", [])
+            if len(strokes) >= 5000:
+                return "На холсте слишком много линий. Очистите его и продолжайте."
+            strokes.append(line)
+            room["last_active"] = _now()
+            return {"draw_line": line}
+        if action == "clear_canvas":
+            state["strokes"] = []
+            room["last_active"] = _now()
+            return {"clear_canvas": True}
+        if action == "canvas_undo":
+            strokes = state.setdefault("strokes", [])
+            if not strokes:
+                return "На холсте пока нечего отменять."
+            strokes.pop()
+            room["last_active"] = _now()
+            return None
+
+    if room["finished"]:
+        return "Эта игра уже завершена. Нажмите «Играть снова», чтобы начать новый раунд."
+    if not room["started"]:
+        return "Ожидаем, пока ведущий начнёт игру."
+
+    players = room["players"]
+    state = room["state"]
+    role = next(i for i, p in enumerate(players) if p["id"] == player_id)
+
+    if room["game"] == "four" and action == "four_drop":
+        if state.get("turn") != player_id:
+            return "Сейчас ход другого игрока."
+        try:
+            column = int(data.get("column"))
+        except (TypeError, ValueError):
+            return "Некорректный столбец."
+        if not 0 <= column < 7:
+            return "Выбери столбец от 1 до 7."
+        row = next((r for r in range(5, -1, -1) if state["board"][r][column] is None), None)
+        if row is None:
+            return "Этот столбец уже заполнен."
+        mark = state.get("marks", {}).get(player_id, role)
+        state["board"][row][column] = mark
+        state["moves"] = state.get("moves", 0) + 1
+        if _four_has_win(state["board"], row, column, mark):
+            _set_result(room, player_id, text=f"Победил {players[role]['name']}! Четыре фишки в ряд.")
+        elif state["moves"] >= 42:
+            _set_result(room, draw=True, text="Ничья! Поле заполнено.")
+        else:
+            state["turn"] = players[1 - role]["id"]
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "battleship" and action in {
+        "battleship_place_ship", "battleship_undo", "battleship_ready"
+    }:
+        if state.get("phase") != "placing":
+            return "Расстановка уже завершена. Начался морской бой."
+        placements = state.setdefault("placements", {})
+        ready = state.setdefault("ready", {})
+        own = placements.setdefault(player_id, [])
+        if ready.get(player_id):
+            return "Ты уже готов. Дождись второго игрока."
+
+        if action == "battleship_place_ship":
+            ship_lengths = (3, 2, 1)
+            if len(own) >= len(ship_lengths):
+                return "Все корабли уже размещены. Нажми «Готов к бою»."
+            expected_length = ship_lengths[len(own)]
+            try:
+                length = int(data.get("length"))
+            except (TypeError, ValueError):
+                return "Не удалось определить размер корабля."
+            cells = data.get("cells")
+            if length != expected_length or not _valid_battleship_ship(cells, expected_length):
+                return f"Поставь следующий корабль длиной {expected_length} клетки ровно по горизонтали или вертикали."
+            occupied = {cell for ship in own for cell in ship}
+            if occupied.intersection(cells):
+                return "Корабли не должны пересекаться. Выбери другие клетки."
+            own.append(sorted(cells))
+            room["last_active"] = _now()
+            return None
+
+        if action == "battleship_undo":
+            if not own:
+                return "Пока нечего отменять."
+            own.pop()
+            room["last_active"] = _now()
+            return None
+
+        if len(own) != 3:
+            return "Сначала размести все три корабля: 3, 2 и 1 клетка."
+        ready[player_id] = True
+        player_ids = [p["id"] for p in players]
+        if all(ready.get(pid) for pid in player_ids):
+            state["boards"] = {
+                pid: sorted(cell for ship in placements.get(pid, []) for cell in ship)
+                for pid in player_ids
+            }
+            state["phase"] = "battle"
+            state["turn"] = (next((p["id"] for p in room["players"] if not p.get("bot")), player_ids[0])
+                              if room.get("ai_mode") else secrets.choice(player_ids))
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "battleship" and action == "fire":
+        if state.get("phase") != "battle":
+            return "Сначала оба игрока должны расставить корабли."
+        if state.get("turn") != player_id:
+            return "Сейчас ход другого игрока."
+        try:
+            index = int(data.get("index"))
+        except (TypeError, ValueError):
+            return "Неверная клетка."
+        if not 0 <= index < 25:
+            return "Выбери клетку на поле."
+        target = next(p["id"] for p in players if p["id"] != player_id)
+        if any(shot["by"] == player_id and shot["index"] == index for shot in state["shots"]):
+            return "В эту клетку ты уже стрелял."
+        hit = index in state["boards"][target]
+        state["shots"].append({"by": player_id, "target": target, "index": index, "hit": hit})
+        hit_count = sum(1 for shot in state["shots"] if shot["by"] == player_id and shot["target"] == target and shot["hit"])
+        if hit_count >= len(state["boards"][target]):
+            name = players[role]["name"]
+            _set_result(room, player_id, text=f"Победил {name}! Все корабли соперника найдены.")
+        else:
+            state["turn"] = target
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "trivia":
+        if action == "trivia_answer":
+            if state.get("phase") != "answering":
+                return "Сейчас нельзя отвечать на этот вопрос."
+            if player_id in state["answers"]:
+                return "Ты уже ответил. Ждём остальных."
+            try:
+                choice = int(data.get("choice"))
+            except (TypeError, ValueError):
+                return "Выбери вариант ответа."
+            question = state["questions"][state["question_index"]]
+            if not 0 <= choice < len(question["options"]):
+                return "Такого варианта ответа нет."
+            state["answers"][player_id] = choice
+            if len(state["answers"]) == len(players):
+                correct = question["correct"]
+                for pid, answer in state["answers"].items():
+                    if answer == correct:
+                        state["scores"][pid] = state["scores"].get(pid, 0) + 1
+                state["last_result"] = {
+                    "correct": correct,
+                    "correct_text": question["options"][correct],
+                    "answers": dict(state["answers"]),
+                }
+                if state["question_index"] + 1 >= len(state["questions"]):
+                    room["finished"] = True
+                    state["phase"] = "end"
+                    best = max(state["scores"].values()) if state["scores"] else 0
+                    winners = [p["name"] for p in players if state["scores"].get(p["id"], 0) == best]
+                    result_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
+                    state["result"] = {"text": f"Викторина завершена! {result_text}. Счёт: {best}/10."}
+                else:
+                    state["phase"] = "reveal"
+            room["last_active"] = _now()
+            return None
+
+        if action == "trivia_next":
+            if room.get("host") != player_id:
+                return "Следующий вопрос может открыть ведущий комнаты."
+            if state.get("phase") != "reveal" or room["finished"]:
+                return "Подожди завершения ответов."
+            state["question_index"] += 1
+            state["answers"] = {}
+            state["phase"] = "answering"
+            room["last_active"] = _now()
+            return None
+
+    if room["game"] == "colorwheel":
+        colors = {"red", "black", "green"}
+        if action in {"color_pick", "color_pick_number"}:
+            if state.get("phase") != "choose":
+                return "Выбор на этот раунд уже закрыт."
+            if player_id in state["picks"]:
+                return "Ты уже выбрал. Ждём остальных."
+            if action == "color_pick":
+                color = str(data.get("color", ""))
+                if color not in colors:
+                    return "Выбери красный, чёрный или зелёный цвет."
+                pick = {"kind": "color", "value": color}
+            else:
+                try:
+                    number = int(data.get("number"))
+                except (TypeError, ValueError):
+                    return "Выбери номер сектора от 0 до 12."
+                if not 0 <= number <= 12:
+                    return "Номер сектора должен быть от 0 до 12."
+                pick = {"kind": "number", "value": number}
+            state["picks"][player_id] = pick
+            if len(state["picks"]) == len(players):
+                result_slot = secrets.randbelow(len(COLOR_WHEEL_SECTOR_COLORS))
+                result_color = COLOR_WHEEL_SECTOR_COLORS[result_slot]
+                state["result_slot"] = result_slot
+                state["result_color"] = result_color
+                state["phase"] = "reveal"
+                state["last_result"] = {"color": result_color, "slot": result_slot}
+                state["round_awards"] = {}
+                for pid, guess in state["picks"].items():
+                    reward = 0
+                    if guess.get("kind") == "number" and int(guess.get("value", -1)) == result_slot:
+                        reward = 3
+                    elif guess.get("kind") == "color" and guess.get("value") == result_color:
+                        reward = 2
+                    state["round_awards"][pid] = reward
+                    state["scores"][pid] = state["scores"].get(pid, 0) + reward
+                if state.get("round", 1) >= state.get("total_rounds", 10):
+                    room["finished"] = True
+                    best = max(state["scores"].values()) if state["scores"] else 0
+                    winners = [p["name"] for p in players if state["scores"].get(p["id"], 0) == best]
+                    winner_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
+                    state["result"] = {"text": f"10 раундов завершены! {winner_text}. Очки: {best}."}
+            room["last_active"] = _now()
+            return None
+
+        if action == "color_next":
+            if room.get("host") != player_id:
+                return "Следующий раунд может запустить только ведущий."
+            if state.get("phase") != "reveal" or room["finished"]:
+                return "Сначала завершите текущий раунд."
+            state["round"] = state.get("round", 1) + 1
+            state["picks"] = {}
+            state["result_color"] = None
+            state["result_slot"] = None
+            state["last_result"] = None
+            state["round_awards"] = {}
+            state["phase"] = "choose"
+            room["last_active"] = _now()
+            return None
+
+    if room["game"] == "blackwhite":
+        if action == "blackwhite_pick":
+            if state.get("phase") != "choose":
+                return "Выбор на этот раунд уже закрыт."
+            if player_id in state["picks"]:
+                return "Ты уже выбрал цвет. Ждём остальных."
+            color = str(data.get("color", ""))
+            if color not in {"black", "white"}:
+                return "Выбери чёрный или белый цвет."
+            state["picks"][player_id] = color
+            if len(state["picks"]) == len(players):
+                result = secrets.choice(("black", "white"))
+                state["result_color"] = result
+                state["phase"] = "reveal"
+                state["round_picks"] = dict(state["picks"])
+                for pid, pick in state["picks"].items():
+                    if pick == result:
+                        state["scores"][pid] = state["scores"].get(pid, 0) + 1
+                if state.get("round", 1) >= state.get("total_rounds", 10):
+                    room["finished"] = True
+                    best = max(state["scores"].values()) if state["scores"] else 0
+                    winners = [p["name"] for p in players if state["scores"].get(p["id"], 0) == best]
+                    winner_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
+                    state["result"] = {"text": f"10 раундов завершены! {winner_text}. Очки: {best}."}
+            room["last_active"] = _now()
+            return None
+
+        if action == "blackwhite_next":
+            if room.get("host") != player_id:
+                return "Следующий раунд может запустить только ведущий."
+            if state.get("phase") != "reveal" or room["finished"]:
+                return "Сначала завершите текущий раунд."
+            state["round"] = state.get("round", 1) + 1
+            state["picks"] = {}
+            state["round_picks"] = {}
+            state["result_color"] = None
+            state["phase"] = "choose"
+            room["last_active"] = _now()
+            return None
+
+    if room["game"] == "mafia":
+        if action in {"mafia_kill", "detective_check", "doctor_heal"}:
+            if state.get("phase") != "night":
+                return "Сейчас день. Дождись следующей ночи."
+            actor_role = state["roles"].get(player_id)
+            expected = {"mafia_kill": "mafia", "detective_check": "detective", "doctor_heal": "doctor"}[action]
+            if actor_role != expected:
+                return "Эта ночная команда не для твоей роли."
+            if not state["alive"].get(player_id):
+                return "Выбывшие игроки больше не действуют."
+            target = str(data.get("target", ""))
+            if target == player_id or target not in state["alive"] or not state["alive"].get(target):
+                return "Выбери другого живого игрока."
+            slot = {"mafia": "mafia", "detective": "detective", "doctor": "doctor"}[actor_role]
+            if state["night_actions"].get(slot) is not None:
+                return "Ты уже сделал ночной ход."
+            state["night_actions"][slot] = target
+            _mafia_maybe_resolve_night(room)
+            room["last_active"] = _now()
+            return None
+
+        if action == "mafia_vote":
+            if state.get("phase") != "day":
+                return "Голосовать можно только днём."
+            if not state["alive"].get(player_id):
+                return "Выбывшие игроки не голосуют."
+            target = str(data.get("target", ""))
+            if target == player_id or target not in state["alive"] or not state["alive"].get(target):
+                return "Выбери другого живого игрока."
+            if player_id in state["votes"]:
+                return "Ты уже проголосовал."
+            state["votes"][player_id] = target
+            living = [pid for pid, alive in state["alive"].items() if alive]
+            if all(pid in state["votes"] for pid in living):
+                _resolve_mafia_vote(room)
+            room["last_active"] = _now()
+            return None
+
+    if room["game"] == "spy" and action == "spy_vote":
+        if state.get("phase") != "discussion":
+            return "Голосование уже завершено."
+        target = str(data.get("target", ""))
+        valid = {p["id"] for p in players if p["id"] != player_id}
+        if target not in valid:
+            return "Выбери другого игрока."
+        if player_id in state["votes"]:
+            return "Ты уже проголосовал."
+        state["votes"][player_id] = target
+        if len(state["votes"]) == len(players):
+            counts = {}
+            for voted in state["votes"].values():
+                counts[voted] = counts.get(voted, 0) + 1
+            high = max(counts.values())
+            top = [pid for pid, count in counts.items() if count == high]
+            suspected = top[0] if len(top) == 1 else None
+            spy_id = next((pid for pid, r in state["roles"].items() if r == "spy"), None)
+            state["phase"] = "end"
+            room["finished"] = True
+            if suspected == spy_id:
+                state["result"] = {"text": "Команда победила! Шпиона вычислили."}
+            else:
+                state["result"] = {"text": "Шпион победил! Голосование не раскрыло его."}
+            state["spy_id"] = spy_id
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "crocodile":
+        if action == "draw_line":
+            if state.get("phase") != "drawing" or state.get("drawer") != player_id:
+                return "Рисовать может только тот, кому показано слово."
+            raw = data.get("line") or {}
+            try:
+                line = {
+                    "x1": max(0.0, min(1.0, float(raw.get("x1")))),
+                    "y1": max(0.0, min(1.0, float(raw.get("y1")))),
+                    "x2": max(0.0, min(1.0, float(raw.get("x2")))),
+                    "y2": max(0.0, min(1.0, float(raw.get("y2")))),
+                    "color": str(raw.get("color", "#ffffff")),
+                    "width": max(0.002, min(0.03, float(raw.get("width", 0.006)))),
+                }
+            except (TypeError, ValueError):
+                return "Неверная линия рисунка."
+            allowed_colors = {"#ffffff", "#111111", "#ff5d73", "#ffbd4a", "#70d6a0", "#5ed8e6", "#8d79ff", "#3b82f6"}
+            if line["color"] not in allowed_colors:
+                line["color"] = "#ffffff"
+            strokes = state.setdefault("strokes", [])
+            if len(strokes) >= 1800:
+                return "Слишком много линий. Очисти холст и продолжай."
+            strokes.append(line)
+            room["last_active"] = _now()
+            return {"draw_line": line}
+
+        if action == "clear_canvas":
+            if state.get("phase") != "drawing" or state.get("drawer") != player_id:
+                return "Очистить холст может только рисующий игрок."
+            state["strokes"] = []
+            room["last_active"] = _now()
+            return {"clear_canvas": True}
+
+        if action == "croc_guess":
+            if state.get("phase") != "drawing":
+                return "Раунд уже завершён."
+            if player_id == state.get("drawer"):
+                return "Рисующий не может угадывать слово."
+            guess = str(data.get("guess", "")).strip()[:80]
+            if not guess:
+                return "Напиши свою догадку."
+            if _normalize_word(guess) == _normalize_word(state.get("word")):
+                state["phase"] = "round_end"
+                state["deadline"] = None
+                drawer = state.get("drawer")
+                state["scores"][player_id] = state["scores"].get(player_id, 0) + 1
+                state["scores"][drawer] = state["scores"].get(drawer, 0) + 1
+                drawer_name = next((p["name"] for p in players if p["id"] == drawer), "Рисующий")
+                guesser_name = next((p["name"] for p in players if p["id"] == player_id), "Игрок")
+                state["round_result"] = f"{guesser_name} угадал слово «{state['word']}»! Очко рисующему: {drawer_name}."
+            else:
+                state["last_guess"] = f"{next((p['name'] for p in players if p['id'] == player_id), 'Игрок')}: {guess}"
+            room["last_active"] = _now()
+            return None
+
+        if action == "next_round":
+            if state.get("phase") != "round_end":
+                return "Сначала закончи текущий раунд."
+            if room.get("host") != player_id:
+                return "Следующий раунд может запустить ведущий комнаты."
+            _start_crocodile_round(room, int(state.get("round", 0)) + 1)
+            room["last_active"] = _now()
+            return None
+
+    if room["game"] == "ttt" and action == "move":
+        try:
+            index = int(data.get("index"))
+        except (TypeError, ValueError):
+            return "Некорректная клетка."
+        if not 0 <= index < 9:
+            return "Некорректная клетка."
+        mark = state["turn"]
+        if role != (0 if mark == "X" else 1):
+            return "Сейчас не твой ход."
+        if state["board"][index] is not None:
+            return "Эта клетка уже занята."
+        state["board"][index] = mark
+        winner, line = _winner_ttt(state["board"])
+        if winner:
+            state["winning_line"] = list(line)
+            _set_result(room, players[0 if winner == "X" else 1]["id"], text=f"Победили {winner}!")
+        elif all(state["board"]):
+            _set_result(room, draw=True, text="Ничья!")
+        else:
+            state["turn"] = "O" if mark == "X" else "X"
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "rps" and action == "pick":
+        choice = data.get("choice")
+        if choice not in {"rock", "paper", "scissors"}:
+            return "Некорректный выбор."
+        picks = state["picks"]
+        if str(role) in picks:
+            return "Ты уже сделал выбор."
+        picks[str(role)] = choice
+        if len(picks) == 2:
+            a, b = picks["0"], picks["1"]
+            if a == b:
+                _set_result(room, draw=True, text="Ничья!")
+            elif (a, b) in (("rock", "scissors"), ("paper", "rock"), ("scissors", "paper")):
+                _set_result(room, players[0]["id"], text=f"Победил {players[0]['name']}!")
+            else:
+                _set_result(room, players[1]["id"], text=f"Победил {players[1]['name']}!")
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "dice" and action == "roll":
+        rolls = state["rolls"]
+        if str(role) in rolls:
+            return "Ты уже бросил кубик."
+        rolls[str(role)] = secrets.randbelow(12) + 1
+        if len(rolls) == 2:
+            a, b = rolls["0"], rolls["1"]
+            if a == b:
+                _set_result(room, draw=True, text="Выпало одинаковое число — ничья!")
+            else:
+                wi = 0 if a > b else 1
+                _set_result(room, players[wi]["id"], text=f"Победил {players[wi]['name']}!")
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "coin" and action == "pick":
+        choice = data.get("choice")
+        if choice not in {"heads", "tails"}:
+            return "Некорректный выбор."
+        picks = state["picks"]
+        if str(role) in picks:
+            return "Ты уже выбрал сторону."
+        picks[str(role)] = choice
+        if len(picks) == 2:
+            outcome = secrets.choice(("heads", "tails"))
+            state["coin_result"] = outcome
+            winners = [i for i in range(2) if picks[str(i)] == outcome]
+            if len(winners) == 2:
+                _set_result(room, draw=True, text="Оба угадали!")
+            elif len(winners) == 1:
+                wi = winners[0]
+                _set_result(room, players[wi]["id"], text=f"Угадал {players[wi]['name']}!")
+            else:
+                side = "Орёл" if outcome == "heads" else "Решка"
+                _set_result(room, draw=True, text=f"Выпало {side} — никто не угадал.")
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "animal":
+        if action == "choose_animal":
+            if role != 0 or state["phase"] != "choose":
+                return "Животное выбирает только первый игрок."
+            try:
+                index = int(data.get("index"))
+            except (TypeError, ValueError):
+                return "Неверное животное."
+            if not 0 <= index < len(state["animals"]):
+                return "Неверное животное."
+            state["secret"] = index
+            state["phase"] = "play"
+            state["last_answer"] = None
+            room["last_active"] = _now()
+            return None
+        if action == "answer":
+            if role != 0 or state["phase"] != "play":
+                return "Отвечать может только первый игрок."
+            answer = data.get("answer")
+            if answer not in {"yes", "no"}:
+                return "Выбери «Да» или «Нет»."
+            state["last_answer"] = answer
+            room["last_active"] = _now()
+            return None
+        if action == "remove_animal":
+            if role != 1 or state["phase"] != "play":
+                return "Убирать животных может только второй игрок."
+            try:
+                index = int(data.get("index"))
+            except (TypeError, ValueError):
+                return "Неверное животное."
+            if index not in state["remaining"]:
+                return "Это животное уже убрано."
+            if index == state["secret"]:
+                _set_result(room, players[0]["id"], text=f"Ты выбрал загаданное животное: {state['animals'][index]}! Первый игрок победил.")
+            else:
+                state["remaining"].remove(index)
+                if len(state["remaining"]) == 1:
+                    _set_result(room, players[1]["id"], text=f"Осталось только загаданное животное: {state['animals'][state['secret']]}. Второй игрок победил!")
+            room["last_active"] = _now()
+            return None
+
+    return "Неизвестное действие."
+
+
+async def games_websocket(request):
+    ws = web.WebSocketResponse(heartbeat=25, max_msg_size=32 * 1024)
+    await ws.prepare(request)
+    current_room = None
+    current_player = None
+
+    async for msg in ws:
+        if msg.type == WSMsgType.TEXT:
+            try:
+                data = json.loads(msg.data)
+            except json.JSONDecodeError:
+                await _send(ws, {"type": "error", "message": "Некорректный запрос."})
+                continue
+            if not isinstance(data, dict):
+                continue
+            action = data.get("action")
+            name = str(data.get("name", "Игрок")).strip()[:32] or "Игрок"
+
+            if action == "create":
+                created = await _handle_create(ws, data, name)
+                if created:
+                    current_room, current_player = created
+                continue
+            if action == "join":
+                joined = await _handle_join(ws, data, name)
+                if joined:
+                    current_room, current_player = joined
+                continue
+            if action == "magic_ball":
+                await _send(ws, {"type": "magic_ball_result", "answer": secrets.choice(MAGIC_ANSWERS)})
+                continue
+            if current_room and current_player and current_room in ROOMS:
+                room = ROOMS[current_room]
+                lock = ROOM_LOCKS[current_room]
+                async with lock:
+                    outcome = await _handle_room_action(room, current_player, action, data)
+                    if not isinstance(outcome, str):
+                        _advance_ai(room)
+                    if isinstance(outcome, str):
+                        await _send(ws, {"type": "error", "message": outcome})
+                    elif isinstance(outcome, dict) and "draw_line" in outcome:
+                        payload = {"type": "draw_line", "line": outcome["draw_line"]}
+                        for participant in list(room["players"]):
+                            if participant.get("id") != current_player:
+                                await _send(participant.get("ws"), payload)
+                        await _broadcast(room)
+                    elif isinstance(outcome, dict) and outcome.get("clear_canvas"):
+                        for participant in list(room["players"]):
+                            await _send(participant.get("ws"), {"type": "clear_canvas"})
+                        await _broadcast(room)
+                    else:
+                        await _broadcast(room)
+        elif msg.type == WSMsgType.ERROR:
+            break
+
+    if current_room and current_room in ROOMS:
+        player = _player(ROOMS[current_room], current_player)
+        if player and player.get("ws") is ws:
+            player["ws"] = None
+            ROOMS[current_room]["last_active"] = _now()
+            await _broadcast(ROOMS[current_room])
+    return ws
+
+
+async def games_page(request):
+    if not INDEX_FILE.exists():
+        raise web.HTTPInternalServerError(text="games.html is missing next to bot.py")
+    return web.FileResponse(INDEX_FILE)
+
+
+async def games_health(request):
+    _cleanup_expired()
+    return web.json_response({"status": "ok", "rooms": len(ROOMS)})
+
+
+def setup_games_web(app):
+    """Register the UGRAX Games website and WebSocket endpoint on bot's aiohttp app."""
+    app.router.add_get("/games", games_page)
+    app.router.add_get("/games/", games_page)
+    app.router.add_get("/games/ws", games_websocket)
+    app.router.add_get("/games/health", games_health)
