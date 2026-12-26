@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 from aiohttp import web
+from games_web import setup_games_web
 from aiogram import Bot, Dispatcher, F
 from aiogram.types import (
     InlineQuery,
@@ -984,7 +985,33 @@ MAGIC_BALL_ANSWERS = (
     "Никогда",
     "Очень вероятно",
     "Маловероятно",
+    "Без сомнений — да",
+    "Лучше не надо",
+    "Есть такая вероятность",
+    "Пока рано говорить",
+    "Вселенная за тебя",
+    "Сегодня удача на твоей стороне",
+    "Не похоже на правду",
+    "Всё может измениться",
+    "Ответ положительный",
+    "Ответ отрицательный",
+    "Попробуй ещё раз позже",
+    "Скоро узнаешь",
+    "Вероятность почти нулевая",
+    "Вероятность очень высокая",
+    "Да, но не сразу",
+    "Нет, и это окончательно",
+    "Звёзды пока молчат",
+    "Похоже, что да",
+    "Похоже, что нет",
+    "Точно сказать нельзя",
 )
+
+
+def magic_ball_random_answer():
+    # Выбор полностью независим от текста вопроса и его длины.
+    # secrets.randbelow использует системный криптографический генератор.
+    return MAGIC_BALL_ANSWERS[secrets.randbelow(len(MAGIC_BALL_ANSWERS))]
 
 
 def magic_ball_keyboard(gid):
@@ -1325,7 +1352,7 @@ async def magic_ball_callback(call: CallbackQuery):
             return
 
         question = str(game.get("question", ""))[:300]
-        answer = secrets.choice(MAGIC_BALL_ANSWERS)
+        answer = magic_ball_random_answer()
         game["answered"] = True
         save_game(gid)
 
@@ -2586,7 +2613,7 @@ async def magic_ball_command(message: Message):
         await message.reply("🔮 Напиши вопрос после команды /ball")
         return
 
-    answer = secrets.choice(MAGIC_BALL_ANSWERS)
+    answer = magic_ball_random_answer()
     await message.reply(
         "🔮 Магический шар отвечает!\n\n"
         f"❓ {question[:300]}\n\n"
@@ -2680,6 +2707,7 @@ async def on_shutdown(app):
 
 async def main():
     app = web.Application()
+    setup_games_web(app)
 
     app.router.add_get("/", health)
     app.router.add_get("/health", health)
