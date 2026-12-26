@@ -111,8 +111,9 @@ def _initial_game_state(game):
         }
     if game == "blackwhite":
         return {
-            "phase": "choose", "round": 1, "total_rounds": 10,
+            "phase": "choose", "match_id": _new_id(8),
             "picks": {}, "scores": {}, "result_color": None,
+            "round_picks": {},
         }
     if game == "rps":
         return {"picks": {}}
@@ -887,16 +888,13 @@ def _advance_ai(room):
             state["result_color"] = result
             state["phase"] = "reveal"
             state["round_picks"] = dict(state["picks"])
-            for pid, pick in state["picks"].items():
-                if pick == result:
-                    state["scores"][pid] = state["scores"].get(pid, 0) + 1
-            if state.get("round", 1) >= state.get("total_rounds", 10):
-                room["finished"] = True
-                best = max(state["scores"].values()) if state["scores"] else 0
-                winner_ids = [p["id"] for p in room["players"] if state["scores"].get(p["id"], 0) == best]
-                winners = [p["name"] for p in room["players"] if p["id"] in winner_ids]
-                is_draw = len(winner_ids) > 1
-                state["result"] = {"result_id": _new_id(12), "text": "Победитель: " + ", ".join(winners) if not is_draw else "Ничья между: " + ", ".join(winners), "winners": winner_ids, "draw": is_draw}
+            winner_ids = [pid for pid, pick in state["picks"].items() if pick == result]
+            winners = [p["name"] for p in room["players"] if p["id"] in winner_ids]
+            room["finished"] = True
+            result_text = "Угадали: " + ", ".join(winners) if winners else "Никто не угадал цвет."
+            state["result"] = {"result_id": _new_id(12), "text": result_text, "winners": winner_ids, "draw": False}
+            for pid in winner_ids:
+                state["scores"][pid] = state["scores"].get(pid, 0) + 1
 
     elif game == "mafia":
         if state.get("phase") == "night":
@@ -1415,7 +1413,7 @@ async def _handle_room_action(room, player_id, action, data):
     if room["game"] == "blackwhite":
         if action == "blackwhite_pick":
             if state.get("phase") != "choose":
-                return "Выбор на этот раунд уже закрыт."
+                return "Партия уже завершена."
             if player_id in state["picks"]:
                 return "Ты уже выбрал цвет. Ждём остальных."
             color = str(data.get("color", ""))
@@ -1427,30 +1425,13 @@ async def _handle_room_action(room, player_id, action, data):
                 state["result_color"] = result
                 state["phase"] = "reveal"
                 state["round_picks"] = dict(state["picks"])
-                for pid, pick in state["picks"].items():
-                    if pick == result:
-                        state["scores"][pid] = state["scores"].get(pid, 0) + 1
-                if state.get("round", 1) >= state.get("total_rounds", 10):
-                    room["finished"] = True
-                    best = max(state["scores"].values()) if state["scores"] else 0
-                    winner_ids = [p["id"] for p in players if state["scores"].get(p["id"], 0) == best]
-                    winners = [p["name"] for p in players if p["id"] in winner_ids]
-                    is_draw = len(winner_ids) > 1
-                    winner_text = "Победитель: " + ", ".join(winners) if not is_draw else "Ничья между: " + ", ".join(winners)
-                    state["result"] = {"result_id": _new_id(12), "text": f"10 раундов завершены! {winner_text}. Очки: {best}.", "winners": winner_ids, "draw": is_draw}
-            room["last_active"] = _now()
-            return None
-
-        if action == "blackwhite_next":
-            if room.get("host") != player_id:
-                return "Следующий раунд может запустить только ведущий."
-            if state.get("phase") != "reveal" or room["finished"]:
-                return "Сначала завершите текущий раунд."
-            state["round"] = state.get("round", 1) + 1
-            state["picks"] = {}
-            state["round_picks"] = {}
-            state["result_color"] = None
-            state["phase"] = "choose"
+                winner_ids = [pid for pid, pick in state["picks"].items() if pick == result]
+                winners = [p["name"] for p in players if p["id"] in winner_ids]
+                room["finished"] = True
+                result_text = "Угадали: " + ", ".join(winners) if winners else "Никто не угадал цвет."
+                state["result"] = {"result_id": _new_id(12), "text": result_text, "winners": winner_ids, "draw": False}
+                for pid in winner_ids:
+                    state["scores"][pid] = state["scores"].get(pid, 0) + 1
             room["last_active"] = _now()
             return None
 
