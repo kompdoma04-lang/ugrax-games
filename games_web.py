@@ -344,6 +344,7 @@ def _set_result(room, winner_id=None, draw=False, text=None):
     room["state"]["result"] = {
         "winner": winner_id,
         "draw": bool(draw),
+        "result_id": _new_id(12),
         "text": text or ("Ничья!" if draw else "Игра завершена"),
     }
 
@@ -551,13 +552,13 @@ def _mafia_check_winner(room):
         room["finished"] = True
         state["phase"] = "end"
         winners = [pid for pid, role in roles.items() if role != "mafia"]
-        state["result"] = {"text": "Мирные жители победили! Мафия разоблачена.", "winners": winners}
+        state["result"] = {"result_id": _new_id(12), "text": "Мирные жители победили! Мафия разоблачена.", "winners": winners}
         return True
     if mafia_alive >= town_alive:
         room["finished"] = True
         state["phase"] = "end"
         winners = [pid for pid, role in roles.items() if role == "mafia"]
-        state["result"] = {"text": "Мафия победила! Город оказался во власти мафии.", "winners": winners}
+        state["result"] = {"result_id": _new_id(12), "text": "Мафия победила! Город оказался во власти мафии.", "winners": winners}
         return True
     return False
 
@@ -728,6 +729,7 @@ def _ai_finish_spy(room):
     room["finished"] = True
     winner_ids = [pid for pid, role in state["roles"].items() if role != "spy"] if suspected == spy_id else ([spy_id] if spy_id else [])
     state["result"] = {
+        "result_id": _new_id(12),
         "text": "Команда победила! Шпиона вычислили." if suspected == spy_id
         else "Шпион победил! Голосование не раскрыло его.",
         "winners": winner_ids,
@@ -891,8 +893,10 @@ def _advance_ai(room):
             if state.get("round", 1) >= state.get("total_rounds", 10):
                 room["finished"] = True
                 best = max(state["scores"].values()) if state["scores"] else 0
-                winners = [p["name"] for p in room["players"] if state["scores"].get(p["id"], 0) == best]
-                state["result"] = {"text": "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)}
+                winner_ids = [p["id"] for p in room["players"] if state["scores"].get(p["id"], 0) == best]
+                winners = [p["name"] for p in room["players"] if p["id"] in winner_ids]
+                is_draw = len(winner_ids) > 1
+                state["result"] = {"result_id": _new_id(12), "text": "Победитель: " + ", ".join(winners) if not is_draw else "Ничья между: " + ", ".join(winners), "winners": winner_ids, "draw": is_draw}
 
     elif game == "mafia":
         if state.get("phase") == "night":
@@ -933,6 +937,7 @@ def _advance_ai(room):
             room["finished"] = True
             state["phase"] = "end"
             state["result"] = {
+                "result_id": _new_id(12),
                 "text": "Ты выбыл из игры. Партия с компьютерными соперниками завершена.",
                 "winners": [p["id"] for p in bots],
             }
@@ -1384,9 +1389,11 @@ async def _handle_room_action(room, player_id, action, data):
                 if state.get("round", 1) >= state.get("total_rounds", 10):
                     room["finished"] = True
                     best = max(state["scores"].values()) if state["scores"] else 0
-                    winners = [p["name"] for p in players if state["scores"].get(p["id"], 0) == best]
-                    winner_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
-                    state["result"] = {"text": f"10 раундов завершены! {winner_text}. Очки: {best}."}
+                    winner_ids = [p["id"] for p in players if state["scores"].get(p["id"], 0) == best]
+                    winners = [p["name"] for p in players if p["id"] in winner_ids]
+                    is_draw = len(winner_ids) > 1
+                    winner_text = "Победитель: " + ", ".join(winners) if not is_draw else "Ничья между: " + ", ".join(winners)
+                    state["result"] = {"result_id": _new_id(12), "text": f"10 раундов завершены! {winner_text}. Очки: {best}.", "winners": winner_ids, "draw": is_draw}
             room["last_active"] = _now()
             return None
 
@@ -1426,9 +1433,11 @@ async def _handle_room_action(room, player_id, action, data):
                 if state.get("round", 1) >= state.get("total_rounds", 10):
                     room["finished"] = True
                     best = max(state["scores"].values()) if state["scores"] else 0
-                    winners = [p["name"] for p in players if state["scores"].get(p["id"], 0) == best]
-                    winner_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
-                    state["result"] = {"text": f"10 раундов завершены! {winner_text}. Очки: {best}."}
+                    winner_ids = [p["id"] for p in players if state["scores"].get(p["id"], 0) == best]
+                    winners = [p["name"] for p in players if p["id"] in winner_ids]
+                    is_draw = len(winner_ids) > 1
+                    winner_text = "Победитель: " + ", ".join(winners) if not is_draw else "Ничья между: " + ", ".join(winners)
+                    state["result"] = {"result_id": _new_id(12), "text": f"10 раундов завершены! {winner_text}. Очки: {best}.", "winners": winner_ids, "draw": is_draw}
             room["last_active"] = _now()
             return None
 
@@ -1505,9 +1514,9 @@ async def _handle_room_action(room, player_id, action, data):
             room["finished"] = True
             winner_ids = [pid for pid, role in state["roles"].items() if role != "spy"] if suspected == spy_id else ([spy_id] if spy_id else [])
             if suspected == spy_id:
-                state["result"] = {"text": "Команда победила! Шпиона вычислили.", "winners": winner_ids}
+                state["result"] = {"result_id": _new_id(12), "text": "Команда победила! Шпиона вычислили.", "winners": winner_ids}
             else:
-                state["result"] = {"text": "Шпион победил! Голосование не раскрыло его.", "winners": winner_ids}
+                state["result"] = {"result_id": _new_id(12), "text": "Шпион победил! Голосование не раскрыло его.", "winners": winner_ids}
             state["spy_id"] = spy_id
         room["last_active"] = _now()
         return None
