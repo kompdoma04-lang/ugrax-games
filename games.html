@@ -1026,6 +1026,16 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
   body:not([data-theme-mode="night"]) .card{background:rgba(150,156,169,.48)}
 }
 
+
+/* Dice roll animation */
+.dice-roll-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:132px;margin:12px auto;color:#aeb8ce;font-size:12px}
+.dice-roll-cube{display:block;font-size:82px;line-height:1;transform-origin:center;animation:dice-tumble .22s linear infinite;filter:drop-shadow(0 12px 12px #0005)}
+.dice-roll-stage small{letter-spacing:.08em;font-weight:800}
+@keyframes dice-tumble{0%{transform:translateY(-13px) rotate(-18deg) scale(.92)}25%{transform:translateY(4px) rotate(72deg) scale(1.05)}50%{transform:translateY(-8px) rotate(174deg) scale(.96)}75%{transform:translateY(3px) rotate(270deg) scale(1.04)}100%{transform:translateY(-13px) rotate(342deg) scale(.92)}}
+.dice-landed{animation:dice-land .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes dice-land{0%{transform:scale(1.35) rotate(12deg);opacity:.35}70%{transform:scale(.94) rotate(-3deg)}100%{transform:scale(1);opacity:1}}
+.dice-duel{display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap;margin:18px 0}
+.dice-player-roll{min-width:110px;text-align:center}.dice-player-roll>small{color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -1326,7 +1336,25 @@ function renderEnd(s){
 }
 function renderTtt(s){const board=s.board||Array(9).fill(null),role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mark=role===0?'X':'O';let html=`<div class="notice">${roomState.finished?((s.result||{}).text):`Сейчас ход: ${s.turn==='X'?'❌':'⭕'} · Ты играешь за ${mark==='X'?'❌':'⭕'}`}</div><div class="board">`;board.forEach((v,i)=>{const disabled=!!v||roomState.finished||!roomState.started||(s.turn!==mark);html+=`<button class="cell" ${disabled?'disabled':''} onclick="action({action:'move',index:${i}})">${v==='X'?'❌':v==='O'?'⭕':''}</button>`});html+='</div>';html+=renderEnd(s);$('gameArea').innerHTML=html}
 function renderRps(s){const picks=s.picks||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=picks[String(role)],names=['Камень','Бумага','Ножницы'],vals=['rock','paper','scissors'],em=['🪨','📄','✂️'];let html=roomState.finished?renderEnd(s):`<div class="notice">${mine?'Твой выбор принят. Ждём соперника.':'Выбери один вариант:'}</div><div class="choices">${vals.map((v,i)=>`<button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'${v}'})">${em[i]}<br><small>${names[i]}</small></button>`).join('')}</div>`;$('gameArea').innerHTML=html}
-function renderDice(s){const rolls=s.rolls||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=rolls[String(role)];let html='';if(roomState.finished){html=`<div class="dice-result">${rolls['0']??'—'} : ${rolls['1']??'—'}</div>${renderEnd(s)}`}else{html=`<div class="notice">${mine!==undefined?'Твой бросок сделан. Ждём второго игрока.':'Нажми кнопку, чтобы бросить кубик от 1 до 12.'}</div>${mine!==undefined?`<div class="dice-result">${mine}</div>`:''}<div class="choices"><button class="primary" ${mine!==undefined?'disabled':''} onclick="action({action:'roll'})">🎲 Бросить кубик</button></div>`}$('gameArea').innerHTML=html}
+const diceRollStarted={};
+function diceVisual(key,value){
+  if(value===undefined||value===null)return '';
+  const stamp=key+':'+value;
+  if(!diceRollStarted[stamp])diceRollStarted[stamp]=Date.now();
+  const elapsed=Date.now()-diceRollStarted[stamp];
+  if(elapsed<1050){
+    const remaining=1050-elapsed;
+    if(!diceRollStarted[stamp+'_timer'])diceRollStarted[stamp+'_timer']=setTimeout(()=>{delete diceRollStarted[stamp+'_timer'];if(currentGame==='dice'&&roomState)renderDice(roomState.state||{});},remaining+30);
+    return '<div class="dice-roll-stage" aria-label="Кубик бросается"><span class="dice-roll-cube">🎲</span><small>Бросок…</small></div>';
+  }
+  return '<div class="dice-result dice-landed">'+value+'</div>';
+}
+function renderDice(s){
+  const rolls=s.rolls||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=rolls[String(role)];let html='';
+  if(roomState.finished){html='<div class="dice-duel">'+[0,1].map(i=>'<div class="dice-player-roll"><small>Игрок '+(i+1)+'</small>'+diceVisual('final-'+i,rolls[String(i)])+'</div>').join('')+'</div>'+renderEnd(s);}
+  else{html='<div class="notice">'+(mine!==undefined?'Твой бросок сделан. Ждём второго игрока.':'Нажми кнопку, чтобы бросить кубик от 1 до 12.')+'</div>'+(mine!==undefined?diceVisual('player-'+role,mine):'')+'<div class="choices"><button class="primary" '+(mine!==undefined?'disabled':'')+' onclick="action({action:\'roll\'})">🎲 Бросить кубик</button></div>';}
+  $('gameArea').innerHTML=html;
+}
 function renderCoin(s){const picks=s.picks||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=picks[String(role)];let html=roomState.finished?`<div class="magic-answer">${s.coin_result==='heads'?'🪙 Орёл':s.coin_result==='tails'?'⚫ Решка':''}</div>`+renderEnd(s):`<div class="notice">${mine?'Твой выбор принят. Ждём соперника.':'Выбери сторону монетки.'}</div><div class="choices"><button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'heads'})">🪙<br><small>Орёл</small></button><button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'tails'})">⚫<br><small>Решка</small></button></div>`;$('gameArea').innerHTML=html}
 function renderAnimal(s){
   const role=(roomState.players||[]).findIndex(p=>p.id===roomState.you);
