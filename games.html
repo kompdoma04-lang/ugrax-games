@@ -66,6 +66,16 @@
 .color-choice{min-width:110px;border:2px solid #e7f8e9;border-radius:10px;padding:12px 18px;background:#151515;color:#fff;font-weight:850}
 .color-choice:disabled{opacity:.5;cursor:default}.color-choice.red{background:#d51f2b}.color-choice.black{background:#111}.color-choice.green{background:#087d2c}
 .color-choice-title{text-align:center;color:#e8f6e9;font-weight:750;margin:12px 0 6px}.blackwhite-panel{max-width:760px;margin:12px auto;padding:18px;border:1px solid #d5e0dc;border-radius:16px;background:linear-gradient(145deg,#102018,#07110c);color:#fff}.blackwhite-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:520px;margin:18px auto}.blackwhite-choice{min-height:84px;border:2px solid #fff;border-radius:14px;font-size:23px;font-weight:900;color:#fff;box-shadow:0 7px 18px #0005}.blackwhite-choice.black{background:#101010}.blackwhite-choice.white{background:#f4f4f4;color:#121212;border-color:#cfd5dc}.blackwhite-choice:disabled{opacity:.55;cursor:default}.blackwhite-result{max-width:440px;margin:18px auto;padding:22px;text-align:center;border:3px solid #fff;border-radius:16px;font-weight:900;font-size:30px;box-shadow:0 10px 24px #0006}.blackwhite-result.black{background:#101010;color:#fff}.blackwhite-result.white{background:#fff;color:#111}.blackwhite-score{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}
+.bw-wheel-stage{position:relative;width:min(72vw,330px);aspect-ratio:1;margin:24px auto 16px;padding:10px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#f8eab2,#b98d3b 52%,#5f421d 76%,#e0b75d 80%,#503313 100%);box-shadow:0 15px 34px #0008,inset 0 0 0 3px #fff8}
+.bw-wheel-pointer{position:absolute;z-index:3;top:-2px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #fff4c4;filter:drop-shadow(0 3px 4px #0009)}
+.bw-wheel-disk{position:relative;width:100%;height:100%;border:5px solid #e4ca85;border-radius:50%;background:conic-gradient(#101010 0deg 180deg,#f7f7f7 180deg 360deg);box-shadow:inset 0 0 0 4px #ffffff38,0 6px 12px #0008;transform:rotate(0deg)}
+.bw-wheel-disk.spinning{animation:bw-wheel-spin 4.1s cubic-bezier(.10,.72,.10,1) forwards}
+@keyframes bw-wheel-spin{from{transform:rotate(0deg)}to{transform:rotate(var(--bw-target))}}
+.bw-wheel-center{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:78px;height:78px;transform:translate(-50%,-50%);border:4px solid #e4ca85;border-radius:50%;background:radial-gradient(circle at 35% 30%,#273248,#080b12 72%);color:#fff;font-size:13px;font-weight:950;letter-spacing:.08em;box-shadow:0 4px 12px #0009}
+.bw-wheel-legend{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px auto 14px}
+.bw-wheel-legend span{padding:7px 12px;border:1px solid #ffffff55;border-radius:99px;font-size:12px;font-weight:850}
+.bw-wheel-legend .black{background:#101010;color:#fff}.bw-wheel-legend .white{background:#f7f7f7;color:#111;border-color:#cfd5dc}
+.bw-spin-caption{text-align:center;font-weight:850;color:#f5e6b8;letter-spacing:.03em;margin:8px 0}
 @media(max-width:480px){.color-game-felt{padding:10px}.color-wheel-board{gap:5px;padding:7px}.color-sector-choice{min-height:42px;font-size:16px}}
 
 
@@ -479,6 +489,7 @@ updateProfilePointsDisplay();
 const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.']};
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
 let lastColorWheelAnimationKey=null;
+let blackWhiteAnimationKey=null,blackWhiteSpinDoneKey=null,blackWhiteSpinTimer=null;
 let battleshipOrientation="horizontal";
 const params=new URLSearchParams(location.search);
 const wsUrl=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/games/ws';
@@ -538,7 +549,7 @@ function openGame(game){
   if(game==='magic')renderMagic();if(game==='memory')startMemory();if(game==='guess')renderGuess();
   if(game==='reaction')renderReaction();
 }
-function closeGame(){stopMiniTimers();currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
+function closeGame(){stopMiniTimers();if(blackWhiteSpinTimer){clearTimeout(blackWhiteSpinTimer);blackWhiteSpinTimer=null;}blackWhiteAnimationKey=null;blackWhiteSpinDoneKey=null;currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
 function handleMessage(m){if(m.type==='error'){notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share"><code>${roomLink(roomId)}</code><button class="secondary" onclick="copyInvite()">Скопировать приглашение</button></div>`;return}if(m.type==='state'){roomState=m;renderRoom();return}if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
 function copyText(text){navigator.clipboard?.writeText(text).then(()=>notify('Ссылка скопирована!')).catch(()=>notify(text))}function copyInvite(){copyText(roomLink(roomId))}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -778,14 +789,34 @@ function renderBlackWhite(s){
   const players=roomState.players||[];
   const ranking=players.slice().sort((a,b)=>(b.score||0)-(a.score||0));
   const scoreHtml='<div class="blackwhite-score">'+ranking.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.score||0} очк.</span>`).join('')+'</div>';
+  const roundKey=`${roomId||''}:${s.round||1}`;
+  if(s.phase==='reveal'&&blackWhiteSpinDoneKey!==roundKey){
+    if(blackWhiteAnimationKey!==roundKey){
+      blackWhiteAnimationKey=roundKey;
+      if(blackWhiteSpinTimer)clearTimeout(blackWhiteSpinTimer);
+      blackWhiteSpinTimer=setTimeout(()=>{
+        blackWhiteSpinTimer=null;
+        if(currentGame==='blackwhite'&&roomState&&roomState.phase==='reveal'&&`${roomId||''}:${roomState.round||1}`===roundKey){
+          blackWhiteSpinDoneKey=roundKey;
+          renderBlackWhite(roomState);
+        }
+      },4300);
+    }
+    const target=s.result_color==='white'?90:270;
+    const targetRotation=7*360+target;
+    $('gameArea').innerHTML=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span></div><div class="bw-spin-caption">ВСЕ ВЫБРАЛИ · БАРАБАН КРУТИТСЯ</div><div class="bw-wheel-stage"><div class="bw-wheel-pointer"></div><div class="bw-wheel-disk spinning" style="--bw-target:${targetRotation}deg"><div class="bw-wheel-center">UGRAX</div></div></div><div class="bw-wheel-legend"><span class="black">⚫ ЧЁРНОЕ</span><span class="white">⚪ БЕЛОЕ</span></div><div class="notice">Барабан выбирает цвет…</div></div>`;
+    return;
+  }
   if(roomState.finished){
-    $('gameArea').innerHTML=scoreHtml+'<div class="blackwhite-panel"><div class="notice">🏁 Десять раундов завершены!</div><div class="blackwhite-result '+(s.result_color||'black')+'">'+(s.result_color==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ')+'</div></div>'+renderEnd(s);
+    const color=s.result_color==='white'?'white':'black';
+    const label=color==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ';
+    $('gameArea').innerHTML=scoreHtml+`<div class="blackwhite-panel"><div class="notice">🏁 Десять раундов завершены!</div><div class="blackwhite-result ${color}">${label}</div><div class="notice">Результаты последнего раунда</div><div class="party-roster">${players.map(p=>{const pick=(s.round_picks||{})[p.id];const ok=pick===s.result_color;return `<span class="score-chip">${escapeHtml(p.name)}: ${pick==='white'?'⚪ Белое':pick==='black'?'⚫ Чёрное':'—'} ${ok?'✓ +1':'—'}</span>`}).join('')}</div></div>`+renderEnd(s);
     return;
   }
   if(s.phase==='reveal'){
     const color=s.result_color==='white'?'white':'black';
-    const text=color==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ';
-    let html=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span></div><div class="blackwhite-result ${color}">${text}</div><div class="notice">Результаты раунда</div><div class="party-roster">`;
+    const label=color==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ';
+    let html=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span></div><div class="blackwhite-result ${color}">${label}</div><div class="notice">Результаты раунда</div><div class="party-roster">`;
     for(const p of players){
       const pick=(s.round_picks||{})[p.id];
       const ok=pick===s.result_color;
@@ -798,7 +829,7 @@ function renderBlackWhite(s){
     return;
   }
   const picked=!!s.my_pick;
-  let html=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span><span>Выбрали: ${s.picks_count||0}/${players.length}</span></div><div class="notice">Каждый выбирает один цвет. После выбора всех участников откроется общий результат. За совпадение начисляется +1 очко.</div>`;
+  let html=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span><span>Выбрали: ${s.picks_count||0}/${players.length}</span></div><div class="notice">Каждый выбирает один цвет. После выбора всех участников начнёт крутиться барабан. За совпадение начисляется +1 очко.</div>`;
   if(picked){
     html+=`<div class="blackwhite-result ${s.my_pick}">Твой выбор: ${s.my_pick==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ'}</div><div class="notice">Выбор принят. Ждём остальных игроков.</div>`;
   }else{
