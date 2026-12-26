@@ -66,21 +66,70 @@
 .color-choice{min-width:110px;border:2px solid #e7f8e9;border-radius:10px;padding:12px 18px;background:#151515;color:#fff;font-weight:850}
 .color-choice:disabled{opacity:.5;cursor:default}.color-choice.red{background:#d51f2b}.color-choice.black{background:#111}.color-choice.green{background:#087d2c}
 .color-choice-title{text-align:center;color:#e8f6e9;font-weight:750;margin:12px 0 6px}
-.ludo-panel{max-width:900px;margin:12px auto;padding:16px;border:1px solid #35445e;border-radius:20px;background:linear-gradient(145deg,#172235,#101827);color:#eef4ff}
-.ludo-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.ludo-dice{display:inline-grid;place-items:center;min-width:52px;height:52px;border:1px solid #7283a0;border-radius:14px;background:#202d42;font-size:30px;box-shadow:inset 0 1px 0 #ffffff20}
-.ludo-board{width:min(94vw,570px);aspect-ratio:1;margin:14px auto;padding:6px;display:grid;grid-template-columns:repeat(15,minmax(0,1fr));grid-template-rows:repeat(15,minmax(0,1fr));gap:2px;border:2px solid #34445d;border-radius:13px;background:#26344a;box-shadow:0 12px 28px #0005}
-.ludo-square{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:1px;border-radius:3px;overflow:hidden}
-.ludo-token{display:grid;place-items:center;width:78%;height:78%;min-width:10px;max-width:27px;max-height:27px;padding:0;border:2px solid #ffffffb8;border-radius:50%;font-size:clamp(7px,1.8vw,11px);font-weight:950;color:#fff;text-shadow:0 1px 2px #000a;box-shadow:0 1px 3px #0008;line-height:1}
+.ludo-panel{--ludo-red:#e0525e;--ludo-green:#39b9a2;--ludo-yellow:#e7b94c;--ludo-blue:#668ee8;position:relative;isolation:isolate;max-width:920px;margin:12px auto;padding:clamp(12px,2.4vw,24px);overflow:hidden;border:1px solid #71819a55;border-radius:26px;background:radial-gradient(ellipse at 12% 0%,#283d5a 0,transparent 42%),radial-gradient(ellipse at 100% 100%,#263253 0,transparent 38%),linear-gradient(145deg,#172235,#0d1523 72%);box-shadow:0 18px 48px #0006;color:#eef4ff}
+.ludo-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+.ludo-title{display:flex;align-items:center;gap:13px;min-width:0}
+.ludo-mark{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border:1px solid #ffffff2b;border-radius:16px;background:linear-gradient(145deg,#394a69,#202d45);font-size:25px;box-shadow:inset 0 1px 0 #ffffff22,0 7px 18px #0004}
+.ludo-eyebrow{color:#9eafca;font-size:10px;font-weight:900;letter-spacing:.16em}
+.ludo-title b{display:block;color:#fff;font-size:23px;line-height:1.2;letter-spacing:-.03em}
+.ludo-title small{display:block;margin-top:3px;color:#aab8cc;font-size:12px}
+.ludo-heading-badge{flex:0 0 auto;padding:8px 11px;border:1px solid #ffffff20;border-radius:999px;background:#ffffff0b;color:#c5d3e8;font-size:11px;font-weight:800}
+.ludo-command-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:10px;margin-bottom:15px}
+.ludo-turnbar{display:flex;align-items:center;gap:11px;min-width:0;padding:12px 14px;border:1px solid #ffffff1b;border-radius:16px;background:#101b2c;color:#eaf1ff}
+.ludo-turnbar.my-turn{border-color:#45c59a88;background:linear-gradient(110deg,#133a38,#12243a)}
+.ludo-turnbar.waiting{border-color:#e2b96e55}
+.ludo-turnbar.finished{border-color:#9c89ff77;background:linear-gradient(110deg,#292345,#14243a)}
+.ludo-turn-dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;background:#e2b96e;box-shadow:0 0 0 4px #e2b96e22,0 0 14px #e2b96e88}
+.ludo-turnbar.my-turn .ludo-turn-dot{background:#57ddb2;box-shadow:0 0 0 4px #57ddb222,0 0 14px #57ddb288}
+.ludo-turnbar.finished .ludo-turn-dot{background:#b9a7ff;box-shadow:0 0 0 4px #b9a7ff22,0 0 14px #b9a7ff88}
+.ludo-turn-copy{min-width:0}
+.ludo-turn-copy b{display:block;font-size:13px;line-height:1.3}
+.ludo-turn-copy small{display:block;margin-top:3px;color:#a8b8cd;font-size:11px;line-height:1.4}
+.ludo-dice-widget{display:flex;align-items:center;gap:10px;min-width:225px;padding:8px 10px;border:1px solid #ffffff20;border-radius:16px;background:linear-gradient(145deg,#202d43,#131e30);box-shadow:inset 0 1px 0 #ffffff12}
+.ludo-dice-face{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border:1px solid #91a2bc55;border-radius:13px;background:linear-gradient(145deg,#34445f,#1c293e);font-size:31px;line-height:1;box-shadow:inset 0 1px 0 #ffffff30,0 5px 12px #0004}
+.ludo-dice-info{min-width:0;flex:1}
+.ludo-dice-info small{display:block;color:#9eafc7;font-size:9px;font-weight:900;letter-spacing:.15em}
+.ludo-dice-info b{display:block;margin-top:2px;color:#fff;font-size:12px}
+.ludo-roll-button{flex:0 0 auto;border:1px solid #a99bff66;border-radius:11px;padding:10px 12px;background:linear-gradient(135deg,#9684ff,#6557ce);color:#fff;font-size:11px;font-weight:900;box-shadow:0 5px 15px #7260e044}
+.ludo-roll-button:hover{filter:brightness(1.09);transform:translateY(-1px)}
+.ludo-roll-button:active{transform:translateY(0)}
+.ludo-player-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:0 0 14px}
+.ludo-player-card{--player-color:#fff;position:relative;min-width:0;padding:10px 11px;border:1px solid #ffffff1b;border-radius:14px;background:#111c2c;transition:border-color .15s,background .15s,transform .15s}
+.ludo-player-card.active{border-color:var(--player-color);background:linear-gradient(135deg,#ffffff12,#111c2c 80%);box-shadow:inset 0 0 0 1px #ffffff08,0 5px 16px #0002}
+.ludo-player-line{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0}
+.ludo-player-name{display:flex;align-items:center;gap:7px;min-width:0;color:#eaf1ff;font-size:12px;font-weight:850}
+.ludo-player-name span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ludo-dot{flex:0 0 10px;width:10px;height:10px;border:2px solid #ffffff66;border-radius:50%;background:var(--player-color);box-shadow:0 0 10px color-mix(in srgb,var(--player-color),transparent 45%)}
+.ludo-player-state{flex:0 0 auto;color:#a8b9cf;font-size:9px;font-weight:900;letter-spacing:.08em}
+.ludo-player-card.active .ludo-player-state{color:var(--player-color)}
+.ludo-progress-dots{display:flex;gap:4px;margin:9px 0 6px}
+.ludo-progress-dots i{display:block;flex:1;height:4px;border-radius:99px;background:#ffffff18}
+.ludo-progress-dots i.done{background:var(--player-color);box-shadow:0 0 8px color-mix(in srgb,var(--player-color),transparent 40%)}
+.ludo-player-meta{display:flex;justify-content:space-between;gap:6px;color:#90a2ba;font-size:10px}
+.ludo-board-wrap{width:100%;max-width:610px;margin:14px auto 16px;padding:8px;border:1px solid #91a6c333;border-radius:22px;background:linear-gradient(145deg,#293953,#172439);box-shadow:inset 0 1px 0 #ffffff20,0 14px 30px #0005}
+.ludo-board{width:min(100%,570px);aspect-ratio:1;margin:0 auto;padding:6px;display:grid;grid-template-columns:repeat(15,minmax(0,1fr));grid-template-rows:repeat(15,minmax(0,1fr));gap:2px;border:1px solid #91a6c355;border-radius:15px;background:#26344a;box-shadow:inset 0 0 0 3px #ffffff0b,0 4px 12px #0004}
+.ludo-square{position:relative;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:4px}
+.ludo-square.is-track{box-shadow:inset 0 0 0 1px #53647b66, inset 0 1px 0 #fff8}
+.ludo-square.is-lane{box-shadow:inset 0 0 0 1px #ffffff55}
+.ludo-square.is-safe{box-shadow:inset 0 0 0 2px #ffffff8a,0 0 8px #ffffff35}
+.ludo-square.is-center{border-radius:5px;box-shadow:inset 0 0 0 1px #ffffff88,0 0 12px #ffffff22}
+.ludo-start-mark{color:#fff;font-size:clamp(9px,1.65vw,16px);font-weight:1000;text-shadow:0 1px 4px #000a}
+.ludo-center-mark{font-size:clamp(8px,1.6vw,15px);filter:drop-shadow(0 1px 2px #0009)}
+.ludo-token-stack{display:grid;place-items:center;width:100%;height:100%;padding:1px}
+.ludo-token-stack.multiple{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:0}
+.ludo-token{display:grid;place-items:center;width:80%;height:80%;min-width:0;max-width:30px;max-height:30px;padding:0;border:2px solid #ffffffcf;border-radius:50%;font-size:clamp(6px,1.55vw,10px);font-weight:950;color:#fff;text-shadow:0 1px 2px #000b;box-shadow:inset 0 1px 2px #ffffff55,0 2px 5px #0009;line-height:1;transition:filter .15s,transform .15s}
+.ludo-token-stack.multiple .ludo-token{width:100%;height:100%;max-width:none;max-height:none;border-width:1px;font-size:clamp(5px,1.1vw,8px)}
 .ludo-token:disabled{cursor:default;opacity:1}
-.ludo-token.selectable{outline:2px solid #ffe27a;outline-offset:1px;animation:ludo-pulse 1s ease-in-out infinite alternate;cursor:pointer}
+.ludo-token.selectable{outline:2px solid #ffe27a;outline-offset:-1px;box-shadow:inset 0 1px 2px #ffffff66,0 0 0 2px #ffe27a,0 0 12px #ffe27a99;animation:ludo-pulse .85s ease-in-out infinite alternate;cursor:pointer;z-index:1}
+.ludo-token.selectable:hover{filter:brightness(1.22);transform:scale(1.08)}
 @keyframes ludo-pulse{from{filter:brightness(1)}to{filter:brightness(1.45)}}
-.ludo-legend{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:10px 0}
-.ludo-player-chip{display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--stroke);border-radius:11px;background:#1a2231;font-size:12px}
-.ludo-dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px #ffffff40}
-.ludo-actions{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
-.ludo-hint{margin:10px 0;padding:11px 13px;border:1px solid #40516e;border-radius:12px;background:#121d2e;color:#cbd8eb;text-align:center;font-size:13px}
-@media(max-width:480px){.ludo-panel{padding:9px}.ludo-board{width:96vw;padding:3px;gap:1px}.ludo-token{min-width:8px;border-width:1px}}
+.ludo-rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:13px}
+.ludo-rule{display:flex;align-items:center;gap:8px;min-width:0;padding:9px 10px;border:1px solid #ffffff15;border-radius:12px;background:#ffffff08;color:#b8c7db;font-size:10px;line-height:1.35}
+.ludo-rule b{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:8px;background:#ffffff12;color:#fff;font-size:13px}
+.ludo-rule span{min-width:0}
+@media(max-width:680px){.ludo-command-row{grid-template-columns:1fr}.ludo-dice-widget{min-width:0}.ludo-player-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ludo-rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.ludo-panel{padding:10px;border-radius:19px}.ludo-heading{align-items:flex-start}.ludo-heading-badge{display:none}.ludo-mark{flex-basis:42px;width:42px;height:42px;border-radius:14px}.ludo-title b{font-size:20px}.ludo-title small{font-size:10px}.ludo-command-row{gap:7px}.ludo-turnbar{padding:10px 11px}.ludo-dice-widget{padding:7px}.ludo-dice-face{flex-basis:43px;width:43px;height:43px}.ludo-roll-button{padding:9px 10px}.ludo-player-grid{gap:6px}.ludo-player-card{padding:9px}.ludo-board-wrap{padding:4px;border-radius:15px;margin-top:10px}.ludo-board{width:100%;padding:3px;gap:1px;border-radius:11px}.ludo-token{border-width:1px}.ludo-rules{gap:5px}.ludo-rule{padding:7px 8px;font-size:9px}.ludo-rule b{flex-basis:22px;width:22px;height:22px}}
+@media(prefers-reduced-motion:reduce){.ludo-token.selectable{animation:none}.ludo-player-card,.ludo-token,.ludo-roll-button{transition:none}}
 .blackwhite-panel{max-width:760px;margin:12px auto;padding:18px;border:1px solid #d5e0dc;border-radius:16px;background:linear-gradient(145deg,#102018,#07110c);color:#fff}.blackwhite-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:520px;margin:18px auto}.blackwhite-choice{min-height:84px;border:2px solid #fff;border-radius:14px;font-size:23px;font-weight:900;color:#fff;box-shadow:0 7px 18px #0005}.blackwhite-choice.black{background:#101010}.blackwhite-choice.white{background:#f4f4f4;color:#121212;border-color:#cfd5dc}.blackwhite-choice:disabled{opacity:.55;cursor:default}.blackwhite-result{max-width:440px;margin:18px auto;padding:22px;text-align:center;border:3px solid #fff;border-radius:16px;font-weight:900;font-size:30px;box-shadow:0 10px 24px #0006}.blackwhite-result.black{background:#101010;color:#fff}.blackwhite-result.white{background:#fff;color:#111}.blackwhite-score{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}
 .bw-wheel-stage{position:relative;width:min(72vw,330px);aspect-ratio:1;margin:24px auto 16px;padding:10px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#f8eab2,#b98d3b 52%,#5f421d 76%,#e0b75d 80%,#503313 100%);box-shadow:0 15px 34px #0008,inset 0 0 0 3px #fff8}
 .bw-wheel-pointer{position:absolute;z-index:3;top:-2px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #fff4c4;filter:drop-shadow(0 3px 4px #0009)}
@@ -1429,23 +1478,35 @@ function renderLudo(s){
     if(isTrack){background='#e8edf5';border='1px solid #aeb9ca';}
     if(lane!==undefined){background=LUDO_COLORS[lane]+'b8';border='1px solid #ffffff66';}
     if(startSeat!==undefined){background=LUDO_COLORS[startSeat];border='2px solid #fff';}
-    if(isCenter){background=(r===7&&c===7)?'linear-gradient(135deg,#e0525e 0 25%,#39b9a2 25% 50%,#e7b94c 50% 75%,#668ee8 75%)':'#26354d';border='1px solid #71819a';}
-    const tokensHtml=here.map(t=>'<button class="ludo-token '+(t.selectable?'selectable':'')+'" style="background:'+LUDO_COLORS[t.seat]+'" title="'+LUDO_NAMES[t.seat]+' · фишка '+(t.index+1)+'" aria-label="'+LUDO_NAMES[t.seat]+', фишка '+(t.index+1)+'" '+(t.selectable?'':'disabled')+' onclick="action({action:\'ludo_move\',token:'+t.index+'})">'+(t.index+1)+'</button>').join('');
-    const centerIcon=isCenter&&r===7&&c===7?'🏁':'';
-    const trackMark=startSeat!==undefined&&!here.length?'★':'';
-    const content=tokensHtml||centerIcon||trackMark;
-    board+='<div class="ludo-square" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';background:'+background+';border:'+border+'">'+content+'</div>';
+    if(isCenter){background='linear-gradient(135deg,#e0525e 0 25%,#39b9a2 25% 50%,#e7b94c 50% 75%,#668ee8 75%)';border='1px solid #71819a';}
+    const cellClasses=['ludo-square',isTrack?'is-track':'',lane!==undefined?'is-lane':'',startSeat!==undefined?'is-safe':'',isCenter?'is-center':'',here.length?'has-tokens':''].filter(Boolean).join(' ');
+    const tokensHtml=here.length?'<div class="ludo-token-stack '+(here.length>1?'multiple':'single')+'">'+here.map(t=>'<button class="ludo-token '+(t.selectable?'selectable':'')+'" style="background:'+LUDO_COLORS[t.seat]+'" title="'+LUDO_NAMES[t.seat]+' · фишка '+(t.index+1)+'" aria-label="'+LUDO_NAMES[t.seat]+', фишка '+(t.index+1)+'" '+(t.selectable?'':'disabled')+' onclick="action({action:\'ludo_move\',token:'+t.index+'})">'+(t.index+1)+'</button>').join('')+'</div>':'';
+    const centerIcon=isCenter?'<span class="ludo-center-mark" aria-hidden="true">🏁</span>':'';
+    const trackMark=startSeat!==undefined&&!here.length?'<span class="ludo-start-mark" aria-hidden="true">★</span>':'';
+    const cellContent=tokensHtml||centerIcon||trackMark;
+    board+='<div class="'+cellClasses+'" style="grid-row:'+(r+1)+';grid-column:'+(c+1)+';background:'+background+';border:'+border+'">'+cellContent+'</div>';
   }
-  const legend=players.map(p=>{
-    const seat=seatById.get(p.id),color=LUDO_COLORS[seat]||'#fff',count=(tokens[p.id]||[]).filter(x=>x===57).length;
-    return '<span class="ludo-player-chip"><i class="ludo-dot" style="background:'+color+'"></i>'+escapeHtml(p.name)+' · '+(LUDO_NAMES[seat]||'')+' · финиш '+count+'/4'+(p.id===roomState.you?' · ты':'')+'</span>';
-  }).join('');
+
   const current=players.find(p=>p.id===s.turn);
-  let status=roomState.finished?'Партия завершена.':(myTurn?(dice?'Твой ход: выбери подсвеченную фишку.':'Твой ход: бросай кубик.'):'Ход игрока '+(current?escapeHtml(current.name):'соперника')+'.');
-  if(!roomState.finished&&s.last_message)status+=' '+escapeHtml(s.last_message);
-  const rollButton=myTurn&&!roomState.finished&&!dice?'<button class="primary" onclick="action({action:\'ludo_roll\'})">🎲 Бросить кубик</button>':'';
-  const diceDisplay=dice?LUDO_DICE[dice]:'—';
-  let out='<div class="ludo-panel"><div class="ludo-topline"><b>🎲 Лудо · первый к финишу</b><span class="ludo-dice">'+diceDisplay+'</span></div><div class="ludo-legend">'+legend+'</div><div class="ludo-board">'+board+'</div><div class="ludo-hint">'+status+'</div><div class="ludo-actions">'+rollButton+'</div><div class="notice">Шестёрка выводит фишку из дома и даёт дополнительный ход. Нужно ровно столько очков, сколько осталось до финиша. На стартовых клетках фишки защищены.</div></div>';
+  const currentName=current?escapeHtml(current.name):'соперника';
+  const turnClass=roomState.finished?'finished':myTurn?'my-turn':'waiting';
+  const headline=roomState.finished?'Партия завершена':myTurn?(dice?'Выбери фишку':'Твой ход'):'Ход соперника';
+  const subline=roomState.finished?'Победитель определён — результат ниже.':myTurn?(dice?'Нажми на одну из подсвеченных фишек.':'Брось кубик, чтобы начать ход.'):'Сейчас ходит '+currentName+'.';
+  const lastMessage=s.last_message?escapeHtml(s.last_message):'';
+  const rollButton=myTurn&&!roomState.finished&&!dice?'<button class="ludo-roll-button" onclick="action({action:\'ludo_roll\'})">🎲 Бросить</button>':'';
+  const diceFace=dice?(LUDO_DICE[dice]||'🎲'):'🎲';
+  const diceLabel=dice?'Выпало '+dice:myTurn?'Твой бросок':'Ожидание хода';
+
+  const playerCards=players.map(p=>{
+    const seat=seatById.get(p.id),color=LUDO_COLORS[seat]||'#fff',pieces=tokens[p.id]||[-1,-1,-1,-1];
+    const home=pieces.filter(position=>position===57).length;
+    const onBoard=pieces.filter(position=>position>=0&&position<57).length;
+    const dots=pieces.map(position=>'<i class="'+(position===57?'done':'')+'"></i>').join('');
+    const isActive=p.id===s.turn&&!roomState.finished;
+    return '<div class="ludo-player-card '+(isActive?'active':'')+'" style="--player-color:'+color+'"><div class="ludo-player-line"><div class="ludo-player-name"><i class="ludo-dot"></i><span>'+escapeHtml(p.name)+'</span></div><span class="ludo-player-state">'+(p.id===roomState.you?'ТЫ':isActive?'ХОДИТ':'')+'</span></div><div class="ludo-progress-dots">'+dots+'</div><div class="ludo-player-meta"><span>В доме: '+home+'/4</span><span>На пути: '+onBoard+'</span></div></div>';
+  }).join('');
+
+  let out='<div class="ludo-panel"><div class="ludo-heading"><div class="ludo-title"><span class="ludo-mark">🎲</span><div><div class="ludo-eyebrow">ОНЛАЙН · 2–4 ИГРОКА</div><b>Лудо</b><small>Проведи все четыре фишки к финишу</small></div></div><span class="ludo-heading-badge">🏁 Гонка к дому</span></div><div class="ludo-command-row"><div class="ludo-turnbar '+turnClass+'"><i class="ludo-turn-dot"></i><div class="ludo-turn-copy"><b>'+headline+'</b><small>'+subline+(lastMessage?' '+lastMessage:'')+'</small></div></div><div class="ludo-dice-widget"><div class="ludo-dice-face" aria-label="'+diceLabel+'">'+diceFace+'</div><div class="ludo-dice-info"><small>ИГРОВОЙ КУБИК</small><b>'+diceLabel+'</b></div>'+rollButton+'</div></div><div class="ludo-player-grid">'+playerCards+'</div><div class="ludo-board-wrap"><div class="ludo-board" role="group" aria-label="Игровое поле Лудо">'+board+'</div></div><div class="ludo-rules"><div class="ludo-rule"><b>6</b><span>Выход из дома и ещё один ход</span></div><div class="ludo-rule"><b>↗</b><span>Наступи на соперника, чтобы отправить его домой</span></div><div class="ludo-rule"><b>🏁</b><span>Для финиша нужно точное число</span></div><div class="ludo-rule"><b>★</b><span>Стартовые клетки защищены</span></div></div></div>';
   if(roomState.finished)out+=renderEnd(s);
   $('gameArea').innerHTML=out;
 }
