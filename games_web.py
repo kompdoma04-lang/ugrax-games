@@ -1421,17 +1421,21 @@ async def _handle_room_action(room, player_id, action, data):
                 return "Выбери чёрный или белый цвет."
             state["picks"][player_id] = color
             if len(state["picks"]) == len(players):
-                result = secrets.choice(("black", "white"))
-                state["result_color"] = result
-                # Pick a random stopping angle inside the winning half of the wheel.
-                state["spin_angle"] = (15 + secrets.randbelow(151)) if result == "white" else (195 + secrets.randbelow(151))
-                state["phase"] = "reveal"
                 state["round_picks"] = dict(state["picks"])
-                winner_ids = [pid for pid, pick in state["picks"].items() if pick == result]
+                black_count = sum(1 for pick in state["picks"].values() if pick == "black")
+                white_count = sum(1 for pick in state["picks"].values() if pick == "white")
+                result = "black" if black_count > white_count else ("white" if white_count > black_count else None)
+                state["result_color"] = result
+                # The wheel points to the exact centre of the majority-selected colour.
+                state["spin_angle"] = 270 if result == "black" else (90 if result == "white" else None)
+                state["phase"] = "reveal"
+                winner_ids = [pid for pid, pick in state["picks"].items() if result is not None and pick == result]
                 winners = [p["name"] for p in players if p["id"] in winner_ids]
                 room["finished"] = True
-                result_text = "Угадали: " + ", ".join(winners) if winners else "Никто не угадал цвет."
-                state["result"] = {"result_id": _new_id(12), "text": result_text, "winners": winner_ids, "draw": False}
+                is_draw = result is None
+                result_text = ("Выбор разделился поровну — ничья." if is_draw
+                               else "Большинство выбрало " + ("чёрное" if result == "black" else "белое") + ": " + ", ".join(winners) + ".")
+                state["result"] = {"result_id": _new_id(12), "text": result_text, "winners": winner_ids, "draw": is_draw}
                 for pid in winner_ids:
                     state["scores"][pid] = state["scores"].get(pid, 0) + 1
             room["last_active"] = _now()
