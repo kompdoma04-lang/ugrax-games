@@ -15,7 +15,9 @@ ROOM_TTL = 3 * 60 * 60
 MAX_PLAYERS = 2
 PARTY_MAX_PLAYERS = 8
 PARTY_GAMES = {"mafia", "crocodile", "spy"}
-TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal"}
+THREE_PLAYER_GAMES = {"trivia", "colorwheel"}
+COLLAB_GAMES = {"canvas"}
+TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "four", "battleship"}
 
 CROCODILE_WORDS = [
     "самолёт", "подводная лодка", "пингвин", "микрофон", "велосипед",
@@ -26,6 +28,29 @@ CROCODILE_WORDS = [
     "зубная щётка", "кактус", "дракон", "гамбургер", "вертолёт",
     "акула", "пиратский корабль", "корона", "будильник", "фламинго",
     "шахматы", "гитара", "молния", "пауза", "жираф",
+]
+
+TRIVIA_QUESTIONS = [
+    {"text": "Сколько планет в Солнечной системе?", "options": ["7", "8", "9", "10"], "correct": 1},
+    {"text": "Какой океан самый большой?", "options": ["Атлантический", "Индийский", "Тихий", "Северный Ледовитый"], "correct": 2},
+    {"text": "Сколько сторон у шестиугольника?", "options": ["5", "6", "7", "8"], "correct": 1},
+    {"text": "Какая столица Франции?", "options": ["Рим", "Мадрид", "Париж", "Берлин"], "correct": 2},
+    {"text": "Какое животное самое крупное на Земле?", "options": ["Слон", "Синий кит", "Жираф", "Белая акула"], "correct": 1},
+    {"text": "Сколько минут в одном часе?", "options": ["30", "45", "60", "100"], "correct": 2},
+    {"text": "Какой газ растения поглощают из воздуха?", "options": ["Кислород", "Углекислый газ", "Азот", "Водород"], "correct": 1},
+    {"text": "Какой континент самый большой?", "options": ["Африка", "Европа", "Австралия", "Азия"], "correct": 3},
+    {"text": "Сколько будет 9 × 7?", "options": ["56", "63", "72", "49"], "correct": 1},
+    {"text": "Какая планета известна как Красная планета?", "options": ["Венера", "Марс", "Юпитер", "Меркурий"], "correct": 1},
+    {"text": "Как называется замёрзшая вода?", "options": ["Пар", "Туман", "Лёд", "Роса"], "correct": 2},
+    {"text": "Сколько цветов обычно выделяют в радуге?", "options": ["5", "6", "7", "8"], "correct": 2},
+    {"text": "Какая птица не умеет летать и живёт в Антарктиде?", "options": ["Орёл", "Пингвин", "Ласточка", "Сова"], "correct": 1},
+    {"text": "Какой металл жидкий при комнатной температуре?", "options": ["Железо", "Алюминий", "Ртуть", "Медь"], "correct": 2},
+    {"text": "Сколько дней в високосном году?", "options": ["364", "365", "366", "367"], "correct": 2},
+    {"text": "Какая звезда ближе всего к Земле?", "options": ["Сириус", "Солнце", "Полярная звезда", "Вега"], "correct": 1},
+    {"text": "Какой прибор измеряет температуру?", "options": ["Барометр", "Термометр", "Компас", "Микроскоп"], "correct": 1},
+    {"text": "Сколько будет 12 × 2?", "options": ["12", "24", "120", "144"], "correct": 1},
+    {"text": "Как называется самая высокая гора Земли?", "options": ["Эльбрус", "Килиманджаро", "Эверест", "Монблан"], "correct": 2},
+    {"text": "Какой язык используют для разметки веб-страниц?", "options": ["HTML", "Python", "SQL", "C++"], "correct": 0},
 ]
 
 SPY_LOCATIONS = [
@@ -58,8 +83,12 @@ MAGIC_ANSWERS = [
     "Однозначно!",
 ]
 
+COLOR_WHEEL_SECTOR_COLORS = [
+    "red", "black", "red", "green", "black", "red",
+    "green", "black", "red", "green", "black", "green",
+]
+
 ROOMS = {}
-BOXES = {}
 ROOM_LOCKS = {}
 
 
@@ -76,8 +105,6 @@ def _cleanup_expired():
     for room_id in expired_rooms:
         ROOMS.pop(room_id, None)
         ROOM_LOCKS.pop(room_id, None)
-    for box_id in [bid for bid, box in BOXES.items() if now - box["created"] > ROOM_TTL]:
-        BOXES.pop(box_id, None)
 
 
 def _new_id(length=7):
@@ -88,6 +115,21 @@ def _initial_game_state(game):
     """Return a clean state for a new round without replacing the party."""
     if game == "ttt":
         return {"board": [None] * 9, "turn": "X", "winner": None}
+    if game == "four":
+        return {"board": [[None] * 7 for _ in range(6)], "turn": None, "moves": 0}
+    if game == "battleship":
+        return {"boards": {}, "shots": [], "turn": None}
+    if game == "trivia":
+        return {
+            "phase": "lobby", "questions": [], "question_index": 0,
+            "answers": {}, "scores": {}, "last_result": None,
+        }
+    if game == "colorwheel":
+        return {
+            "phase": "choose", "round": 1, "total_rounds": 10,
+            "picks": {}, "scores": {}, "result_color": None,
+            "result_slot": None, "last_result": None,
+        }
     if game == "rps":
         return {"picks": {}}
     if game == "dice":
@@ -119,6 +161,8 @@ def _initial_game_state(game):
             "round": 0, "strokes": [], "scores": {},
             "deadline": None, "round_result": "",
         }
+    if game == "canvas":
+        return {"strokes": []}
     return {}
 
 
@@ -134,7 +178,7 @@ def _new_room(game):
         "last_active": _now(),
         "players": [],
         "host": None,
-        "max_players": PARTY_MAX_PLAYERS if game in PARTY_GAMES else MAX_PLAYERS,
+        "max_players": 3 if game in THREE_PLAYER_GAMES else (PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES) else MAX_PLAYERS),
         "started": False,
         "finished": False,
         "rematch_ready": [],
@@ -155,6 +199,45 @@ def _player(room, player_id):
 def _safe_state(room, player_id):
     state = dict(room["state"])
     game = room["game"]
+
+    if game == "battleship":
+        boards = room["state"].get("boards", {})
+        shots = room["state"].get("shots", [])
+        state.pop("boards", None)
+        state.pop("shots", None)
+        state["my_ships"] = list(boards.get(player_id, []))
+        state["my_incoming"] = [
+            {"index": shot["index"], "hit": shot["hit"]}
+            for shot in shots if shot["target"] == player_id
+        ]
+        state["my_attacks"] = [
+            {"index": shot["index"], "hit": shot["hit"]}
+            for shot in shots if shot["by"] == player_id
+        ]
+        state["my_turn"] = room["state"].get("turn") == player_id
+
+    if game == "colorwheel":
+        raw_picks = room["state"].get("picks", {})
+        state.pop("picks", None)
+        state["my_pick"] = raw_picks.get(player_id)
+        state["picks_count"] = len(raw_picks)
+        state["round_picks"] = dict(raw_picks) if room["state"].get("phase") == "reveal" else {}
+
+    if game == "trivia":
+        raw_questions = room["state"].get("questions", [])
+        question_index = room["state"].get("question_index", 0)
+        answers = room["state"].get("answers", {})
+        state.pop("questions", None)
+        state.pop("answers", None)
+        if 0 <= question_index < len(raw_questions):
+            q = raw_questions[question_index]
+            state["question"] = {"text": q["text"], "options": list(q["options"])}
+        else:
+            state["question"] = None
+        state["question_index"] = question_index
+        state["question_total"] = len(raw_questions)
+        state["my_answer"] = answers.get(player_id)
+        state["answers_count"] = len(answers)
 
     if game == "animal":
         state["secret"] = (
@@ -215,6 +298,10 @@ def _safe_state(room, player_id):
             item["alive"] = bool(room["state"].get("alive", {}).get(p["id"], True))
         if game == "crocodile":
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
+        if game == "trivia":
+            item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
+        if game == "colorwheel":
+            item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
         players.append(item)
 
     return {
@@ -226,7 +313,7 @@ def _safe_state(room, player_id):
         "host": room.get("host"),
         "started": room["started"],
         "finished": room["finished"],
-        "min_players": 4 if game == "mafia" else (3 if game in PARTY_GAMES else 2),
+        "min_players": 1 if game in COLLAB_GAMES else (4 if game == "mafia" else (2 if game in THREE_PLAYER_GAMES else (3 if game in PARTY_GAMES else 2))),
         "max_players": room.get("max_players", MAX_PLAYERS),
         "rematch_ready": list(room.get("rematch_ready", [])),
         "state": state,
@@ -307,6 +394,74 @@ def _start_spy(room):
     room["started"] = True
     room["finished"] = False
     room["rematch_ready"] = []
+
+
+def _random_battleship_fleet():
+    rng = secrets.SystemRandom()
+    occupied = set()
+    for length in (3, 2, 1):
+        placed = False
+        for _ in range(200):
+            horizontal = rng.choice((True, False))
+            if horizontal:
+                row = rng.randrange(5)
+                col = rng.randrange(6 - length)
+                cells = [row * 5 + col + offset for offset in range(length)]
+            else:
+                row = rng.randrange(6 - length)
+                col = rng.randrange(5)
+                cells = [(row + offset) * 5 + col for offset in range(length)]
+            if not occupied.intersection(cells):
+                occupied.update(cells)
+                placed = True
+                break
+        if not placed:
+            # Very unlikely fallback: preserve a valid six-cell fleet.
+            occupied.update(rng.sample([cell for cell in range(25) if cell not in occupied], length))
+    return sorted(occupied)
+
+
+def _start_battleship(room):
+    player_ids = [p["id"] for p in room["players"]]
+    if len(player_ids) != 2:
+        return
+    room["state"] = {
+        "boards": {pid: _random_battleship_fleet() for pid in player_ids},
+        "shots": [],
+        "turn": player_ids[0],
+    }
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+
+
+def _start_trivia(room):
+    questions = secrets.SystemRandom().sample(TRIVIA_QUESTIONS, 10)
+    room["state"] = {
+        "phase": "answering",
+        "questions": questions,
+        "question_index": 0,
+        "answers": {},
+        "scores": {p["id"]: 0 for p in room["players"]},
+        "last_result": None,
+    }
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+
+
+def _four_has_win(board, row, col, mark):
+    for dr, dc in ((0, 1), (1, 0), (1, 1), (1, -1)):
+        count = 1
+        for sign in (-1, 1):
+            r, c = row + dr * sign, col + dc * sign
+            while 0 <= r < 6 and 0 <= c < 7 and board[r][c] == mark:
+                count += 1
+                r += dr * sign
+                c += dc * sign
+        if count >= 4:
+            return True
+    return False
 
 
 def _start_crocodile_round(room, round_number):
@@ -439,7 +594,7 @@ def _normalize_word(value):
 
 async def _handle_create(ws, data, name):
     game = str(data.get("game", ""))
-    allowed = TWO_PLAYER_GAMES | PARTY_GAMES
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | COLLAB_GAMES
     if game not in allowed:
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
@@ -447,44 +602,66 @@ async def _handle_create(ws, data, name):
     pid = _new_id(12)
     room["host"] = pid
     room["players"].append({"id": pid, "name": name[:32] or "Игрок 1", "ws": ws})
+    if game in COLLAB_GAMES:
+        room["started"] = True
     await _send(ws, {"type": "created", "room": room["id"], "you": pid, "game": game})
     await _broadcast(room)
     return room["id"], pid
 
 
 async def _handle_join(ws, data, name):
-    room_id = str(data.get("room", "")).upper()
+    room_id = str(data.get("room", "")).strip().upper()
     room = ROOMS.get(room_id)
-    if not room or _now() - room.get("last_active", room["created"]) > ROOM_TTL:
-        await _send(ws, {"type": "error", "message": "Комната не найдена или срок её действия истёк."})
+    lock = ROOM_LOCKS.get(room_id)
+    if not room or not lock or _now() - room.get("last_active", room["created"]) > ROOM_TTL:
+        await _send(ws, {"type": "error", "message": "Комната не найдена или срок её действия истёк. Попроси ведущего прислать актуальную ссылку."})
         return None
 
-    pid = str(data.get("pid", ""))
-    existing = _player(room, pid) if pid else None
-    if existing:
-        existing["ws"] = ws
+    async with lock:
+        room = ROOMS.get(room_id)
+        if not room or _now() - room.get("last_active", room["created"]) > ROOM_TTL:
+            await _send(ws, {"type": "error", "message": "Комната уже закрыта или срок её действия истёк."})
+            return None
+
+        pid = str(data.get("pid", ""))
+        existing = _player(room, pid) if pid else None
+        if existing:
+            old_ws = existing.get("ws")
+            existing["ws"] = ws
+            room["last_active"] = _now()
+            await _send(ws, {"type": "joined", "room": room_id, "you": pid, "game": room["game"]})
+            await _broadcast(room)
+            if old_ws is not None and old_ws is not ws and not old_ws.closed:
+                await old_ws.close()
+            return room_id, pid
+
+        if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES) and room["started"]:
+            await _send(ws, {"type": "error", "message": "Эта игра уже началась. Новые игроки могут войти до старта партии."})
+            return None
+
+        max_players = room.get("max_players", MAX_PLAYERS)
+        if len(room["players"]) >= max_players:
+            await _send(ws, {"type": "error", "message": f"Комната заполнена (максимум {max_players} игроков)."})
+            return None
+
+        pid = _new_id(12)
+        room["players"].append({"id": pid, "name": name[:32] or f"Игрок {len(room['players']) + 1}", "ws": ws})
         room["last_active"] = _now()
+        if room["game"] in TWO_PLAYER_GAMES and len(room["players"]) == MAX_PLAYERS:
+            if room["game"] == "battleship":
+                _start_battleship(room)
+            elif room["game"] == "four":
+                room["state"]["turn"] = room["players"][0]["id"]
+                room["state"]["marks"] = {
+                    room["players"][0]["id"]: 0,
+                    room["players"][1]["id"]: 1,
+                }
+                room["started"] = True
+            else:
+                room["started"] = True
         await _send(ws, {"type": "joined", "room": room_id, "you": pid, "game": room["game"]})
         await _broadcast(room)
         return room_id, pid
-
-    if room["game"] in PARTY_GAMES and room["started"]:
-        await _send(ws, {"type": "error", "message": "Эта игра уже началась. Попроси ведущего создать новую комнату."})
-        return None
-
-    max_players = room.get("max_players", MAX_PLAYERS)
-    if len(room["players"]) >= max_players:
-        await _send(ws, {"type": "error", "message": f"Комната заполнена (максимум {max_players} игроков)."})
-        return None
-
-    pid = _new_id(12)
-    room["players"].append({"id": pid, "name": name[:32] or f"Игрок {len(room['players']) + 1}", "ws": ws})
-    room["last_active"] = _now()
-    if room["game"] in TWO_PLAYER_GAMES and len(room["players"]) == MAX_PLAYERS:
-        room["started"] = True
-    await _send(ws, {"type": "joined", "room": room_id, "you": pid, "game": room["game"]})
-    await _broadcast(room)
-    return room_id, pid
 
 
 async def _handle_room_action(room, player_id, action, data):
@@ -505,19 +682,38 @@ async def _handle_room_action(room, player_id, action, data):
                 _start_mafia(room)
             elif room["game"] == "spy":
                 _start_spy(room)
+            elif room["game"] == "battleship":
+                _start_battleship(room)
+            elif room["game"] == "trivia":
+                _start_trivia(room)
+            elif room["game"] == "colorwheel":
+                room["state"] = _initial_game_state("colorwheel")
+                room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+                room["finished"] = False
+                room["started"] = True
+            elif room["game"] == "crocodile":
+                room["state"] = _initial_game_state("crocodile")
+                room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+                _start_crocodile_round(room, 1)
             else:
                 room["state"] = _initial_game_state(room["game"])
                 room["finished"] = False
                 room["started"] = True
+                if room["game"] == "four":
+                    room["state"]["turn"] = room["players"][0]["id"]
+                    room["state"]["marks"] = {
+                        room["players"][0]["id"]: 0,
+                        room["players"][1]["id"]: 1,
+                    }
         room["last_active"] = _now()
         return None
 
-    if room["game"] in PARTY_GAMES and action == "start_party":
+    if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES) and action == "start_party":
         if room.get("host") != player_id:
             return "Начать игру может только создатель комнаты."
         if room["started"]:
             return "Эта игра уже началась."
-        minimum = 4 if room["game"] == "mafia" else 3
+        minimum = 4 if room["game"] == "mafia" else (2 if room["game"] in THREE_PLAYER_GAMES else 3)
         if len(room["players"]) < minimum:
             return f"Для этой игры нужно минимум {minimum} игрока. Сейчас в комнате: {len(room['players'])}."
         if room["game"] == "mafia":
@@ -528,8 +724,44 @@ async def _handle_room_action(room, player_id, action, data):
             room["state"] = _initial_game_state("crocodile")
             room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
             _start_crocodile_round(room, 1)
+        elif room["game"] == "trivia":
+            _start_trivia(room)
+        elif room["game"] == "colorwheel":
+            room["state"] = _initial_game_state("colorwheel")
+            room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+            room["started"] = True
+            room["finished"] = False
         room["last_active"] = _now()
         return None
+
+    if room["game"] == "canvas":
+        state = room["state"]
+        if action == "draw_line":
+            raw = data.get("line") or {}
+            try:
+                line = {
+                    "x1": max(0.0, min(1.0, float(raw.get("x1")))),
+                    "y1": max(0.0, min(1.0, float(raw.get("y1")))),
+                    "x2": max(0.0, min(1.0, float(raw.get("x2")))),
+                    "y2": max(0.0, min(1.0, float(raw.get("y2")))),
+                    "color": str(raw.get("color", "#111111")),
+                    "width": max(0.002, min(0.03, float(raw.get("width", 0.007)))),
+                }
+            except (TypeError, ValueError):
+                return "Не удалось прочитать линию рисунка."
+            allowed_colors = {"#111111", "#ffffff", "#ff5d73", "#ffbd4a", "#70d6a0", "#5ed8e6", "#8d79ff", "#3b82f6"}
+            if line["color"] not in allowed_colors:
+                line["color"] = "#111111"
+            strokes = state.setdefault("strokes", [])
+            if len(strokes) >= 5000:
+                return "На холсте слишком много линий. Очистите его и продолжайте."
+            strokes.append(line)
+            room["last_active"] = _now()
+            return {"draw_line": line}
+        if action == "clear_canvas":
+            state["strokes"] = []
+            room["last_active"] = _now()
+            return {"clear_canvas": True}
 
     if room["finished"]:
         return "Эта игра уже завершена. Нажмите «Играть снова», чтобы начать новый раунд."
@@ -539,6 +771,159 @@ async def _handle_room_action(room, player_id, action, data):
     players = room["players"]
     state = room["state"]
     role = next(i for i, p in enumerate(players) if p["id"] == player_id)
+
+    if room["game"] == "four" and action == "four_drop":
+        if state.get("turn") != player_id:
+            return "Сейчас ход другого игрока."
+        try:
+            column = int(data.get("column"))
+        except (TypeError, ValueError):
+            return "Некорректный столбец."
+        if not 0 <= column < 7:
+            return "Выбери столбец от 1 до 7."
+        row = next((r for r in range(5, -1, -1) if state["board"][r][column] is None), None)
+        if row is None:
+            return "Этот столбец уже заполнен."
+        mark = state.get("marks", {}).get(player_id, role)
+        state["board"][row][column] = mark
+        state["moves"] = state.get("moves", 0) + 1
+        if _four_has_win(state["board"], row, column, mark):
+            _set_result(room, player_id, text=f"Победил {players[role]['name']}! Четыре фишки в ряд.")
+        elif state["moves"] >= 42:
+            _set_result(room, draw=True, text="Ничья! Поле заполнено.")
+        else:
+            state["turn"] = players[1 - role]["id"]
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "battleship" and action == "fire":
+        if state.get("turn") != player_id:
+            return "Сейчас ход другого игрока."
+        try:
+            index = int(data.get("index"))
+        except (TypeError, ValueError):
+            return "Неверная клетка."
+        if not 0 <= index < 25:
+            return "Выбери клетку на поле."
+        target = next(p["id"] for p in players if p["id"] != player_id)
+        if any(shot["by"] == player_id and shot["index"] == index for shot in state["shots"]):
+            return "В эту клетку ты уже стрелял."
+        hit = index in state["boards"][target]
+        state["shots"].append({"by": player_id, "target": target, "index": index, "hit": hit})
+        hit_count = sum(1 for shot in state["shots"] if shot["by"] == player_id and shot["target"] == target and shot["hit"])
+        if hit_count >= len(state["boards"][target]):
+            name = players[role]["name"]
+            _set_result(room, player_id, text=f"Победил {name}! Все корабли соперника найдены.")
+        else:
+            state["turn"] = target
+        room["last_active"] = _now()
+        return None
+
+    if room["game"] == "trivia":
+        if action == "trivia_answer":
+            if state.get("phase") != "answering":
+                return "Сейчас нельзя отвечать на этот вопрос."
+            if player_id in state["answers"]:
+                return "Ты уже ответил. Ждём остальных."
+            try:
+                choice = int(data.get("choice"))
+            except (TypeError, ValueError):
+                return "Выбери вариант ответа."
+            question = state["questions"][state["question_index"]]
+            if not 0 <= choice < len(question["options"]):
+                return "Такого варианта ответа нет."
+            state["answers"][player_id] = choice
+            if len(state["answers"]) == len(players):
+                correct = question["correct"]
+                for pid, answer in state["answers"].items():
+                    if answer == correct:
+                        state["scores"][pid] = state["scores"].get(pid, 0) + 1
+                state["last_result"] = {
+                    "correct": correct,
+                    "correct_text": question["options"][correct],
+                    "answers": dict(state["answers"]),
+                }
+                if state["question_index"] + 1 >= len(state["questions"]):
+                    room["finished"] = True
+                    state["phase"] = "end"
+                    best = max(state["scores"].values()) if state["scores"] else 0
+                    winners = [p["name"] for p in players if state["scores"].get(p["id"], 0) == best]
+                    result_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
+                    state["result"] = {"text": f"Викторина завершена! {result_text}. Счёт: {best}/10."}
+                else:
+                    state["phase"] = "reveal"
+            room["last_active"] = _now()
+            return None
+
+        if action == "trivia_next":
+            if room.get("host") != player_id:
+                return "Следующий вопрос может открыть ведущий комнаты."
+            if state.get("phase") != "reveal" or room["finished"]:
+                return "Подожди завершения ответов."
+            state["question_index"] += 1
+            state["answers"] = {}
+            state["phase"] = "answering"
+            room["last_active"] = _now()
+            return None
+
+    if room["game"] == "colorwheel":
+        colors = {"red", "black", "green"}
+        if action in {"color_pick", "color_pick_number"}:
+            if state.get("phase") != "choose":
+                return "Выбор на этот раунд уже закрыт."
+            if player_id in state["picks"]:
+                return "Ты уже выбрал. Ждём остальных."
+            if action == "color_pick":
+                color = str(data.get("color", ""))
+                if color not in colors:
+                    return "Выбери красный, чёрный или зелёный цвет."
+                pick = {"kind": "color", "value": color}
+            else:
+                try:
+                    number = int(data.get("number"))
+                except (TypeError, ValueError):
+                    return "Выбери номер сектора от 1 до 12."
+                if not 1 <= number <= 12:
+                    return "Номер сектора должен быть от 1 до 12."
+                pick = {"kind": "number", "value": number}
+            state["picks"][player_id] = pick
+            if len(state["picks"]) == len(players):
+                result_slot = secrets.randbelow(12) + 1
+                result_color = COLOR_WHEEL_SECTOR_COLORS[result_slot - 1]
+                state["result_slot"] = result_slot
+                state["result_color"] = result_color
+                state["phase"] = "reveal"
+                state["last_result"] = {"color": result_color, "slot": result_slot}
+                for pid, guess in state["picks"].items():
+                    correct = (
+                        guess.get("kind") == "number" and int(guess.get("value", 0)) == result_slot
+                    ) or (
+                        guess.get("kind") == "color" and guess.get("value") == result_color
+                    )
+                    if correct:
+                        state["scores"][pid] = state["scores"].get(pid, 0) + 1
+                if state.get("round", 1) >= state.get("total_rounds", 10):
+                    room["finished"] = True
+                    best = max(state["scores"].values()) if state["scores"] else 0
+                    winners = [p["name"] for p in players if state["scores"].get(p["id"], 0) == best]
+                    winner_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
+                    state["result"] = {"text": f"10 раундов завершены! {winner_text}. Очки: {best}."}
+            room["last_active"] = _now()
+            return None
+
+        if action == "color_next":
+            if room.get("host") != player_id:
+                return "Следующий раунд может запустить только ведущий."
+            if state.get("phase") != "reveal" or room["finished"]:
+                return "Сначала завершите текущий раунд."
+            state["round"] = state.get("round", 1) + 1
+            state["picks"] = {}
+            state["result_color"] = None
+            state["result_slot"] = None
+            state["last_result"] = None
+            state["phase"] = "choose"
+            room["last_active"] = _now()
+            return None
 
     if room["game"] == "mafia":
         if action in {"mafia_kill", "detective_check", "doctor_heal"}:
@@ -823,24 +1208,6 @@ async def games_websocket(request):
                 joined = await _handle_join(ws, data, name)
                 if joined:
                     current_room, current_player = joined
-                continue
-            if action == "create_box":
-                secret_text = str(data.get("secret", "")).strip()[:500]
-                if not secret_text:
-                    await _send(ws, {"type": "error", "message": "Сначала напиши секрет."})
-                else:
-                    _cleanup_expired()
-                    box_id = _new_id(9)
-                    BOXES[box_id] = {"secret": secret_text, "created": _now()}
-                    await _send(ws, {"type": "box_created", "box": box_id})
-                continue
-            if action == "open_box":
-                box_id = str(data.get("box", ""))
-                box = BOXES.pop(box_id, None)
-                if not box or _now() - box["created"] > ROOM_TTL:
-                    await _send(ws, {"type": "error", "message": "Коробка уже недоступна."})
-                else:
-                    await _send(ws, {"type": "box_opened", "secret": box["secret"]})
                 continue
             if action == "magic_ball":
                 await _send(ws, {"type": "magic_ball_result", "answer": secrets.choice(MAGIC_ANSWERS)})
