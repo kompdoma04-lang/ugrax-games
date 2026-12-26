@@ -16,6 +16,7 @@ MAX_PLAYERS = 2
 PARTY_MAX_PLAYERS = 8
 PARTY_GAMES = {"mafia", "crocodile", "spy"}
 THREE_PLAYER_GAMES = {"colorwheel", "blackwhite"}
+LUDO_GAMES = {"ludo"}
 COLLAB_GAMES = {"canvas"}
 TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "four", "battleship"}
 
@@ -115,6 +116,8 @@ def _initial_game_state(game):
             "picks": {}, "scores": {}, "result_color": None,
             "round_picks": {},
         }
+    if game == "ludo":
+        return {"phase": "lobby", "order": [], "turn": None, "dice": None, "tokens": {}, "last_message": "", "last_roll": None}
     if game == "rps":
         return {"picks": {}}
     if game == "dice":
@@ -163,7 +166,7 @@ def _new_room(game):
         "last_active": _now(),
         "players": [],
         "host": None,
-        "max_players": 3 if game in THREE_PLAYER_GAMES else (PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES) else MAX_PLAYERS),
+        "max_players": 4 if game in LUDO_GAMES else (3 if game in THREE_PLAYER_GAMES else (PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES) else MAX_PLAYERS)),
         "started": False,
         "finished": False,
         "rematch_ready": [],
@@ -226,6 +229,10 @@ def _safe_state(room, player_id):
         state["picks_count"] = len(raw_picks)
         state["round_picks"] = dict(raw_picks) if room["state"].get("phase") == "reveal" else {}
 
+    if game == "ludo":
+        raw = room["state"]
+        dice = raw.get("dice")
+        state["legal_tokens"] = _ludo_legal_tokens(raw, player_id) if raw.get("turn") == player_id and dice else []
     if game == "animal":
         state["secret"] = (
             state.get("secret")
@@ -305,7 +312,7 @@ def _safe_state(room, player_id):
         "started": room["started"],
         "finished": room["finished"],
         "ai_mode": bool(room.get("ai_mode")),
-        "min_players": 1 if game in COLLAB_GAMES else (4 if game == "mafia" else (2 if game in THREE_PLAYER_GAMES else (3 if game in PARTY_GAMES else 2))),
+        "min_players": 1 if game in COLLAB_GAMES else (4 if game == "mafia" else (2 if game in (THREE_PLAYER_GAMES | LUDO_GAMES) else (3 if game in PARTY_GAMES else 2))),
         "max_players": room.get("max_players", MAX_PLAYERS),
         "rematch_ready": list(room.get("rematch_ready", [])),
         "state": state,
@@ -407,6 +414,43 @@ def _valid_battleship_ship(cells, expected_length):
         ordered = sorted(cell // 5 for cell in cells)
         return ordered == list(range(ordered[0], ordered[0] + expected_length))
     return False
+
+
+
+def _start_ludo(room):
+    order = [p["id"] for p in room["players"]]
+    room["state"] = {
+        "phase": "play", "order": order, "turn": order[0], "dice": None,
+        "tokens": {pid: [-1, -1, -1, -1] for pid in order},
+        "last_message": "Игра началась. Первый игрок бросает кубик.", "last_roll": None,
+    }
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+
+
+def _ludo_legal_tokens(state, player_id):
+    dice = state.get("dice")
+    if not dice:
+        return []
+    legal = []
+    for index, position in enumerate(state.get("tokens", {}).get(player_id, [])):
+        if position == -1 and dice == 6:
+            legal.append(index)
+        elif 0 <= position < 57 and position + dice <= 57:
+            legal.append(index)
+    return legal
+
+
+def _ludo_next_turn(state):
+    order = state.get("order", [])
+    if not order:
+        return
+    try:
+        index = order.index(state.get("turn"))
+    except ValueError:
+        index = 0
+    state["turn"] = order[(index + 1) % len(order)]
 
 
 def _start_battleship(room):
@@ -983,12 +1027,12 @@ def _advance_ai(room):
 
 async def _handle_create(ws, data, name):
     game = str(data.get("game", ""))
-    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | COLLAB_GAMES
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES
     if game not in allowed:
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
     vs_ai = bool(data.get("vs_ai"))
-    if vs_ai and game == "colorwheel":
+    if vs_ai and game in {"colorwheel", "ludo"}:
         await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
         return None
 
@@ -1085,7 +1129,7 @@ async def _handle_join(ws, data, name):
             await _send(ws, {"type": "error", "message": "Это закрытая комната для игры с ИИ."})
             return None
 
-        if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES) and room["started"]:
+        if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES) and room["started"]:
             await _send(ws, {"type": "error", "message": "Эта игра уже началась. Новые игроки могут войти до старта партии."})
             return None
 
@@ -1144,6 +1188,8 @@ async def _handle_room_action(room, player_id, action, data):
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
                 room["finished"] = False
                 room["started"] = True
+            elif room["game"] == "ludo":
+                _start_ludo(room)
             elif room["game"] == "crocodile":
                 room["state"] = _initial_game_state("crocodile")
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
@@ -1166,12 +1212,12 @@ async def _handle_room_action(room, player_id, action, data):
         room["last_active"] = _now()
         return None
 
-    if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES) and action == "start_party":
+    if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES) and action == "start_party":
         if room.get("host") != player_id:
             return "Начать игру может только создатель комнаты."
         if room["started"]:
             return "Эта игра уже началась."
-        minimum = 4 if room["game"] == "mafia" else (2 if room["game"] in THREE_PLAYER_GAMES else 3)
+        minimum = 4 if room["game"] == "mafia" else (2 if room["game"] in (THREE_PLAYER_GAMES | LUDO_GAMES) else 3)
         if len(room["players"]) < minimum:
             return f"Для этой игры нужно минимум {minimum} игрока. Сейчас в комнате: {len(room['players'])}."
         if room["game"] == "mafia":
@@ -1192,6 +1238,8 @@ async def _handle_room_action(room, player_id, action, data):
             room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
             room["started"] = True
             room["finished"] = False
+        elif room["game"] == "ludo":
+            _start_ludo(room)
         room["last_active"] = _now()
         return None
 
@@ -1245,6 +1293,69 @@ async def _handle_room_action(room, player_id, action, data):
     players = room["players"]
     state = room["state"]
     role = next(i for i, p in enumerate(players) if p["id"] == player_id)
+
+    if room["game"] == "ludo":
+        if action == "ludo_roll":
+            if state.get("turn") != player_id:
+                return "Сейчас ход другого игрока."
+            if state.get("dice") is not None:
+                return "Сначала передвинь выбранную фишку."
+            roll = secrets.randbelow(6) + 1
+            state["last_roll"] = roll
+            state["dice"] = roll
+            legal = _ludo_legal_tokens(state, player_id)
+            if not legal:
+                state["dice"] = None
+                state["last_message"] = f"Выпало {roll}, подходящих ходов нет. Ход переходит дальше."
+                _ludo_next_turn(state)
+            else:
+                state["last_message"] = f"Выпало {roll}. Выбери одну из подсвеченных фишек."
+            room["last_active"] = _now()
+            return None
+
+        if action == "ludo_move":
+            if state.get("turn") != player_id:
+                return "Сейчас ход другого игрока."
+            dice = state.get("dice")
+            if dice is None:
+                return "Сначала брось кубик."
+            try:
+                token_index = int(data.get("token"))
+            except (TypeError, ValueError):
+                return "Не удалось определить фишку."
+            if token_index not in _ludo_legal_tokens(state, player_id):
+                return "Этой фишкой сейчас нельзя ходить."
+            order = state.get("order", [])
+            seat = order.index(player_id)
+            tokens = state.setdefault("tokens", {})
+            own = tokens.setdefault(player_id, [-1, -1, -1, -1])
+            old_position = own[token_index]
+            new_position = 0 if old_position == -1 else old_position + dice
+            own[token_index] = new_position
+            captured = 0
+            if 0 <= new_position <= 51:
+                landing = (seat * 13 + new_position) % 52
+                if landing not in {0, 13, 26, 39}:
+                    for other_seat, other_id in enumerate(order):
+                        if other_id == player_id:
+                            continue
+                        for other_index, other_position in enumerate(tokens.get(other_id, [])):
+                            if 0 <= other_position <= 51 and (other_seat * 13 + other_position) % 52 == landing:
+                                tokens[other_id][other_index] = -1
+                                captured += 1
+            state["dice"] = None
+            if all(position == 57 for position in own):
+                winner_name = next((p["name"] for p in players if p["id"] == player_id), "Игрок")
+                _set_result(room, player_id, text=f"{winner_name} привёл все 4 фишки к финишу и победил!")
+                state["last_message"] = "Все четыре фишки дома. Победа!"
+            elif dice == 6:
+                state["last_message"] = "Шестёрка! Ты ходишь ещё раз."
+                state["turn"] = player_id
+            else:
+                state["last_message"] = "Фишка передвинута." + (f" Сбито фишек: {captured}." if captured else "")
+                _ludo_next_turn(state)
+            room["last_active"] = _now()
+            return None
 
     if room["game"] == "four" and action == "four_drop":
         if state.get("turn") != player_id:
