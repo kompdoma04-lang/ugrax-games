@@ -113,6 +113,7 @@ def _initial_game_state(game):
         return {
             "phase": "choose", "round": 1, "total_rounds": 10,
             "picks": {}, "scores": {}, "result_color": None,
+            "round_deltas": {}, "round_result_id": None,
         }
     if game == "rps":
         return {"picks": {}}
@@ -221,9 +222,13 @@ def _safe_state(room, player_id):
     if game == "blackwhite":
         raw_picks = room["state"].get("picks", {})
         state.pop("picks", None)
+        round_deltas = room["state"].get("round_deltas", {})
+        state.pop("round_deltas", None)
         state["my_pick"] = raw_picks.get(player_id)
         state["picks_count"] = len(raw_picks)
         state["round_picks"] = dict(raw_picks) if room["state"].get("phase") == "reveal" else {}
+        state["my_round_delta"] = round_deltas.get(player_id) if room["state"].get("phase") == "reveal" else None
+        state["round_result_id"] = room["state"].get("round_result_id") if room["state"].get("phase") == "reveal" else None
 
     if game == "animal":
         state["secret"] = (
@@ -887,6 +892,8 @@ def _advance_ai(room):
             state["result_color"] = result
             state["phase"] = "reveal"
             state["round_picks"] = dict(state["picks"])
+            state["round_result_id"] = _new_id(12)
+            state["round_deltas"] = {pid: (10 if pick == result else -10) for pid, pick in state["picks"].items()}
             for pid, pick in state["picks"].items():
                 if pick == result:
                     state["scores"][pid] = state["scores"].get(pid, 0) + 1
@@ -1427,6 +1434,8 @@ async def _handle_room_action(room, player_id, action, data):
                 state["result_color"] = result
                 state["phase"] = "reveal"
                 state["round_picks"] = dict(state["picks"])
+                state["round_result_id"] = _new_id(12)
+                state["round_deltas"] = {pid: (10 if pick == result else -10) for pid, pick in state["picks"].items()}
                 for pid, pick in state["picks"].items():
                     if pick == result:
                         state["scores"][pid] = state["scores"].get(pid, 0) + 1
@@ -1450,6 +1459,8 @@ async def _handle_room_action(room, player_id, action, data):
             state["picks"] = {}
             state["round_picks"] = {}
             state["result_color"] = None
+            state["round_deltas"] = {}
+            state["round_result_id"] = None
             state["phase"] = "choose"
             room["last_active"] = _now()
             return None
