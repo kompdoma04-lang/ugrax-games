@@ -157,24 +157,22 @@ button:focus-visible{outline:2px solid #9b8cff;outline-offset:3px}
   display:grid;place-items:center;
   width:38px;height:38px;flex:0 0 38px;padding:0;
   border-radius:50%;
-  color:#ffd447;
-  border:1px solid rgba(255,212,71,.23);
-  background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(90,90,90,.035));
-  box-shadow:inset 0 1px 0 #ffffff20,0 7px 20px #0005;
-  backdrop-filter:blur(18px) saturate(145%);
-  -webkit-backdrop-filter:blur(18px) saturate(145%);
-  transition:transform .2s,border-color .2s,box-shadow .2s;
+  border:1px solid rgba(220,228,237,.18);
+  background:rgba(255,255,255,.045);
+  box-shadow:inset 0 1px 0 #ffffff18,0 7px 20px #0005;
+  backdrop-filter:blur(18px) saturate(135%);
+  -webkit-backdrop-filter:blur(18px) saturate(135%);
+  transition:transform .2s,border-color .2s,background .2s;
 }
 .moon-theme-switch:hover{
   transform:translateY(-1px);
-  border-color:rgba(255,212,71,.48);
-  box-shadow:inset 0 1px 0 #ffffff2a,0 9px 24px #0007,0 0 13px #ffd44718;
+  border-color:rgba(220,228,237,.34);
+  background:rgba(255,255,255,.075);
 }
-.moon-theme-switch:focus-visible{outline:2px solid #ffd447;outline-offset:3px}
-.moon-glyph{
-  display:block;width:23px;height:23px;color:#ffd447;
-  filter:drop-shadow(0 0 5px #ffd44744);
-}
+.moon-theme-switch:focus-visible{outline:2px solid #cbd3dc;outline-offset:3px}
+.moon-glyph{display:block;width:23px;height:23px}
+body:not([data-theme-mode="night"]) .moon-glyph path{fill:#cbd3dc}
+body[data-theme-mode="night"] .moon-glyph path{fill:#FFD447}
 @media(max-width:520px){
   .top{align-items:flex-start}
   .top-actions{gap:7px}
@@ -264,11 +262,12 @@ body[data-theme-mode="night"] .card:hover{
   box-shadow:0 18px 38px #0008,inset 0 1px 0 #ffffff28;
 }
 body[data-theme-mode="night"] .card .emoji{
-  color:#ffd447;
-  filter:grayscale(1) sepia(1) saturate(7) hue-rotate(2deg) brightness(1.08);
-  background:linear-gradient(145deg,rgba(255,212,71,.14),rgba(255,212,71,.035));
-  border:1px solid rgba(255,212,71,.23);
-  box-shadow:0 7px 20px #0006,inset 0 1px 0 #ffffff18;
+  color:#FFD447;
+  filter:grayscale(1) brightness(0) saturate(100%) invert(82%) sepia(95%) saturate(1500%) hue-rotate(2deg) brightness(103%) contrast(105%);
+  opacity:1;
+  background:linear-gradient(145deg,rgba(255,212,71,.11),rgba(255,212,71,.025));
+  border:1px solid rgba(255,212,71,.20);
+  box-shadow:0 7px 20px #0006,inset 0 1px 0 #ffffff12;
 }
 body[data-theme-mode="night"] .card .arrow{color:#bdbdbd}
 body[data-theme-mode="night"] .card small{color:#a9a9a9}
@@ -315,8 +314,10 @@ body[data-theme-mode="night"] .profile-points-icon{
   border:1px solid rgba(255,212,71,.23);box-shadow:0 5px 16px #0005;
 }
 body[data-theme-mode="night"] .visual-spark{
-  color:#ffd447!important;opacity:.72;font-size:18px!important;
-  text-shadow:0 0 13px #ffd44766!important;
+  color:#FFD447!important;
+  opacity:.78;
+  font-size:15px!important;
+  text-shadow:0 0 9px #FFD44755!important;
 }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   body[data-theme-mode="night"] .hero,
@@ -341,9 +342,8 @@ body[data-theme-mode="night"] .visual-spark{
     <div class="top-actions">
       <div class="status" id="connectionStatus">● Подключение…</div>
       <button class="moon-theme-switch" id="themeSwitch" type="button" onclick="toggleNightMode()" aria-label="Включить ночную тему" title="Переключить тему">
-        <svg class="moon-glyph" viewBox="0 0 32 32" width="23" height="23" aria-hidden="true">
-          <path d="M22.8 20.7A12.6 12.6 0 0 1 11.3 4.2 12.9 12.9 0 1 0 27.8 20a12.3 12.3 0 0 1-5 .7Z" fill="currentColor"/>
-          <path d="m23.9 3.2 1.1 2.4 2.5.4-1.8 1.8.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.8 2.5-.4 1.1-2.4Z" fill="currentColor"/>
+        <svg class="moon-glyph" viewBox="0 0 24 24" width="23" height="23" aria-hidden="true">
+          <path d="M19.1 15.8A8.6 8.6 0 0 1 8.2 4.9 8.8 8.8 0 1 0 19.1 15.8Z" fill="#FFD447"/>
         </svg>
       </button>
     </div>
