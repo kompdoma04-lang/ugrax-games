@@ -584,6 +584,253 @@ body:not([data-theme-mode="night"]) .points-refill small{color:#7968c9}
   body:not([data-theme-mode="night"]) .shared-toolbar{background-color:#f7f9fc}
 }
 
+
+/* UGRAX WHITE DAY THEME — site-wide glass surfaces */
+body:not([data-theme-mode="night"]){
+  color-scheme:light;
+  --bg:#f5f7fc;
+  --panel:rgba(255,255,255,.84);
+  --panel2:rgba(255,255,255,.96);
+  --stroke:rgba(111,128,157,.17);
+  --text:#273349;
+  --muted:#758198;
+  --accent:#786be0;
+  --cyan:#5bb7c8;
+  --good:#319b72;
+  --danger:#d95772;
+  --shadow:0 22px 60px rgba(70,88,124,.12);
+  background:
+    radial-gradient(ellipse at 9% -8%,rgba(164,150,255,.19),transparent 34%),
+    radial-gradient(ellipse at 96% 12%,rgba(121,207,222,.17),transparent 31%),
+    radial-gradient(ellipse at 48% 100%,rgba(255,255,255,.9),transparent 50%),
+    #f5f7fc;
+  color:var(--text);
+}
+body:not([data-theme-mode="night"]) .shell{isolation:isolate}
+body:not([data-theme-mode="night"]) .top{padding-bottom:36px}
+body:not([data-theme-mode="night"]) .logo{
+  background:linear-gradient(145deg,#9c8bf4,#70bfd0);
+  border:1px solid rgba(255,255,255,.86);
+  box-shadow:0 8px 26px rgba(120,108,205,.18),inset 0 1px 0 #ffffffd9;
+}
+body:not([data-theme-mode="night"]) .brand span span{color:#7b6be0!important}
+body:not([data-theme-mode="night"]) .status,
+body:not([data-theme-mode="night"]) .game-count{
+  color:#65738a;
+  border-color:rgba(112,132,165,.18);
+  background:rgba(255,255,255,.68);
+  box-shadow:inset 0 1px 0 #fff,0 6px 20px rgba(74,94,130,.06);
+  backdrop-filter:blur(20px) saturate(160%);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+}
+body:not([data-theme-mode="night"]) .hero{
+  border:1px solid rgba(255,255,255,.94);
+  background:linear-gradient(125deg,rgba(255,255,255,.91),rgba(247,248,255,.78) 55%,rgba(235,249,251,.82));
+  box-shadow:0 24px 64px rgba(76,94,135,.12),inset 0 1px 0 #fff;
+  backdrop-filter:blur(30px) saturate(165%);
+  -webkit-backdrop-filter:blur(30px) saturate(165%);
+}
+body:not([data-theme-mode="night"]) .hero:before{
+  background:radial-gradient(circle,rgba(150,133,244,.14),rgba(112,193,210,.08) 48%,transparent 72%);
+}
+body:not([data-theme-mode="night"]) .hero:after{color:rgba(126,110,220,.075)}
+body:not([data-theme-mode="night"]) .eyebrow,
+body:not([data-theme-mode="night"]) .section-kicker,
+body:not([data-theme-mode="night"]) .hero h1 span,
+body:not([data-theme-mode="night"]) .hero-highlights i{color:#7768d7}
+body:not([data-theme-mode="night"]) .hero p,
+body:not([data-theme-mode="night"]) .hero-highlights{color:#718097}
+body:not([data-theme-mode="night"]) .hero-glow{
+  background:radial-gradient(circle,#9e91ff45 0%,#77cad32b 43%,transparent 74%);
+  filter:blur(8px);
+}
+body:not([data-theme-mode="night"]) .hero-orbit{border-color:rgba(133,124,206,.22)}
+body:not([data-theme-mode="night"]) .orbit-two{border-color:rgba(93,187,203,.22)}
+body:not([data-theme-mode="night"]) .hero-core{
+  border:1px solid rgba(255,255,255,.88);
+  background:linear-gradient(145deg,#a99af4,#70bed0);
+  box-shadow:0 18px 46px rgba(115,105,203,.22),inset 0 1px 0 #ffffffbd,0 0 50px rgba(132,116,255,.13);
+}
+body:not([data-theme-mode="night"]) .hero-core b{
+  background:linear-gradient(145deg,#fff,#f1fbff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+body:not([data-theme-mode="night"]) .hero-core small{color:rgba(255,255,255,.9)}
+body:not([data-theme-mode="night"]) .float-card{
+  color:#33415a;
+  border:1px solid rgba(255,255,255,.94);
+  background:linear-gradient(145deg,rgba(255,255,255,.91),rgba(247,249,255,.78));
+  box-shadow:0 12px 30px rgba(74,91,126,.12),inset 0 1px 0 #fff;
+  backdrop-filter:blur(20px) saturate(160%);
+  -webkit-backdrop-filter:blur(20px) saturate(160%);
+}
+body:not([data-theme-mode="night"]) .float-card>span{
+  background:linear-gradient(145deg,rgba(153,139,239,.16),rgba(98,189,207,.14));
+}
+body:not([data-theme-mode="night"]) .float-card b{color:#34425b}
+body:not([data-theme-mode="night"]) .float-card small{color:#7a879c}
+body:not([data-theme-mode="night"]) .visual-spark{color:#8e80e6;text-shadow:0 0 16px rgba(139,123,255,.34)}
+body:not([data-theme-mode="night"]) .section-head h2{color:#2c3950}
+body:not([data-theme-mode="night"]) .game-count b{color:#786be0}
+body:not([data-theme-mode="night"]) .primary{
+  color:#fff;
+  border:1px solid rgba(255,255,255,.82);
+  background:linear-gradient(135deg,#9686ec,#72b7ce);
+  box-shadow:0 10px 24px rgba(116,103,206,.20),inset 0 1px 0 rgba(255,255,255,.52);
+}
+body:not([data-theme-mode="night"]) .secondary,
+body:not([data-theme-mode="night"]) .ghost{
+  color:#45536a;
+  border:1px solid rgba(113,131,164,.18);
+  background:rgba(255,255,255,.72);
+  box-shadow:inset 0 1px 0 #fff,0 7px 20px rgba(73,91,126,.06);
+  backdrop-filter:blur(18px) saturate(160%);
+  -webkit-backdrop-filter:blur(18px) saturate(160%);
+}
+body:not([data-theme-mode="night"]) .secondary:hover,
+body:not([data-theme-mode="night"]) .ghost:hover{
+  border-color:rgba(121,104,220,.38);
+  background:rgba(255,255,255,.94);
+}
+body:not([data-theme-mode="night"]) .card{
+  color:var(--text);
+  border:1px solid rgba(255,255,255,.96);
+  background:linear-gradient(145deg,rgba(255,255,255,.93),rgba(246,249,253,.82));
+  box-shadow:0 12px 30px rgba(74,91,126,.085),inset 0 1px 0 #fff;
+  backdrop-filter:blur(24px) saturate(160%);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);
+}
+body:not([data-theme-mode="night"]) .card:before{
+  background:linear-gradient(125deg,rgba(255,255,255,.74),transparent 38%,transparent 72%,rgba(255,255,255,.36));
+}
+body:not([data-theme-mode="night"]) .card:hover{
+  border-color:rgba(133,117,220,.40);
+  background:linear-gradient(145deg,#fff,rgba(238,247,252,.94));
+  box-shadow:0 17px 36px rgba(74,91,126,.13),inset 0 1px 0 #fff;
+}
+body:not([data-theme-mode="night"]) .card small,
+body:not([data-theme-mode="night"]) .card .arrow{color:#7b889c}
+body:not([data-theme-mode="night"]) .panel,
+body:not([data-theme-mode="night"]) #gameStage #gamePanel,
+body:not([data-theme-mode="night"]) .share,
+body:not([data-theme-mode="night"]) .notice,
+body:not([data-theme-mode="night"]) .ai-mode-card,
+body:not([data-theme-mode="night"]) .party-box,
+body:not([data-theme-mode="night"]) .role-card,
+body:not([data-theme-mode="night"]) .shared-toolbar{
+  color:var(--text);
+  border:1px solid rgba(255,255,255,.94);
+  background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(245,248,253,.86));
+  box-shadow:0 14px 34px rgba(74,91,126,.085),inset 0 1px 0 #fff;
+  backdrop-filter:blur(24px) saturate(160%);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);
+}
+body:not([data-theme-mode="night"]) #gameStage #gamePanel{
+  background:rgba(248,250,253,.96);
+  box-shadow:0 24px 70px rgba(65,83,119,.15),inset 0 1px 0 #fff;
+}
+body:not([data-theme-mode="night"]) .game-title h2{color:#2b3850}
+body:not([data-theme-mode="night"]) .game-title p,
+body:not([data-theme-mode="night"]) .field-label,
+body:not([data-theme-mode="night"]) .muted{color:var(--muted)}
+body:not([data-theme-mode="night"]) .game-close{
+  color:#45536a;border-color:rgba(113,131,164,.20);
+  background:rgba(255,255,255,.9);
+  box-shadow:0 5px 16px rgba(74,91,126,.09),inset 0 1px 0 #fff;
+}
+body:not([data-theme-mode="night"]) .game-close:hover{
+  border-color:rgba(121,104,220,.42);background:#fff;
+}
+body:not([data-theme-mode="night"]) .field,
+body:not([data-theme-mode="night"]) input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+body:not([data-theme-mode="night"]) textarea{
+  color:#2d3a50;border:1px solid rgba(112,131,163,.22);
+  background:rgba(255,255,255,.88);box-shadow:inset 0 1px 2px rgba(69,87,121,.035);
+}
+body:not([data-theme-mode="night"]) .field::placeholder,
+body:not([data-theme-mode="night"]) input::placeholder,
+body:not([data-theme-mode="night"]) textarea::placeholder{color:#929eb0}
+body:not([data-theme-mode="night"]) .field:focus,
+body:not([data-theme-mode="night"]) input:focus,
+body:not([data-theme-mode="night"]) textarea:focus{
+  border-color:rgba(121,104,220,.52);box-shadow:0 0 0 3px rgba(121,104,220,.09);
+}
+body:not([data-theme-mode="night"]) .choice,
+body:not([data-theme-mode="night"]) .animal,
+body:not([data-theme-mode="night"]) .four-drop,
+body:not([data-theme-mode="night"]) .cell,
+body:not([data-theme-mode="night"]) .four-cell,
+body:not([data-theme-mode="night"]) .memory-tile,
+body:not([data-theme-mode="night"]) .party-action,
+body:not([data-theme-mode="night"]) .alive-pill,
+body:not([data-theme-mode="night"]) .player,
+body:not([data-theme-mode="night"]) .score-chip,
+body:not([data-theme-mode="night"]) .mini-stat span,
+body:not([data-theme-mode="night"]) .shared-tool{
+  color:#34435b;border-color:rgba(112,131,163,.20);
+  background:rgba(255,255,255,.84);
+  box-shadow:inset 0 1px 0 #fff,0 5px 15px rgba(74,91,126,.045);
+}
+body:not([data-theme-mode="night"]) .choice:hover,
+body:not([data-theme-mode="night"]) .animal:hover:not(:disabled),
+body:not([data-theme-mode="night"]) .cell:not(:disabled):hover,
+body:not([data-theme-mode="night"]) .party-action:hover{
+  border-color:rgba(121,104,220,.44);background:#fff;
+}
+body:not([data-theme-mode="night"]) .player.me{
+  color:#6b5bc0;border-color:rgba(121,104,220,.36);background:rgba(147,130,238,.10);
+}
+body:not([data-theme-mode="night"]) .shared-tool.active{
+  color:#6253b3;border-color:rgba(121,104,220,.44);background:rgba(151,135,238,.14);
+  box-shadow:0 0 0 2px rgba(141,121,255,.08);
+}
+body:not([data-theme-mode="night"]) .profile-points{
+  border-color:rgba(255,255,255,.96);
+  background:linear-gradient(125deg,rgba(255,255,255,.91),rgba(236,245,251,.78));
+  box-shadow:0 12px 30px rgba(74,91,126,.09),inset 0 1px 0 #fff;
+}
+body:not([data-theme-mode="night"]) .profile-points-icon{
+  color:#7564d1;background:rgba(141,121,255,.12);border:1px solid rgba(121,104,220,.18);
+  box-shadow:0 5px 16px rgba(128,108,255,.08);
+}
+body:not([data-theme-mode="night"]) .dice-result,
+body:not([data-theme-mode="night"]) .magic-answer{color:#7868d8;text-shadow:0 5px 18px rgba(128,108,255,.14)}
+body:not([data-theme-mode="night"]) .ai-mode-card p,
+body:not([data-theme-mode="night"]) .ai-difficulty-label{color:#758198}
+body:not([data-theme-mode="night"]) .ai-mode-title{color:#2c3950}
+body:not([data-theme-mode="night"]) .float-card,
+body:not([data-theme-mode="night"]) .profile-points,
+body:not([data-theme-mode="night"]) .ai-mode-card{backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%)}
+body:not([data-theme-mode="night"]) .toast{
+  color:#34435b;border-color:rgba(255,255,255,.94);background:rgba(255,255,255,.94);
+  box-shadow:0 12px 32px rgba(65,83,119,.13),inset 0 1px 0 #fff;
+  backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);
+}
+body:not([data-theme-mode="night"]) .footer{color:#8793a7}
+body:not([data-theme-mode="night"]) .points-refill{
+  color:#4e5e78;border-color:rgba(112,131,163,.18);background:rgba(255,255,255,.72);
+  box-shadow:inset 0 1px 0 #fff,0 7px 20px rgba(74,94,130,.06);
+}
+body:not([data-theme-mode="night"]) .points-refill-icon,
+body:not([data-theme-mode="night"]) .points-refill small{color:#7968c9}
+body:not([data-theme-mode="night"]) .moon-theme-switch{
+  border-color:rgba(112,131,163,.20);background:rgba(255,255,255,.72);
+  box-shadow:inset 0 1px 0 #fff,0 7px 20px rgba(74,94,130,.07);
+}
+body:not([data-theme-mode="night"]) .moon-theme-switch:hover{background:#fff;border-color:rgba(121,104,220,.34)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  body:not([data-theme-mode="night"]) .hero,
+  body:not([data-theme-mode="night"]) .float-card,
+  body:not([data-theme-mode="night"]) .card,
+  body:not([data-theme-mode="night"]) .panel,
+  body:not([data-theme-mode="night"]) #gameStage #gamePanel,
+  body:not([data-theme-mode="night"]) .share,
+  body:not([data-theme-mode="night"]) .notice,
+  body:not([data-theme-mode="night"]) .secondary,
+  body:not([data-theme-mode="night"]) .ghost,
+  body:not([data-theme-mode="night"]) .shared-toolbar{background-color:#fff}
+}
+
 </style>
 </head>
 <body>
@@ -666,6 +913,8 @@ function applyThemeMode(mode,save=true){
     button.setAttribute('aria-label',night?'Выключить ночную тему':'Включить ночную тему');
     button.setAttribute('title',night?'Выключить ночную тему':'Включить ночную тему');
   }
+  const themeColor=document.querySelector('meta[name="theme-color"]');
+  if(themeColor)themeColor.setAttribute('content',night?'#050505':'#f5f7fc');
   if(save){try{localStorage.setItem(NIGHT_MODE_KEY,night?'night':'normal');}catch{}}
 }
 function toggleNightMode(){
