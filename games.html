@@ -261,13 +261,14 @@ body[data-theme-mode="night"] .card:hover{
   background:linear-gradient(145deg,rgba(255,255,255,.10),rgba(110,110,110,.04));
   box-shadow:0 18px 38px #0008,inset 0 1px 0 #ffffff28;
 }
+/* Keep the original colorful emoji icons in both themes. */
 body[data-theme-mode="night"] .card .emoji{
-  color:#FFD447;
-  filter:grayscale(1) brightness(0) saturate(100%) invert(82%) sepia(95%) saturate(1500%) hue-rotate(2deg) brightness(103%) contrast(105%);
+  color:inherit;
+  filter:none;
   opacity:1;
-  background:linear-gradient(145deg,rgba(255,212,71,.11),rgba(255,212,71,.025));
-  border:1px solid rgba(255,212,71,.20);
-  box-shadow:0 7px 20px #0006,inset 0 1px 0 #ffffff12;
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
 }
 body[data-theme-mode="night"] .card .arrow{color:#bdbdbd}
 body[data-theme-mode="night"] .card small{color:#a9a9a9}
@@ -387,7 +388,7 @@ body[data-theme-mode="night"] .visual-spark{
     <button class="card" onclick="openGame('four')"><span class="arrow">↗</span><span class="emoji">🔴</span><b>Четыре в ряд</b><small>2 игрока · Собери линию из четырёх</small></button>
     <button class="card" onclick="openGame('battleship')"><span class="arrow">↗</span><span class="emoji">🚢</span><b>Морской бой</b><small>2 игрока · Найди корабли соперника</small></button>
     <button class="card" onclick="openGame('trivia')"><span class="arrow">↗</span><span class="emoji">⚡</span><b>Блиц-викторина</b><small>2–3 игрока · Кто наберёт больше очков?</small></button>
-    <button class="card" onclick="openGame('colorwheel')"><span class="arrow">↗</span><span class="emoji">🎨</span><b>Цветовой барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
+    <button class="card" onclick="openGame('colorwheel')"><span class="arrow">↗</span><span class="emoji">🎡</span><b>Барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
     <button class="card" onclick="openGame('blackwhite')"><span class="arrow">↗</span><span class="emoji">⚫⚪</span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
   </section>
   <section class="panel hidden" id="gamePanel">
@@ -446,7 +447,7 @@ function addProfilePoints(amount){
   updateProfilePointsDisplay();
 }
 updateProfilePointsDisplay();
-const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],clicker:['🎯 Кликер','Набери как можно больше кликов за 10 секунд.'],quiz:['❓ Викторина','Ответь на 10 случайных вопросов.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],trivia:['⚡ Блиц-викторина','Соревнуйтесь вдвоём или втроём в 10 вопросах.'],colorwheel:['🎨 Цветовой барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.']};
+const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],clicker:['🎯 Кликер','Набери как можно больше кликов за 10 секунд.'],quiz:['❓ Викторина','Ответь на 10 случайных вопросов.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],trivia:['⚡ Блиц-викторина','Соревнуйтесь вдвоём или втроём в 10 вопросах.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.']};
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
 let lastColorWheelAnimationKey=null;
 let battleshipOrientation="horizontal";
@@ -498,7 +499,7 @@ function openGame(game){
     $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Позови компьютерного соперника или создай комнату для игры с другом.</p>'+ 
       '<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>'+ 
       '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'<button class="secondary" disabled>ИИ недоступен</button>')+ 
-      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">Цветовой барабан оставлен в режиме игры с друзьями.</div>')+'</div>';
+      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">Барабан оставлен в режиме игры с друзьями.</div>')+'</div>';
     $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});return;
   }
   currentGame=game;$('gamePanel').classList.remove('hidden');
@@ -683,7 +684,7 @@ function partyWheelSvg(resultSlot,animate){
   const target=`${360*7-index*step}deg`;
   const cls=animate?'color-wheel-svg spinning':'color-wheel-svg';
   const style=animate?` style="--wheel-target:${target}"`:'';
-  return `<div class="color-wheel-stage"><div class="color-wheel-pointer"></div><svg class="${cls}"${style} viewBox="0 0 360 360" role="img" aria-label="Цветовой барабан с секторами от нуля до двенадцати"><circle cx="180" cy="180" r="173" fill="#9c7130" stroke="#f3d98c" stroke-width="4"/>${slices}<circle cx="180" cy="180" r="48" fill="#102016" stroke="#f1d98f" stroke-width="6"/><text x="180" y="185" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">UGRAX</text><circle cx="180" cy="180" r="8" fill="#f2d98f"/></svg></div>`;
+  return `<div class="color-wheel-stage"><div class="color-wheel-pointer"></div><svg class="${cls}"${style} viewBox="0 0 360 360" role="img" aria-label="Барабан с секторами от нуля до двенадцати"><circle cx="180" cy="180" r="173" fill="#9c7130" stroke="#f3d98c" stroke-width="4"/>${slices}<circle cx="180" cy="180" r="48" fill="#102016" stroke="#f1d98f" stroke-width="6"/><text x="180" y="185" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">UGRAX</text><circle cx="180" cy="180" r="8" fill="#f2d98f"/></svg></div>`;
 }
 function awardColorWheelRound(s){
   if(s.phase!=='reveal'||!roomId||!roomState?.you)return 0;
