@@ -1,1 +1,0 @@
-DB_PATH = os.getenv("BOX_DB_PATH", "boxes.db")
