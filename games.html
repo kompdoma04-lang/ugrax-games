@@ -483,7 +483,7 @@ function applyProfileResultPoints(s){
   const result=s?.result||{};
   if(result.draw)return null;
   const winners=Array.isArray(result.winners)?result.winners:(result.winner?[result.winner]:[]);
-  if(!winners.length)return null;
+  if(!winners.length&&currentGame!=='blackwhite')return null;
   const isWinner=winners.includes(roomState.you);
   const resultId=String(result.result_id||'');
   if(!resultId)return null;
@@ -833,49 +833,37 @@ function renderBlackWhite(s){
   const players=roomState.players||[];
   const ranking=players.slice().sort((a,b)=>(b.score||0)-(a.score||0));
   const scoreHtml='<div class="blackwhite-score">'+ranking.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.score||0} очк.</span>`).join('')+'</div>';
-  const roundKey=`${roomId||''}:${s.round||1}`;
-  if(s.phase==='reveal'&&blackWhiteSpinDoneKey!==roundKey){
-    // Keep the existing DOM animation intact if another room-state packet arrives.
-    // Replacing innerHTML here would restart the CSS animation from frame zero.
-    if(blackWhiteAnimationKey===roundKey)return;
-    blackWhiteAnimationKey=roundKey;
+  const matchKey=`${roomId||''}:${s.match_id||'match'}`;
+  if(s.phase==='reveal'&&!roomState.finished&&blackWhiteSpinDoneKey!==matchKey){
+    if(blackWhiteAnimationKey===matchKey)return;
+    blackWhiteAnimationKey=matchKey;
     if(blackWhiteSpinTimer)clearTimeout(blackWhiteSpinTimer);
     blackWhiteSpinTimer=setTimeout(()=>{
-        blackWhiteSpinTimer=null;
-        const latestState=roomState?.state||{};
-        if(currentGame==='blackwhite'&&latestState.phase==='reveal'&&`${roomId||''}:${latestState.round||1}`===roundKey){
-          blackWhiteSpinDoneKey=roundKey;
-          renderBlackWhite(latestState);
-        }
+      blackWhiteSpinTimer=null;
+      const latestState=roomState?.state||{};
+      if(currentGame==='blackwhite'&&latestState.phase==='reveal'&&`${roomId||''}:${latestState.match_id||'match'}`===matchKey){
+        blackWhiteSpinDoneKey=matchKey;
+        renderBlackWhite(latestState);
+      }
     },4300);
     const target=s.result_color==='white'?90:270;
     const targetRotation=7*360+target;
-    $('gameArea').innerHTML=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span></div><div class="bw-spin-caption">ВСЕ ВЫБРАЛИ · БАРАБАН КРУТИТСЯ</div><div class="bw-wheel-stage"><div class="bw-wheel-pointer"></div><div class="bw-wheel-disk spinning" style="--bw-target:${targetRotation}deg"><div class="bw-wheel-center">UGRAX</div></div></div><div class="bw-wheel-legend"><span class="black">⚫ ЧЁРНОЕ</span><span class="white">⚪ БЕЛОЕ</span></div><div class="notice">Барабан выбирает цвет…</div></div>`;
+    $('gameArea').innerHTML=scoreHtml+`<div class="blackwhite-panel"><div class="bw-spin-caption">ВСЕ ВЫБРАЛИ · БАРАБАН КРУТИТСЯ</div><div class="bw-wheel-stage"><div class="bw-wheel-pointer"></div><div class="bw-wheel-disk spinning" style="--bw-target:${targetRotation}deg"><div class="bw-wheel-center">UGRAX</div></div></div><div class="bw-wheel-legend"><span class="black">⚫ ЧЁРНОЕ</span><span class="white">⚪ БЕЛОЕ</span></div><div class="notice">Барабан выбирает цвет…</div></div>`;
     return;
   }
   if(roomState.finished){
     const color=s.result_color==='white'?'white':'black';
     const label=color==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ';
-    $('gameArea').innerHTML=scoreHtml+`<div class="blackwhite-panel"><div class="notice">🏁 Десять раундов завершены!</div><div class="blackwhite-result ${color}">${label}</div><div class="notice">Результаты последнего раунда</div><div class="party-roster">${players.map(p=>{const pick=(s.round_picks||{})[p.id];const ok=pick===s.result_color;return `<span class="score-chip">${escapeHtml(p.name)}: ${pick==='white'?'⚪ Белое':pick==='black'?'⚫ Чёрное':'—'} ${ok?'✓ +1':'—'}</span>`}).join('')}</div></div>`+renderEnd(s);
-    return;
-  }
-  if(s.phase==='reveal'){
-    const color=s.result_color==='white'?'white':'black';
-    const label=color==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ';
-    let html=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span></div><div class="blackwhite-result ${color}">${label}</div><div class="notice">Результаты раунда</div><div class="party-roster">`;
-    for(const p of players){
-      const pick=(s.round_picks||{})[p.id];
-      const ok=pick===s.result_color;
-      html+=`<span class="score-chip">${escapeHtml(p.name)}: ${pick==='white'?'⚪ Белое':pick==='black'?'⚫ Чёрное':'—'} ${ok?'✓ +1':'—'}</span>`;
-    }
-    html+='</div></div>';
-    if(roomState.you===roomState.host)html+='<div class="choices"><button class="primary" onclick="action({action:\'blackwhite_next\'})">Следующий раунд →</button></div>';
-    else html+='<div class="notice">Ждём ведущего — он запустит следующий раунд.</div>';
-    $('gameArea').innerHTML=html;
+    const result=s.result||{};
+    const winners=Array.isArray(result.winners)?result.winners:[];
+    const winnerText=winners.length
+      ? 'Угадали: '+players.filter(p=>winners.includes(p.id)).map(p=>escapeHtml(p.name)).join(', ')
+      : 'Никто не угадал цвет.';
+    $('gameArea').innerHTML=scoreHtml+`<div class="blackwhite-panel"><div class="notice">🏁 Партия завершена!</div><div class="blackwhite-result ${color}">${label}</div><div class="notice">${winnerText}</div><div class="party-roster">${players.map(p=>{const pick=(s.round_picks||{})[p.id];const ok=pick===s.result_color;return `<span class="score-chip">${escapeHtml(p.name)}: ${pick==='white'?'⚪ Белое':pick==='black'?'⚫ Чёрное':'—'} ${ok?'✓ Угадал':'✕ Не угадал'}</span>`}).join('')}</div></div>`+renderEnd(s);
     return;
   }
   const picked=!!s.my_pick;
-  let html=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span><span>Выбрали: ${s.picks_count||0}/${players.length}</span></div><div class="notice">Каждый выбирает один цвет. После выбора всех участников начнёт крутиться барабан. За совпадение начисляется +1 очко.</div>`;
+  let html=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Один раунд · один барабан</span><span>Выбрали: ${s.picks_count||0}/${players.length}</span></div><div class="notice">Каждый выбирает чёрный или белый. Когда все выберут, барабан прокрутится один раз. Победителям +10 игровых очков, проигравшим −10.</div>`;
   if(picked){
     html+=`<div class="blackwhite-result ${s.my_pick}">Твой выбор: ${s.my_pick==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ'}</div><div class="notice">Выбор принят. Ждём остальных игроков.</div>`;
   }else{
