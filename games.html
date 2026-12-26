@@ -736,7 +736,7 @@ function renderLudo(s){
   for(let r=0;r<15;r++)for(let c=0;c<15;c++){
     const key=r+','+c, here=occupants.get(key)||[];
     const isTrack=trackSet.has(key), lane=laneOwner.get(key), startSeat=startCells.get(key);
-    const isCenter=r>=6&&r<=8&&c>=6&&c<=8;
+    const isCenter=r===7&&c===7;
     const yard=yardStyle(r,c);
     let background=yard||'#172235',border='1px solid #ffffff08';
     if(isTrack){background='#e8edf5';border='1px solid #aeb9ca';}
