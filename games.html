@@ -410,15 +410,15 @@ body[data-theme-mode="night"] .visual-spark{
       <div class="visual-spark spark-one">✦</div><div class="visual-spark spark-two">✧</div>
     </div>
   </section>
+
+  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>18</b> игр <i>·</i> выбери и начни</span></div>
   <section class="panel hidden" id="gamePanel">
     <button class="game-close" type="button" onclick="closeGame()" aria-label="Закрыть игру" title="Закрыть игру">×</button>
     <div class="game-title"><div><h2 id="gameName">Игра</h2><p id="gameSubtitle"></p></div></div>
     <div class="players" id="players"></div>
     <div id="shareArea"></div>
     <div class="game-area" id="gameArea"></div>
-    <button class="ghost back" onclick="closeGame()">← Все игры</button>
   </section>
-  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>18</b> игр <i>·</i> выбери и начни</span></div>
   <section class="grid" id="catalog">
     <button class="card" onclick="openGame('ttt')"><span class="arrow">↗</span><span class="emoji">⭕</span><b>Крестики-нолики</b><small>Два игрока · Комната по ссылке</small></button>
     <button class="card" onclick="openGame('rps')"><span class="arrow">↗</span><span class="emoji">✊</span><b>Камень, ножницы, бумага</b><small>Два игрока · Кто победит?</small></button>
@@ -580,12 +580,12 @@ function connect(){
 }
 function send(data){if(socket&&socket.readyState===1)socket.send(JSON.stringify(data));else notify('Нет соединения с сервером. Обнови страницу.')}
 function roomLink(id){return location.origin+location.pathname+'?room='+encodeURIComponent(id)}
-async function startCreate(game,versusAi=false){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=$('aiDifficulty')?.value||'medium';send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});$('gamePanel').classList.remove('hidden');$('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
+async function startCreate(game,versusAi=false){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=$('aiDifficulty')?.value||'medium';send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});showGamePanel();$('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
 async function startJoin(id){
   id=String(id||'').trim().toUpperCase();
   if(!/^[A-Z0-9_-]{5,16}$/.test(id)){notify('В ссылке неверный код комнаты. Попроси ведущего скопировать приглашение заново.');return;}
   roomId=id;currentGame=null;
-  $('gamePanel').classList.remove('hidden');$('gameName').textContent='Подключение к комнате';$('gameArea').innerHTML='<div class="notice">Подключаемся к комнате '+escapeHtml(id)+'…</div>';
+  showGamePanel();$('gameName').textContent='Подключение к комнате';$('gameArea').innerHTML='<div class="notice">Подключаемся к комнате '+escapeHtml(id)+'…</div>';
   try{
     await connect();
     const pid=localStorage.getItem('ugrax:'+id)||sessionStorage.getItem('ugrax:'+id)||'';
@@ -595,11 +595,12 @@ async function startJoin(id){
     send({action:'join',room:id,pid,name});
   }catch(e){notify(e.message);$('gameArea').innerHTML='<div class="notice">'+escapeHtml(e.message)+'</div><button class="primary" onclick="startJoin(\''+id+'\')">Попробовать снова</button>';}
 }
+function showGamePanel(){$('catalog').classList.add('hidden');$('gamePanel').classList.remove('hidden');}
 const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','canvas','blackwhite','colorwheel','ludo'];
 function openGame(game){
   stopMiniTimers();
   if(MULTIPLAYER_GAMES.includes(game)){
-    currentGame=game;$('gamePanel').classList.remove('hidden');
+    currentGame=game;showGamePanel();
     $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
     const aiAllowed=game!=='colorwheel'&&game!=='ludo';
@@ -607,16 +608,16 @@ function openGame(game){
       '<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>'+ 
       '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'<button class="secondary" disabled>ИИ недоступен</button>')+ 
       '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">'+(game==='ludo'?'Лудо доступно в режиме игры с друзьями.':'Барабан оставлен в режиме игры с друзьями.')+'</div>')+'</div>';
-    $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});return;
+    return;
   }
-  currentGame=game;$('gamePanel').classList.remove('hidden');
+  currentGame=game;showGamePanel();
   $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
   $('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';
-  $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
+  
   if(game==='magic')renderMagic();if(game==='memory')startMemory();if(game==='guess')renderGuess();
   if(game==='reaction')renderReaction();
 }
-function closeGame(){stopMiniTimers();if(blackWhiteSpinTimer){clearTimeout(blackWhiteSpinTimer);blackWhiteSpinTimer=null;}blackWhiteAnimationKey=null;blackWhiteSpinDoneKey=null;currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
+function closeGame(){stopMiniTimers();if(blackWhiteSpinTimer){clearTimeout(blackWhiteSpinTimer);blackWhiteSpinTimer=null;}blackWhiteAnimationKey=null;blackWhiteSpinDoneKey=null;currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('catalog').classList.remove('hidden');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
 function handleMessage(m){if(m.type==='error'){notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share"><code>${roomLink(roomId)}</code><button class="secondary" onclick="copyInvite()">Скопировать приглашение</button></div>`;return}if(m.type==='state'){roomState=m;renderRoom();return}if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
 function copyText(text){navigator.clipboard?.writeText(text).then(()=>notify('Ссылка скопирована!')).catch(()=>notify(text))}function copyInvite(){copyText(roomLink(roomId))}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
