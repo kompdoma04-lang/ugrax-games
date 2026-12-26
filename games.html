@@ -796,9 +796,10 @@ function renderBlackWhite(s){
       if(blackWhiteSpinTimer)clearTimeout(blackWhiteSpinTimer);
       blackWhiteSpinTimer=setTimeout(()=>{
         blackWhiteSpinTimer=null;
-        if(currentGame==='blackwhite'&&roomState&&roomState.phase==='reveal'&&`${roomId||''}:${roomState.round||1}`===roundKey){
+        const latestState=roomState?.state||{};
+        if(currentGame==='blackwhite'&&latestState.phase==='reveal'&&`${roomId||''}:${latestState.round||1}`===roundKey){
           blackWhiteSpinDoneKey=roundKey;
-          renderBlackWhite(roomState);
+          renderBlackWhite(latestState);
         }
       },4300);
     }
