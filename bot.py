@@ -1,3 +1,4 @@
+
 import os
 import asyncio
 import random
@@ -12,6 +13,7 @@ from aiogram import Bot, Dispatcher, F
 from aiogram.types import (
     InlineQuery, InlineQueryResultArticle, InputTextMessageContent,
     InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery, Message,
+    ChosenInlineResult,
 )
 from aiogram.filters import CommandStart
 from aiogram.exceptions import TelegramBadRequest
@@ -40,6 +42,54 @@ dp = Dispatcher()
 games = {}
 ttt_locks = {}
 animal_locks = {}
+
+# Задачи анимации сердечка
+heart_tasks = {}
+
+
+# =============== HEART ANIMATION ===============
+
+async def animate_heart(inline_message_id):
+    frames = ["💓", "❤️", "💗", "❤️"]
+
+    task = asyncio.current_task()
+
+    try:
+        # Три цикла пульсации
+        for _ in range(3):
+            for emoji in frames:
+                await asyncio.sleep(1.5)
+
+                await bot.edit_message_text(
+                    inline_message_id=inline_message_id,
+                    text=emoji,
+                )
+
+    except TelegramBadRequest as error:
+        print(f"Heart animation stopped: {error}")
+
+    except asyncio.CancelledError:
+        raise
+
+    except Exception as error:
+        print(f"Heart animation error: {error}")
+
+    finally:
+        if heart_tasks.get(inline_message_id) is task:
+            heart_tasks.pop(inline_message_id, None)
+
+
+def start_heart_animation(inline_message_id):
+    old_task = heart_tasks.get(inline_message_id)
+
+    if old_task and not old_task.done():
+        old_task.cancel()
+
+    task = asyncio.create_task(
+        animate_heart(inline_message_id)
+    )
+
+    heart_tasks[inline_message_id] = task
 
 
 # =============== DATABASE ===============
@@ -354,6 +404,17 @@ async def inline_games(query: InlineQuery):
     search = query.query.strip().lower()
     results = []
 
+    # БЬЮЩЕЕСЯ СЕРДЕЧКО
+    if search in ("сердечко", "сердце", "heart"):
+        results.append(make_article(
+            "heart_animation",
+            "❤️ Бьющееся сердечко",
+            "Анимированное сердечко",
+            "❤️"
+        ))
+        await query.answer(results, cache_time=0, is_personal=True)
+        return
+
     if search == "бокс":
         results.append(make_article(
             "box_help", "🔒 Личная коробка", "Только для конкретного пользователя",
@@ -480,6 +541,23 @@ async def inline_games(query: InlineQuery):
         ))
 
     await query.answer(results, cache_time=0, is_personal=True)
+
+
+# =============== HEART INLINE RESULT HANDLER ===============
+
+@dp.chosen_inline_result()
+async def heart_chosen(result: ChosenInlineResult):
+    if result.result_id != "heart_animation":
+        return
+
+    if not result.inline_message_id:
+        print(
+            "Heart animation: inline_message_id unavailable. "
+            "Check Inline Feedback in BotFather."
+        )
+        return
+
+    start_heart_animation(result.inline_message_id)
 
 
 # =============== ROCK PAPER SCISSORS ===============
@@ -1032,6 +1110,8 @@ async def start(message: Message):
         "🎮 UGRAX Games\n\n"
         "Чтобы открыть список игр, напиши в любом чате:\n"
         "@UGRAXGamesBot\n\n"
+        "❤️ Бьющееся сердечко:\n"
+        "@UGRAXGamesBot сердечко\n\n"
         "📦 Обычная коробка для всех:\n"
         "@UGRAXGamesBot коробка секрет\n\n"
         "🔒 Личная коробка:\n"
@@ -1057,6 +1137,15 @@ async def on_startup(app):
 
 
 async def on_shutdown(app):
+    for task in list(heart_tasks.values()):
+        task.cancel()
+
+    if heart_tasks:
+        await asyncio.gather(
+            *heart_tasks.values(),
+            return_exceptions=True
+        )
+
     await bot.delete_webhook()
     await bot.session.close()
 
