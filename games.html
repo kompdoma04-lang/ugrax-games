@@ -126,6 +126,16 @@ button:focus-visible{outline:2px solid #9b8cff;outline-offset:3px}
 .profile-points div{display:grid;gap:1px}.profile-points small{color:#aab8d0;font-size:10px;letter-spacing:.07em;text-transform:uppercase}.profile-points b{font-size:18px;line-height:1.15;color:#f5f7ff;font-variant-numeric:tabular-nums}
 @media(max-width:620px){.profile-points{margin-top:15px;padding:8px 12px}.profile-points-icon{width:30px;height:30px}}
 
+
+.ai-mode-card{max-width:560px;margin:18px auto;padding:24px;border:1px solid #485477;border-radius:20px;background:linear-gradient(145deg,#1c2540,#111a2b);box-shadow:0 16px 38px #0005;text-align:center}
+.ai-mode-title{font-size:22px;font-weight:850;letter-spacing:-.03em;color:#f1f3ff}
+.ai-mode-card p{color:#aab8d0;font-size:13px;line-height:1.55;margin:9px auto 18px;max-width:420px}
+.ai-difficulty-label{display:block;color:#aab8d0;font-size:12px;margin:6px 0}
+.ai-difficulty{display:block;max-width:260px;margin:0 auto 15px}
+.ai-mode-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:10px}
+.ai-mode-actions button{min-width:170px;min-height:46px}
+@media(max-width:480px){.ai-mode-card{padding:18px 14px}.ai-mode-actions{display:grid}.ai-mode-actions button{width:100%}}
+
 </style>
 </head>
 <body>
@@ -149,11 +159,11 @@ button:focus-visible{outline:2px solid #9b8cff;outline-offset:3px}
       <div class="hero-core"><b>U</b><small>PLAY TOGETHER</small></div>
       <div class="float-card float-card-one"><span>🎲</span><b>Твой ход</b><small>Бросай и побеждай</small></div>
       <div class="float-card float-card-two"><span>⭕</span><b>На двоих</b><small>Пригласи друга</small></div>
-      <div class="float-card float-card-three"><span>🧠</span><b>Для компании</b><small>19 игр в каталоге</small></div>
+      <div class="float-card float-card-three"><span>🧠</span><b>Для компании</b><small>20 игр в каталоге</small></div>
       <div class="visual-spark spark-one">✦</div><div class="visual-spark spark-two">✧</div>
     </div>
   </section>
-  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>19</b> игр <i>·</i> выбери и начни</span></div>
+  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>20</b> игр <i>·</i> выбери и начни</span></div>
   <section class="grid" id="catalog">
     <button class="card" onclick="openGame('ttt')"><span class="arrow">↗</span><span class="emoji">⭕</span><b>Крестики-нолики</b><small>Два игрока · Комната по ссылке</small></button>
     <button class="card" onclick="openGame('rps')"><span class="arrow">↗</span><span class="emoji">✊</span><b>Камень, ножницы, бумага</b><small>Два игрока · Кто победит?</small></button>
@@ -234,7 +244,7 @@ function connect(){
 }
 function send(data){if(socket&&socket.readyState===1)socket.send(JSON.stringify(data));else notify('Нет соединения с сервером. Обнови страницу.')}
 function roomLink(id){return location.origin+location.pathname+'?room='+encodeURIComponent(id)}
-async function startCreate(game){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);send({action:'create',game,name});$('gamePanel').classList.remove('hidden');$('gameName').textContent=labels[game][0];$('gameSubtitle').textContent='Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
+async function startCreate(game,versusAi=false){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=$('aiDifficulty')?.value||'medium';send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});$('gamePanel').classList.remove('hidden');$('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
 async function startJoin(id){
   id=String(id||'').trim().toUpperCase();
   if(!/^[A-Z0-9_-]{5,16}$/.test(id)){notify('В ссылке неверный код комнаты. Попроси ведущего скопировать приглашение заново.');return;}
@@ -249,7 +259,27 @@ async function startJoin(id){
     send({action:'join',room:id,pid,name});
   }catch(e){notify(e.message);$('gameArea').innerHTML='<div class="notice">'+escapeHtml(e.message)+'</div><button class="primary" onclick="startJoin(\''+id+'\')">Попробовать снова</button>';}
 }
-function openGame(game){stopMiniTimers();if(['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','trivia','canvas','colorwheel','blackwhite'].includes(game)){startCreate(game);return}currentGame=game;$('gamePanel').classList.remove('hidden');$('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});if(game==='magic')renderMagic();if(game==='memory')startMemory();if(game==='guess')renderGuess();if(game==='reaction')renderReaction();if(game==='clicker')renderClicker();if(game==='quiz')startQuiz()}
+const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','trivia','canvas','blackwhite','colorwheel'];
+function openGame(game){
+  stopMiniTimers();
+  if(MULTIPLAYER_GAMES.includes(game)){
+    currentGame=game;$('gamePanel').classList.remove('hidden');
+    $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
+    $('players').innerHTML='';$('shareArea').innerHTML='';
+    const aiAllowed=game!=='colorwheel';
+    $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Позови компьютерного соперника или создай комнату для игры с другом.</p>'+ 
+      '<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>'+ 
+      '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'<button class="secondary" disabled>ИИ недоступен</button>')+ 
+      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">Цветовой барабан оставлен в режиме игры с друзьями.</div>')+'</div>';
+    $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});return;
+  }
+  currentGame=game;$('gamePanel').classList.remove('hidden');
+  $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
+  $('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';
+  $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
+  if(game==='magic')renderMagic();if(game==='memory')startMemory();if(game==='guess')renderGuess();
+  if(game==='reaction')renderReaction();if(game==='clicker')renderClicker();if(game==='quiz')startQuiz();
+}
 function closeGame(){stopMiniTimers();currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
 function handleMessage(m){if(m.type==='error'){notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share"><code>${roomLink(roomId)}</code><button class="secondary" onclick="copyInvite()">Скопировать приглашение</button></div>`;return}if(m.type==='state'){roomState=m;renderRoom();return}if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
 function copyText(text){navigator.clipboard?.writeText(text).then(()=>notify('Ссылка скопирована!')).catch(()=>notify(text))}function copyInvite(){copyText(roomLink(roomId))}
@@ -258,7 +288,7 @@ function action(data){send({action:data.action,...data})}
 function renderRoom(){
   if(!roomState)return;
   const s=roomState.state||{},players=roomState.players||[];
-  $('players').innerHTML=players.map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.id===roomState.you?' · ты':''}${p.alive===false?' · выбыл':''}${p.online?'':' · не в сети'}</span>`).join('');
+  $('players').innerHTML=players.map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.you?' · ты':''}${p.alive===false?' · выбыл':''}${p.online?'':' · не в сети'}</span>`).join('');
   if(!roomState.started){renderPartyLobby();return}
   if(crocInterval){clearInterval(crocInterval);crocInterval=null}
   if(currentGame==='ttt')renderTtt(s);
@@ -284,7 +314,7 @@ function renderPartyLobby(){
   $('gameArea').innerHTML=html;
 }
 
-function renderEnd(s){if(!roomState.finished)return '';const res=s.result||{};const ready=roomState.rematch_ready||[];const mine=ready.includes(roomState.you);const total=(roomState.players||[]).length;return `<div class="notice">🏁 ${escapeHtml(res.text||'Игра завершена')}</div><div class="notice">Готовы сыграть снова: ${ready.length}/${total}</div><div class="choices"><button class="primary" onclick="action({action:'rematch'})" ${mine?'disabled':''}>${mine?'✓ Ты готов — ждём остальных':'🔄 Играть снова'}</button><button class="secondary" onclick="closeGame()">Выйти в каталог</button></div>`}
+function renderEnd(s){if(!roomState.finished)return '';const res=s.result||{};const ready=roomState.rematch_ready||[];const mine=ready.includes(roomState.you);const total=roomState.ai_mode?(roomState.players||[]).filter(p=>!p.bot).length:(roomState.players||[]).length;return `<div class="notice">🏁 ${escapeHtml(res.text||'Игра завершена')}</div><div class="notice">Готовы сыграть снова: ${ready.length}/${total}</div><div class="choices"><button class="primary" onclick="action({action:'rematch'})" ${mine?'disabled':''}>${mine?'✓ Ты готов — ждём остальных':'🔄 Играть снова'}</button><button class="secondary" onclick="closeGame()">Выйти в каталог</button></div>`}
 function renderTtt(s){const board=s.board||Array(9).fill(null),role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mark=role===0?'X':'O';let html=`<div class="notice">${roomState.finished?((s.result||{}).text):`Сейчас ход: ${s.turn==='X'?'❌':'⭕'} · Ты играешь за ${mark==='X'?'❌':'⭕'}`}</div><div class="board">`;board.forEach((v,i)=>{const disabled=!!v||roomState.finished||!roomState.started||(s.turn!==mark);html+=`<button class="cell" ${disabled?'disabled':''} onclick="action({action:'move',index:${i}})">${v==='X'?'❌':v==='O'?'⭕':''}</button>`});html+='</div>';html+=renderEnd(s);$('gameArea').innerHTML=html}
 function renderRps(s){const picks=s.picks||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=picks[String(role)],names=['Камень','Бумага','Ножницы'],vals=['rock','paper','scissors'],em=['🪨','📄','✂️'];let html=roomState.finished?renderEnd(s):`<div class="notice">${mine?'Твой выбор принят. Ждём соперника.':'Выбери один вариант:'}</div><div class="choices">${vals.map((v,i)=>`<button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'${v}'})">${em[i]}<br><small>${names[i]}</small></button>`).join('')}</div>`;$('gameArea').innerHTML=html}
 function renderDice(s){const rolls=s.rolls||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=rolls[String(role)];let html='';if(roomState.finished){html=`<div class="dice-result">${rolls['0']??'—'} : ${rolls['1']??'—'}</div>${renderEnd(s)}`}else{html=`<div class="notice">${mine!==undefined?'Твой бросок сделан. Ждём второго игрока.':'Нажми кнопку, чтобы бросить кубик от 1 до 12.'}</div>${mine!==undefined?`<div class="dice-result">${mine}</div>`:''}<div class="choices"><button class="primary" ${mine!==undefined?'disabled':''} onclick="action({action:'roll'})">🎲 Бросить кубик</button></div>`}$('gameArea').innerHTML=html}
@@ -301,7 +331,10 @@ function renderAnimal(s){
   }else if(phase==='choose'){
     html='<div class="notice">Первый игрок выбирает животное…</div>';
   }else if(role===0){
-    html=`<div class="notice">Твоё загаданное животное: ${escapeHtml(animals[s.secret]||'')}<br>Отвечай на вопросы соперника.</div><div class="choices"><button class="primary" onclick="action({action:'answer',answer:'yes'})">✅ Да</button><button class="secondary" onclick="action({action:'answer',answer:'no'})">❌ Нет</button></div><div class="notice">Последний ответ: ${s.last_answer==='yes'?'✅ Да':s.last_answer==='no'?'❌ Нет':'—'}</div>`;
+    const prompt=roomState.ai_mode
+      ? (s.ai_guess!==undefined&&s.ai_guess!==null?`🤖 ИИ спрашивает: это ${escapeHtml(animals[s.ai_guess]||'это животное')}?`:'ИИ выбирает вариант…')
+      : 'Отвечай на вопросы соперника.';
+    html=`<div class="notice">Твоё загаданное животное: ${escapeHtml(animals[s.secret]||'')}<br>${prompt}</div><div class="choices"><button class="primary" onclick="action({action:'answer',answer:'yes'})">✅ Да</button><button class="secondary" onclick="action({action:'answer',answer:'no'})">❌ Нет</button></div><div class="notice">Последний ответ: ${s.last_answer==='yes'?'✅ Да':s.last_answer==='no'?'❌ Нет':'—'}</div>`;
   }else{
     html=`<div class="notice">Убирай животных, задавая вопросы первому игроку. Не нажми на загаданное!</div><div class="animal-grid">${remaining.map(i=>`<button class="animal" onclick="action({action:'remove_animal',index:${i}})">${escapeHtml(animals[i])}</button>`).join('')}</div><div class="notice">Последний ответ: ${s.last_answer==='yes'?'✅ Да':s.last_answer==='no'?'❌ Нет':'—'}</div>`;
   }
@@ -617,40 +650,76 @@ function shuffled(items){
   return a;
 }
 
-// Memory: match eight pairs.
+// Memory: play against a computer that remembers revealed cards.
 let memoryCards=[],memoryOpen=[],memoryMatched=[],memoryMoves=0,memoryLock=false;
+let memoryTurn='human',memoryPlayerScore=0,memoryAiScore=0,memoryKnown={};
 function startMemory(){
   stopMiniTimers();
   const icons=['🐶','🐱','🦊','🐼','🐸','🦁','🐵','🐧'];
   memoryCards=shuffled(icons.concat(icons));memoryOpen=[];memoryMatched=[];memoryMoves=0;memoryLock=false;
-  renderMemory();
+  memoryTurn='human';memoryPlayerScore=0;memoryAiScore=0;memoryKnown={};renderMemory();
+}
+function rememberMemoryCard(index){
+  const value=memoryCards[index];
+  if(!memoryKnown[value])memoryKnown[value]=[];
+  if(!memoryKnown[value].includes(index))memoryKnown[value].push(index);
 }
 function renderMemory(){
-  let html='<div class="mini-stat"><span>Ходы: '+memoryMoves+'</span><span>Пары: '+(memoryMatched.length/2)+'/8</span></div><div class="memory-grid">';
+  const done=memoryMatched.length===16;
+  let html='<div class="mini-stat"><span>Ты: '+memoryPlayerScore+' пар</span><span>🤖 ИИ: '+memoryAiScore+' пар</span></div><div class="mini-stat"><span>Твои ходы: '+memoryMoves+'</span><span>Найдено: '+(memoryMatched.length/2)+'/8</span></div><div class="memory-grid">';
   memoryCards.forEach((v,i)=>{
     const shown=memoryOpen.includes(i)||memoryMatched.includes(i);
-    html+='<button class="memory-tile" '+(memoryMatched.includes(i)?'disabled':'')+' onclick="flipMemory('+i+')">'+(shown?v:'?')+'</button>';
+    html+='<button class="memory-tile" '+(memoryMatched.includes(i)||memoryLock||memoryTurn!=="human"?'disabled':'')+' onclick="flipMemory('+i+')">'+(shown?v:'?')+'</button>';
   });
-  html+='</div><div class="notice">'+(memoryMatched.length===16?'🎉 Все пары найдены! Отличная память.':'Открывай по две карточки и ищи одинаковые.')+'</div><div class="choices"><button class="secondary" onclick="startMemory()">🔄 Новая игра</button></div>';
+  const result=done?(memoryPlayerScore>memoryAiScore?'🏆 Ты победил!':memoryPlayerScore<memoryAiScore?'🤖 ИИ победил!':'Ничья!'):'';
+  html+='</div><div class="notice">'+(done?'Все пары найдены. '+result:memoryTurn==='human'?'Твой ход: открой две карточки.':'🤖 ИИ вспоминает карточки и выбирает пару…')+'</div><div class="choices"><button class="secondary" onclick="startMemory()">🔄 Новая игра</button></div>';
   $('gameArea').innerHTML=html;
 }
 function flipMemory(i){
-  if(memoryLock||memoryOpen.includes(i)||memoryMatched.includes(i))return;
-  memoryOpen.push(i);
+  if(memoryLock||memoryTurn!=='human'||memoryOpen.includes(i)||memoryMatched.includes(i))return;
+  rememberMemoryCard(i);memoryOpen.push(i);
   if(memoryOpen.length===2){
-    memoryMoves++;memoryLock=true;renderMemory();
+    rememberMemoryCard(memoryOpen[1]);memoryMoves++;memoryLock=true;renderMemory();
     miniTimeout=setTimeout(()=>{
-      if(memoryCards[memoryOpen[0]]===memoryCards[memoryOpen[1]])memoryMatched.push(memoryOpen[0],memoryOpen[1]);
-      memoryOpen=[];memoryLock=false;miniTimeout=null;renderMemory();
+      const [a,b]=memoryOpen,matched=memoryCards[a]===memoryCards[b];
+      if(matched){memoryMatched.push(a,b);memoryPlayerScore++;}
+      memoryOpen=[];memoryLock=false;miniTimeout=null;
+      if(!matched&&memoryMatched.length!==16){memoryTurn='ai';renderMemory();miniTimeout=setTimeout(aiMemoryTurn,650);}
+      else renderMemory();
     },650);
   }else renderMemory();
+}
+function aiMemoryTurn(){
+  if(memoryTurn!=='ai'||memoryMatched.length===16)return;
+  const available=memoryCards.map((_,i)=>i).filter(i=>!memoryMatched.includes(i));
+  let pair=null;
+  for(const indices of Object.values(memoryKnown)){
+    const remaining=indices.filter(i=>!memoryMatched.includes(i));
+    if(remaining.length>=2){pair=remaining.slice(0,2);break;}
+  }
+  if(!pair){
+    const unknown=available.filter(i=>!Object.values(memoryKnown).some(list=>list.includes(i)));
+    const pool=unknown.length>=2?unknown:available;
+    const first=Math.floor(Math.random()*pool.length);
+    let second=Math.floor(Math.random()*(pool.length-1));if(second>=first)second++;
+    pair=[pool[first],pool[second]];
+  }
+  memoryOpen=pair;pair.forEach(rememberMemoryCard);memoryLock=true;renderMemory();
+  miniTimeout=setTimeout(()=>{
+    const [a,b]=memoryOpen;
+    const matched=memoryCards[a]===memoryCards[b];
+    if(matched){memoryMatched.push(a,b);memoryAiScore++;}
+    memoryOpen=[];memoryLock=false;miniTimeout=null;
+    if(matched&&memoryMatched.length!==16){memoryTurn='ai';renderMemory();miniTimeout=setTimeout(aiMemoryTurn,500);}
+    else{memoryTurn='human';renderMemory();}
+  },850);
 }
 
 // Guess the number.
 let guessSecret=0,guessAttempts=0;
 function renderGuess(){
   guessSecret=Math.floor(Math.random()*100)+1;guessAttempts=0;
-  $('gameArea').innerHTML='<div class="notice">Я загадал целое число от 1 до 100. Введи свой вариант.</div><div class="row"><input class="field" id="guessInput" type="number" min="1" max="100" placeholder="Твоё число" style="flex:1;min-width:130px"><button class="primary" onclick="submitGuess()">Проверить</button></div><div class="mini-stat"><span id="guessAttempts">Попытки: 0</span></div><div id="guessFeedback" class="notice">Подсказки появятся после первой попытки.</div><div class="choices"><button class="secondary" onclick="renderGuess()">Загадать новое число</button></div>';
+  $('gameArea').innerHTML='<div class="notice">🤖 Компьютер загадал число от 1 до 100. Попробуй его угадать.</div><div class="row"><input class="field" id="guessInput" type="number" min="1" max="100" placeholder="Твоё число" style="flex:1;min-width:130px"><button class="primary" onclick="submitGuess()">Проверить</button></div><div class="mini-stat"><span id="guessAttempts">Попытки: 0</span></div><div id="guessFeedback" class="notice">Подсказки появятся после первой попытки.</div><div class="choices"><button class="secondary" onclick="renderGuess()">Загадать новое число</button></div>';
   $('guessInput').addEventListener('keydown',e=>{if(e.key==='Enter')submitGuess();});
 }
 function submitGuess(){
@@ -665,10 +734,10 @@ function submitGuess(){
 }
 
 // Reaction test.
-let reactionPhase='ready',reactionStarted=0;
+let reactionPhase='ready',reactionStarted=0,reactionAiMs=0;
 function renderReaction(){
-  stopMiniTimers();reactionPhase='ready';
-  $('gameArea').innerHTML='<div id="reactionBox" class="notice" style="padding:42px 12px;font-size:20px">Нажми «Начать» и жди зелёного сигнала.</div><div class="choices"><button id="reactionButton" class="primary" onclick="reactionAction()">Начать</button></div><div id="reactionResult" class="notice">Не нажимай раньше времени!</div>';
+  stopMiniTimers();reactionPhase='ready';reactionAiMs=0;
+  $('gameArea').innerHTML='<div id="reactionBox" class="notice" style="padding:42px 12px;font-size:20px">Соревнуйся с виртуальным соперником.</div><div class="choices"><button id="reactionButton" class="primary" onclick="reactionAction()">Начать</button></div><div id="reactionResult" class="notice">Кто быстрее нажмёт после зелёного сигнала?</div>';
 }
 function reactionAction(){
   const btn=$('reactionButton'),box=$('reactionBox'),result=$('reactionResult');
@@ -677,7 +746,7 @@ function reactionAction(){
     box.style.background='#6b2638';box.textContent='Пока рано!';result.textContent='Жди сигнала и нажми как можно быстрее.';
     miniTimeout=setTimeout(()=>{
       if(reactionPhase!=='waiting')return;
-      reactionPhase='go';reactionStarted=performance.now();box.style.background='#174b3a';box.textContent='ЖМИ СЕЙЧАС!';btn.textContent='ЖМИ!';btn.className='primary';miniTimeout=null;
+      reactionPhase='go';reactionStarted=performance.now();reactionAiMs=210+Math.floor(Math.random()*181);box.style.background='#174b3a';box.textContent='ЖМИ СЕЙЧАС!';btn.textContent='ЖМИ!';btn.className='primary';miniTimeout=null;
     },1400+Math.random()*3600);
     return;
   }
@@ -686,22 +755,22 @@ function reactionAction(){
   }
   if(reactionPhase==='go'){
     const ms=Math.round(performance.now()-reactionStarted);reactionPhase='done';box.style.background='';box.textContent=ms+' мс';btn.textContent='Попробовать ещё';btn.className='primary';
-    result.textContent=ms<200?'Молниеносно!':ms<300?'Отличная реакция!':ms<450?'Хороший результат!':'Попробуй ещё раз и проверь себя.';
+    result.textContent=(ms<reactionAiMs?'🏆 Ты быстрее! ':'🤖 ИИ быстрее. ')+ms+' мс · ИИ: '+reactionAiMs+' мс.';
   }
 }
 
 // Ten-second clicker.
-let clickCount=0,clickDeadline=0;
+let clickCount=0,clickDeadline=0,clickAiCount=0;
 function renderClicker(){
   stopMiniTimers();clickCount=0;
   $('gameArea').innerHTML='<div class="big-number" id="clickCount">0</div><div class="mini-stat"><span id="clickTime">Время: 10.0 с</span></div><div class="game-progress"><i id="clickProgress" style="width:100%"></i></div><div class="choices"><button id="clickButton" class="primary" style="min-width:190px;padding:24px" onclick="tapClicker()" disabled>Сначала нажми «Старт»</button></div><div class="choices"><button class="secondary" onclick="startClicker()">▶ Старт на 10 секунд</button></div><div id="clickResult" class="notice">Нажимай как можно быстрее!</div>';
 }
 function startClicker(){
-  stopMiniTimers();clickCount=0;clickDeadline=Date.now()+10000;
+  stopMiniTimers();clickCount=0;clickAiCount=55+Math.floor(Math.random()*36);clickDeadline=Date.now()+10000;
   $('clickCount').textContent='0';$('clickTime').textContent='Время: 10.0 с';$('clickProgress').style.width='100%';$('clickButton').disabled=false;$('clickButton').textContent='НАЖИМАЙ!';$('clickResult').textContent='Поехали!';
   miniInterval=setInterval(()=>{
     const left=Math.max(0,clickDeadline-Date.now());$('clickTime').textContent='Время: '+(left/1000).toFixed(1)+' с';$('clickProgress').style.width=(left/10000*100)+'%';
-    if(left<=0){stopMiniTimers();$('clickButton').disabled=true;$('clickButton').textContent='Время вышло';$('clickResult').textContent='Результат: '+clickCount+' кликов. Попробуй побить свой рекорд!';}
+    if(left<=0){stopMiniTimers();$('clickButton').disabled=true;$('clickButton').textContent='Время вышло';$('clickResult').textContent='Ты: '+clickCount+' кликов · 🤖 ИИ: '+clickAiCount+'. '+(clickCount>clickAiCount?'🏆 Ты победил!':clickCount<clickAiCount?'ИИ победил!':'Ничья!');}
   },50);
 }
 function tapClicker(){if(Date.now()>=clickDeadline||!miniInterval)return;clickCount++;$('clickCount').textContent=String(clickCount);}
@@ -727,11 +796,11 @@ const quizBank=[
   ['Какой прибор измеряет температуру?',['Барометр','Термометр','Компас','Микроскоп'],1],
   ['Сколько будет 12 × 2?',['12','24','120','144'],1]
 ];
-let quizQuestions=[],quizIndex=0,quizScore=0,quizLocked=false;
-function startQuiz(){quizQuestions=shuffled(quizBank).slice(0,10);quizIndex=0;quizScore=0;quizLocked=false;renderQuiz();}
+let quizQuestions=[],quizIndex=0,quizScore=0,quizAiScore=0,quizAiCorrect=false,quizLocked=false;
+function startQuiz(){quizQuestions=shuffled(quizBank).slice(0,10);quizIndex=0;quizScore=0;quizAiScore=0;quizAiCorrect=false;quizLocked=false;renderQuiz();}
 function renderQuiz(){
   if(quizIndex>=quizQuestions.length){
-    $('gameArea').innerHTML='<div class="big-number">'+quizScore+'/10</div><div class="notice">'+(quizScore===10?'Идеально! Ни одной ошибки.':quizScore>=7?'Отличный результат!':quizScore>=4?'Неплохо! Можно попробовать ещё.':'Попробуй ещё раз — получится лучше!')+'</div><div class="choices"><button class="primary" onclick="startQuiz()">🔄 Новая викторина</button></div>';
+    $('gameArea').innerHTML='<div class="big-number">'+quizScore+'/10</div><div class="notice">🤖 ИИ: '+quizAiScore+'/10 · '+(quizScore>quizAiScore?'🏆 Ты победил!':quizScore<quizAiScore?'ИИ победил!':'Ничья!')+'</div><div class="notice">'+(quizScore===10?'Идеально! Ни одной ошибки.':quizScore>=7?'Отличный результат!':quizScore>=4?'Неплохо! Можно попробовать ещё.':'Попробуй ещё раз — получится лучше!')+'</div><div class="choices"><button class="primary" onclick="startQuiz()">🔄 Новая викторина</button></div>';
     return;
   }
   const q=quizQuestions[quizIndex];let html='<div class="mini-stat"><span>Вопрос '+(quizIndex+1)+' из 10</span><span>Правильно: '+quizScore+'</span></div><div class="game-progress"><i style="width:'+((quizIndex)/10*100)+'%"></i></div><h3 style="text-align:center;margin:22px 0">'+escapeHtml(q[0])+'</h3><div class="quiz-options">';
@@ -739,9 +808,9 @@ function renderQuiz(){
   html+='</div><div id="quizFeedback"></div>';$('gameArea').innerHTML=html;
 }
 function answerQuiz(index){
-  if(quizLocked)return;quizLocked=true;const q=quizQuestions[quizIndex],correct=index===q[2];if(correct)quizScore++;
+  if(quizLocked)return;quizLocked=true;const q=quizQuestions[quizIndex],correct=index===q[2];quizAiCorrect=Math.random()<0.76;if(correct)quizScore++;if(quizAiCorrect)quizAiScore++;
   document.querySelectorAll('.quiz-option').forEach((b,i)=>{b.disabled=true;if(i===q[2])b.style.borderColor='#70d6a0';else if(i===index)b.style.borderColor='#ff778e';});
-  $('quizFeedback').innerHTML='<div class="notice">'+(correct?'✅ Верно!':'❌ Не совсем. Правильный ответ: '+escapeHtml(q[1][q[2]]))+'</div><div class="choices"><button class="primary" onclick="nextQuiz()">Дальше →</button></div>';
+  $('quizFeedback').innerHTML='<div class="notice">'+(correct?'✅ Верно!':'❌ Не совсем. Правильный ответ: '+escapeHtml(q[1][q[2]]))+'</div><div class="notice">🤖 ИИ '+(quizAiCorrect?'ответил верно.':'ошибся.')+' · Счёт ИИ: '+quizAiScore+'</div><div class="choices"><button class="primary" onclick="nextQuiz()">Дальше →</button></div>';
 }
 function nextQuiz(){quizIndex++;quizLocked=false;renderQuiz();}
 
