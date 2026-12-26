@@ -15,7 +15,7 @@ ROOM_TTL = 3 * 60 * 60
 MAX_PLAYERS = 2
 PARTY_MAX_PLAYERS = 8
 PARTY_GAMES = {"mafia", "crocodile", "spy"}
-THREE_PLAYER_GAMES = {"trivia", "colorwheel"}
+THREE_PLAYER_GAMES = {"trivia", "colorwheel", "blackwhite"}
 COLLAB_GAMES = {"canvas"}
 TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "four", "battleship"}
 
@@ -130,6 +130,11 @@ def _initial_game_state(game):
             "picks": {}, "scores": {}, "result_color": None,
             "result_slot": None, "last_result": None,
         }
+    if game == "blackwhite":
+        return {
+            "phase": "choose", "round": 1, "total_rounds": 10,
+            "picks": {}, "scores": {}, "result_color": None,
+        }
     if game == "rps":
         return {"picks": {}}
     if game == "dice":
@@ -223,6 +228,13 @@ def _safe_state(room, player_id):
         state["picks_count"] = len(raw_picks)
         state["round_picks"] = dict(raw_picks) if room["state"].get("phase") == "reveal" else {}
 
+    if game == "blackwhite":
+        raw_picks = room["state"].get("picks", {})
+        state.pop("picks", None)
+        state["my_pick"] = raw_picks.get(player_id)
+        state["picks_count"] = len(raw_picks)
+        state["round_picks"] = dict(raw_picks) if room["state"].get("phase") == "reveal" else {}
+
     if game == "trivia":
         raw_questions = room["state"].get("questions", [])
         question_index = room["state"].get("question_index", 0)
@@ -301,6 +313,8 @@ def _safe_state(room, player_id):
         if game == "trivia":
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
         if game == "colorwheel":
+            item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
+        if game == "blackwhite":
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
         players.append(item)
 
@@ -691,6 +705,11 @@ async def _handle_room_action(room, player_id, action, data):
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
                 room["finished"] = False
                 room["started"] = True
+            elif room["game"] == "blackwhite":
+                room["state"] = _initial_game_state("blackwhite")
+                room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+                room["finished"] = False
+                room["started"] = True
             elif room["game"] == "crocodile":
                 room["state"] = _initial_game_state("crocodile")
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
@@ -728,6 +747,11 @@ async def _handle_room_action(room, player_id, action, data):
             _start_trivia(room)
         elif room["game"] == "colorwheel":
             room["state"] = _initial_game_state("colorwheel")
+            room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+            room["started"] = True
+            room["finished"] = False
+        elif room["game"] == "blackwhite":
+            room["state"] = _initial_game_state("blackwhite")
             room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
             room["started"] = True
             room["finished"] = False
@@ -921,6 +945,46 @@ async def _handle_room_action(room, player_id, action, data):
             state["result_color"] = None
             state["result_slot"] = None
             state["last_result"] = None
+            state["phase"] = "choose"
+            room["last_active"] = _now()
+            return None
+
+    if room["game"] == "blackwhite":
+        if action == "blackwhite_pick":
+            if state.get("phase") != "choose":
+                return "Выбор на этот раунд уже закрыт."
+            if player_id in state["picks"]:
+                return "Ты уже выбрал цвет. Ждём остальных."
+            color = str(data.get("color", ""))
+            if color not in {"black", "white"}:
+                return "Выбери чёрный или белый цвет."
+            state["picks"][player_id] = color
+            if len(state["picks"]) == len(players):
+                result = secrets.choice(("black", "white"))
+                state["result_color"] = result
+                state["phase"] = "reveal"
+                state["round_picks"] = dict(state["picks"])
+                for pid, pick in state["picks"].items():
+                    if pick == result:
+                        state["scores"][pid] = state["scores"].get(pid, 0) + 1
+                if state.get("round", 1) >= state.get("total_rounds", 10):
+                    room["finished"] = True
+                    best = max(state["scores"].values()) if state["scores"] else 0
+                    winners = [p["name"] for p in players if state["scores"].get(p["id"], 0) == best]
+                    winner_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
+                    state["result"] = {"text": f"10 раундов завершены! {winner_text}. Очки: {best}."}
+            room["last_active"] = _now()
+            return None
+
+        if action == "blackwhite_next":
+            if room.get("host") != player_id:
+                return "Следующий раунд может запустить только ведущий."
+            if state.get("phase") != "reveal" or room["finished"]:
+                return "Сначала завершите текущий раунд."
+            state["round"] = state.get("round", 1) + 1
+            state["picks"] = {}
+            state["round_picks"] = {}
+            state["result_color"] = None
             state["phase"] = "choose"
             room["last_active"] = _now()
             return None
