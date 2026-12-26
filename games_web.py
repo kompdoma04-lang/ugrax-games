@@ -1883,11 +1883,20 @@ async def games_websocket(request):
                     if isinstance(outcome, str):
                         await _send(ws, {"type": "error", "message": outcome})
                     elif isinstance(outcome, dict) and "draw_line" in outcome:
+                        # Canvas strokes are already drawn optimistically by the sender.
+                        # Send only the new segment to peers: broadcasting the full room
+                        # state for every pointer event forces clients to rebuild the
+                        # canvas and reattach pointer handlers, which causes visible lag.
                         payload = {"type": "draw_line", "line": outcome["draw_line"]}
-                        for participant in list(room["players"]):
-                            if participant.get("id") != current_player:
-                                await _send(participant.get("ws"), payload)
-                        await _broadcast(room)
+                        recipients = [
+                            _send(participant.get("ws"), payload)
+                            for participant in list(room["players"])
+                            if participant.get("id") != current_player
+                        ]
+                        if recipients:
+                            await asyncio.gather(*recipients)
+                        if room.get("game") != "canvas":
+                            await _broadcast(room)
                     elif isinstance(outcome, dict) and outcome.get("clear_canvas"):
                         for participant in list(room["players"]):
                             await _send(participant.get("ws"), {"type": "clear_canvas"})
