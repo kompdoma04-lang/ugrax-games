@@ -1,515 +1,1099 @@
 
 import os
+import asyncio
 import random
-import sqlite3
 import uuid
+import time
+import sqlite3
+import json
 from pathlib import Path
 
-import aiohttp
-
+from aiohttp import web
+from aiogram import Bot, Dispatcher, F
 from aiogram.types import (
-    InlineQuery,
-    InlineQueryResultArticle,
-    InlineQueryResultPhoto,
-    InlineQueryResultGif,
-    InputTextMessageContent,
+    InlineQuery, InlineQueryResultArticle, InputTextMessageContent,
+    InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery, Message,
 )
+from aiogram.filters import CommandStart
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_application
 
-DB_PATH = os.getenv("PODKAT_DB_PATH", "podkat.db")
-TENOR_API_KEY = os.getenv("TENOR_API_KEY", "")
-
-QUESTIONS = {
-    "день": [
-        "Как день прошёл? Было сегодня что-нибудь интересное?",
-        "Что сегодня подняло тебе настроение?",
-        "Какое событие за сегодня запомнилось больше всего?",
-        "Устал сегодня или день прошёл спокойно?",
-        "Чего сегодня хотелось больше всего?",
-        "Удалось сделать всё что планировал?",
-        "С кем сегодня было приятнее всего общаться?",
-        "Что бы ты хотел изменить в сегодняшнем дне?",
-        "Какое у тебя сейчас настроение?",
-        "Сегодня был хороший день или так себе?",
-        "Чего тебе сегодня не хватило?",
-        "Что сегодня было самым неожиданным?",
-        "Хотелось бы сейчас куда-нибудь уехать?",
-        "Что бы ты сейчас хотел услышать?",
-        "Есть о чём сегодня долго думал?",
-        "Как прошла твоя неделя?",
-        "Что сегодня заставило тебя улыбнуться?",
-        "Если бы можно было повторить сегодняшний день ты бы согласился?",
-        "Чего ждёшь от завтрашнего дня?",
-        "Какое событие сегодня хотелось бы запомнить?",
-        "Сегодня больше хотелось отдыхать или гулять?",
-        "Что сегодня было самым приятным?",
-        "Удалось сегодня поговорить с кем-то интересным?",
-        "Что сейчас больше всего занимает твои мысли?",
-    ],
-
-    "отношения": [
-        "Что для тебя самое важное в отношениях?",
-        "Смог бы встречаться с человеком на расстоянии?",
-        "Кто должен первым писать после ссоры?",
-        "Можно ли вернуть доверие после обмана?",
-        "Что важнее любовь или доверие?",
-        "Ты больше веришь словам или поступкам?",
-        "Считаешь ревность проявлением любви?",
-        "Что хуже игнор или холодное общение?",
-        "Как понять что человек действительно дорожит тобой?",
-        "Может ли дружба перерасти в любовь?",
-        "Нужно ли рассказывать друг другу абсолютно всё?",
-        "Что никогда нельзя допускать в отношениях?",
-        "Ты бы сделал первый шаг после ссоры?",
-        "Как думаешь отношения могут начаться с дружбы?",
-        "Что важнее проводить время вместе или переписываться?",
-        "Можно ли любить человека и не доверять ему?",
-        "Какой поступок может разрушить отношения?",
-        "Что делает отношения крепкими?",
-        "Должны ли у каждого быть личные границы?",
-        "Можно ли простить один и тот же поступок несколько раз?",
-        "Как думаешь противоположности притягиваются?",
-        "Что для тебя означает верность?",
-        "Сколько времени нужно чтобы узнать человека?",
-    ],
-
-    "любовь": [
-        "Веришь в любовь с первого взгляда?",
-        "Что может заставить тебя влюбиться?",
-        "Как думаешь любовь может длиться всю жизнь?",
-        "Ты когда-нибудь скучал по человеку просто так?",
-        "Что романтичнее прогулка ночью или встреча на рассвете?",
-        "Какой самый приятный комплимент можно услышать?",
-        "Веришь что у каждого есть свой человек?",
-        "Что важнее внешность или характер?",
-        "Ты бы признался в чувствах первым?",
-        "Можно ли влюбиться по переписке?",
-        "Какой поступок может растопить твоё сердце?",
-        "Ты больше любишь говорить о чувствах или показывать их?",
-        "Как понять что человек тебе действительно нравится?",
-        "Что милее держаться за руки или гулять вместе?",
-        "Может ли одна встреча изменить всё?",
-        "Что для тебя значит настоящая любовь?",
-        "Любовь должна быть спокойной или яркой?",
-        "Какой момент с любимым человеком хотелось бы запомнить?",
-        "Ты веришь в судьбу?",
-        "Что важнее красивые слова или маленькие поступки?",
-    ],
-
-    "знакомство": [
-        "Тебе легко первым начинать разговор?",
-        "Что первое замечаешь в новом человеке?",
-        "Любишь знакомиться в интернете?",
-        "Какая тема разговора тебе никогда не надоедает?",
-        "Ты больше любишь слушать или рассказывать?",
-        "Какой человек сразу вызывает доверие?",
-        "Что может испортить первое впечатление?",
-        "Тебе проще общаться лично или в переписке?",
-        "Любишь долгие разговоры перед сном?",
-        "Ты быстро привыкаешь к новым людям?",
-        "Какой самый необычный вопрос тебе задавали?",
-        "С кем тебе легче общаться с тихими или активными людьми?",
-        "Что помогает тебе раскрыться перед человеком?",
-        "Ты часто пишешь первым?",
-        "Как думаешь случайные знакомства бывают судьбоносными?",
-    ],
-
-    "пара": [
-        "Куда бы ты хотел отправиться вдвоём?",
-        "Кто в паре должен выбирать фильм?",
-        "Какой идеальный вечер для двоих?",
-        "Кто должен первым мириться после ссоры?",
-        "Любишь совместные прогулки?",
-        "Что лучше домашний вечер или прогулка по городу?",
-        "Какой подарок был бы самым приятным?",
-        "Нужно ли устраивать свидания спустя много лет?",
-        "Паре обязательно иметь общие увлечения?",
-        "Что важнее совместные планы или личное пространство?",
-        "Какое свидание ты бы никогда не забыл?",
-        "Любишь неожиданные сюрпризы?",
-        "Кто должен выбирать место для свидания?",
-        "Что делает отношения по-настоящему крепкими?",
-        "Хотел бы путешествовать вместе?",
-    ],
-
-    "подкат": [
-        "Ты случайно не умеешь останавливать время? Рядом с тобой оно летит незаметно",
-        "Можно задать вопрос? Почему после нашего общения настроение становится лучше?",
-        "Ты всегда такой интересный человек или мне сегодня повезло?",
-        "Я хотел придумать повод написать тебе но решил просто написать",
-        "Как думаешь случайности существуют? А то я рад что мы познакомились",
-        "У тебя есть секрет как так легко поднимать настроение?",
-        "Можно узнать тебя поближе? Кажется нам есть о чём поговорить",
-        "Ты веришь в совпадения? Мне кажется наше знакомство не просто так",
-        "Можно украсть немного твоего времени для хорошего разговора?",
-        "Кажется мне нужен повод написать тебе каждый день",
-        "Ты умеешь делать обычный день немного лучше",
-        "Как насчёт того чтобы однажды вместе встретить закат?",
-        "Мне кажется с тобой даже обычный разговор может стать особенным",
-        "Можно познакомиться поближе? Ты показался мне интересным человеком",
-        "У тебя случайно нет свободного места для ещё одного приятного знакомства?",
-    ],
-
-    "настроение": [
-        "Что может моментально поднять тебе настроение?",
-        "Когда тебе грустно ты хочешь побыть один или поговорить?",
-        "Чего тебе сейчас больше всего хочется?",
-        "Ты часто скрываешь своё настоящее настроение?",
-        "Что помогает отвлечься от плохого дня?",
-        "Когда ты последний раз смеялся до слёз?",
-        "Какой момент заставляет тебя чувствовать себя счастливым?",
-        "Любишь когда о тебе заботятся без просьб?",
-        "Что может сделать твой день намного лучше?",
-        "Ты больше живёшь сегодняшним днём или думаешь о будущем?",
-        "Какой человек способен успокоить тебя одним сообщением?",
-        "Тебе нравится когда спрашивают как ты себя чувствуешь?",
-        "Что сейчас сделало бы тебя немного счастливее?",
-        "Ты легко рассказываешь о своих переживаниях?",
-        "Какой маленький поступок может сильно порадовать тебя?",
-    ],
-}
-
-ALIASES = {
-    "день": "день",
-    "дня": "день",
-    "как день": "день",
-    "отношения": "отношения",
-    "отношение": "отношения",
-    "любовь": "любовь",
-    "любви": "любовь",
-    "знакомство": "знакомство",
-    "знакомства": "знакомство",
-    "пара": "пара",
-    "для пары": "пара",
-    "подкат": "подкат",
-    "подкаты": "подкат",
-    "настроение": "настроение",
-}
-
-CATEGORY_TITLES = {
-    "день": "🌤 Вопрос про день",
-    "отношения": "❤️ Вопрос про отношения",
-    "любовь": "💕 Вопрос про любовь",
-    "знакомство": "💬 Вопрос для знакомства",
-    "пара": "🥰 Вопрос для пары",
-    "подкат": "💌 Случайный подкат",
-    "настроение": "💭 Вопрос про настроение",
-}
-
-PHOTO_ALIASES = {
-    "мопс": "all",
-    "мопсы": "all",
-    "милыймопс": "cute",
-    "милый мопс": "cute",
-    "смешноймопс": "funny",
-    "смешной мопс": "funny",
-}
-
-GIF_ALIASES = {
-    "гифмопс",
-    "гиф мопс",
-    "гифки мопсов",
-    "гифмопсы",
-}
+# Подключение модуля подкатов и мопсов
+from podkat import handle_podkat_inline
 
 
-# --------------------------------------------------
-# DATABASE
-# --------------------------------------------------
+# =============== SETTINGS ===============
 
-def connect_db():
-    path = Path(DB_PATH)
-    if str(path.parent) != ".":
-        path.parent.mkdir(parents=True, exist_ok=True)
+TOKEN = os.getenv("BOT_TOKEN")
+BASE_URL = os.getenv("WEBHOOK_BASE_URL") or os.getenv("RENDER_EXTERNAL_URL")
+SECRET = os.getenv("WEBHOOK_SECRET")
+WEBHOOK_PATH = "/telegram-webhook"
+GAME_TTL = 3 * 60 * 60
+DB_PATH = os.getenv("BOX_DB_PATH", "boxes.db")
+
+if not TOKEN:
+    raise RuntimeError("BOT_TOKEN is missing")
+if not BASE_URL:
+    raise RuntimeError("WEBHOOK_BASE_URL is missing")
+if not SECRET:
+    raise RuntimeError("WEBHOOK_SECRET is missing")
+
+bot = Bot(token=TOKEN)
+dp = Dispatcher()
+
+games = {}
+ttt_locks = {}
+animal_locks = {}
+
+
+# =============== DATABASE ===============
+
+def db_connect():
     return sqlite3.connect(DB_PATH, timeout=30)
 
 
 def init_database():
-    with connect_db() as db:
+    Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+    with db_connect() as db:
         db.execute("""
-            CREATE TABLE IF NOT EXISTS question_history (
-                user_id INTEGER NOT NULL,
-                category TEXT NOT NULL,
-                question TEXT NOT NULL,
-                PRIMARY KEY (user_id, category, question)
+            CREATE TABLE IF NOT EXISTS boxes (
+                id TEXT PRIMARY KEY, secret TEXT NOT NULL, target TEXT,
+                private INTEGER NOT NULL, created REAL NOT NULL, expires REAL NOT NULL
             )
         """)
         db.execute("""
-            CREATE TABLE IF NOT EXISTS media_history (
-                user_id INTEGER NOT NULL,
-                category TEXT NOT NULL,
-                url TEXT NOT NULL,
-                PRIMARY KEY (user_id, category, url)
+            CREATE TABLE IF NOT EXISTS games (
+                id TEXT PRIMARY KEY, data TEXT NOT NULL, created REAL NOT NULL
             )
         """)
+        columns = [row[1] for row in db.execute("PRAGMA table_info(boxes)").fetchall()]
+        if "private" not in columns:
+            db.execute("ALTER TABLE boxes ADD COLUMN private INTEGER NOT NULL DEFAULT 1")
+        db.commit()
+    load_games()
+    print("Database initialized!")
+
+
+# =============== GAME STORAGE ===============
+
+def normalize_game(game):
+    for field in ("names", "choices", "rolled", "coin_choices"):
+        if field in game and isinstance(game[field], dict):
+            game[field] = {int(k): v for k, v in game[field].items()}
+    if "rolling" in game:
+        rolling = set(game["rolling"])
+        for uid in rolling:
+            if uid not in game.get("rolled", {}):
+                game.setdefault("rolled", {})[uid] = random.randint(1, 6)
+        game["rolling"] = set()
+    if game.get("type") == "animal":
+        game.setdefault("finished", False)
+        game.setdefault("answers", 0)
+        game.setdefault("remaining", list(range(len(game.get("animals", [])))))
+    return game
+
+
+def save_game(gid):
+    game = games.get(gid)
+    if not game:
+        return
+    data = json.dumps(game, ensure_ascii=False, default=list)
+    with db_connect() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO games (id, data, created) VALUES (?, ?, ?)",
+            (gid, data, game["created"]),
+        )
         db.commit()
 
 
-init_database()
+def load_games():
+    now = time.time()
+    with db_connect() as db:
+        rows = db.execute("SELECT id, data, created FROM games").fetchall()
+        db.execute("DELETE FROM games WHERE created < ?", (now - GAME_TTL,))
+        db.commit()
+    for gid, raw_data, created in rows:
+        if now - created > GAME_TTL:
+            continue
+        try:
+            games[gid] = normalize_game(json.loads(raw_data))
+        except Exception as error:
+            print(f"Could not restore game {gid}: {error}")
+    print(f"Restored {len(games)} games")
 
 
-def get_question(user_id, category):
-    questions = QUESTIONS[category]
+def get_game(gid):
+    game = games.get(gid)
+    if game is None:
+        try:
+            with db_connect() as db:
+                row = db.execute(
+                    "SELECT data, created FROM games WHERE id = ?", (gid,)
+                ).fetchone()
+            if not row:
+                return None
+            raw_data, created = row
+            if time.time() - created > GAME_TTL:
+                remove_game(gid)
+                return None
+            game = normalize_game(json.loads(raw_data))
+            games[gid] = game
+        except Exception as error:
+            print(f"Game recovery error {gid}: {error}")
+            return None
+    if time.time() - game["created"] > GAME_TTL:
+        remove_game(gid)
+        return None
+    return game
 
-    with connect_db() as db:
-        used = {
-            row[0] for row in db.execute(
-                "SELECT question FROM question_history "
-                "WHERE user_id=? AND category=?",
-                (user_id, category)
-            ).fetchall()
+
+def create_game(game_type, **extra):
+    gid = uuid.uuid4().hex[:8]
+    games[gid] = {
+        "type": game_type, "created": time.time(),
+        "players": [], "names": {}, **extra,
+    }
+    save_game(gid)
+    return gid
+
+
+def remove_game(gid):
+    games.pop(gid, None)
+    with db_connect() as db:
+        db.execute("DELETE FROM games WHERE id = ?", (gid,))
+        db.commit()
+
+
+# =============== BOX DATABASE ===============
+
+def create_box(gid, secret_text, target=None):
+    now = time.time()
+    with db_connect() as db:
+        db.execute("""
+            INSERT INTO boxes (id, secret, target, private, created, expires)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """, (gid, secret_text, target, 1 if target else 0, now, now + GAME_TTL))
+        db.commit()
+
+
+def get_box(gid):
+    now = time.time()
+    with db_connect() as db:
+        row = db.execute("""
+            SELECT id, secret, target, private, created, expires
+            FROM boxes WHERE id = ?
+        """, (gid,)).fetchone()
+        if not row:
+            return None
+        if now >= row[5]:
+            db.execute("DELETE FROM boxes WHERE id = ?", (gid,))
+            db.commit()
+            return None
+        return {
+            "id": row[0], "secret": row[1], "target": row[2],
+            "private": bool(row[3]), "created": row[4], "expires": row[5],
         }
 
-        available = [q for q in questions if q not in used]
 
-        if not available:
-            db.execute(
-                "DELETE FROM question_history WHERE user_id=? AND category=?",
-                (user_id, category)
-            )
-            available = list(questions)
-
-        question = random.choice(available)
-
-        db.execute(
-            "INSERT INTO question_history VALUES (?, ?, ?)",
-            (user_id, category, question)
-        )
-        db.commit()
-
-    return question
-
-
-def media_was_used(user_id, category, url):
-    with connect_db() as db:
-        return db.execute(
-            "SELECT 1 FROM media_history WHERE user_id=? AND category=? AND url=?",
-            (user_id, category, url)
-        ).fetchone() is not None
-
-
-def save_media(user_id, category, url):
-    with connect_db() as db:
-        db.execute(
-            "INSERT OR IGNORE INTO media_history VALUES (?, ?, ?)",
-            (user_id, category, url)
-        )
+def delete_box(gid):
+    with db_connect() as db:
+        db.execute("DELETE FROM boxes WHERE id = ?", (gid,))
         db.commit()
 
 
-# --------------------------------------------------
-# PUG PHOTOS
-# --------------------------------------------------
-
-async def get_pug_photo(user_id, category):
-    timeout = aiohttp.ClientTimeout(total=12)
-
-    async with aiohttp.ClientSession(timeout=timeout) as session:
-        for _ in range(10):
-            try:
-                async with session.get(
-                    "https://dog.ceo/api/breed/pug/images/random"
-                ) as response:
-                    if response.status != 200:
-                        continue
-
-                    data = await response.json()
-                    url = data.get("message")
-
-                    if not url or not url.lower().endswith(
-                        (".jpg", ".jpeg", ".png")
-                    ):
-                        continue
-
-                    if media_was_used(user_id, category, url):
-                        continue
-
-                    save_media(user_id, category, url)
-                    return url
-
-            except (aiohttp.ClientError, TimeoutError, ValueError):
-                continue
-
-    return None
+def format_remaining(expires):
+    seconds = max(0, int(expires - time.time()))
+    hours, rem = divmod(seconds, 3600)
+    minutes, secs = divmod(rem, 60)
+    if hours:
+        return f"{hours} ч. {minutes} мин."
+    if minutes:
+        return f"{minutes} мин. {secs} сек."
+    return f"{secs} сек."
 
 
-async def pug_photo_result(query, category):
-    user_id = query.from_user.id
-    url = await get_pug_photo(user_id, category)
+# =============== HELPERS ===============
 
-    if not url:
-        result = InlineQueryResultArticle(
-            id=str(uuid.uuid4()),
-            title="🐶 Пока нет новой фотографии",
-            description="Попробуй ещё раз",
-            input_message_content=InputTextMessageContent(
-                message_text="🐶 Не удалось получить фотографию мопса. Попробуй ещё раз!"
-            )
-        )
-    else:
-        title = {
-            "all": "🐶 Случайный мопс",
-            "cute": "🥰 Милый мопс",
-            "funny": "😂 Случайный мопс",
-        }.get(category, "🐶 Мопс")
+def new_id():
+    return uuid.uuid4().hex[:8]
 
-        result = InlineQueryResultPhoto(
-            id=str(uuid.uuid4()),
-            photo_url=url,
-            thumbnail_url=url,
-            title=title,
-            description="Случайная фотография мопса"
-        )
 
-    await query.answer(
-        [result],
-        cache_time=0,
-        is_personal=True
+def player_name(user):
+    return user.full_name or user.username or "Игрок"
+
+
+def make_article(gid, title, description, text, keyboard=None):
+    return InlineQueryResultArticle(
+        id=gid, title=title, description=description,
+        input_message_content=InputTextMessageContent(message_text=text),
+        reply_markup=keyboard,
     )
 
 
-# --------------------------------------------------
-# PUG GIFS
-# --------------------------------------------------
-
-async def get_pug_gif(user_id):
-    if not TENOR_API_KEY:
-        return None
-
-    timeout = aiohttp.ClientTimeout(total=15)
-    params = {
-        "key": TENOR_API_KEY,
-        "client_key": "UGRAXGames",
-        "q": "funny pug dog",
-        "limit": 20,
-        "media_filter": "gif",
-    }
-
-    async with aiohttp.ClientSession(timeout=timeout) as session:
-        try:
-            async with session.get(
-                "https://tenor.googleapis.com/v2/search",
-                params=params
-            ) as response:
-                if response.status != 200:
-                    return None
-
-                data = await response.json()
-                results = data.get("results", [])
-
-                random.shuffle(results)
-
-                for item in results:
-                    formats = item.get("media_formats", {})
-                    gif = formats.get("gif", {})
-                    thumb = formats.get("tinygif") or formats.get("gif", {})
-                    url = gif.get("url")
-                    thumbnail = thumb.get("url")
-
-                    if not url or not thumbnail:
-                        continue
-
-                    if media_was_used(user_id, "gif", url):
-                        continue
-
-                    save_media(user_id, "gif", url)
-                    return url, thumbnail
-
-                # Все найденные GIF уже показывались — начинаем новый цикл
-                if results:
-                    with connect_db() as db:
-                        db.execute(
-                            "DELETE FROM media_history WHERE user_id=? AND category=?",
-                            (user_id, "gif")
-                        )
-                        db.commit()
-
-                    item = random.choice(results)
-                    formats = item.get("media_formats", {})
-                    gif = formats.get("gif", {})
-                    thumb = formats.get("tinygif") or gif
-                    url = gif.get("url")
-                    thumbnail = thumb.get("url")
-
-                    if url and thumbnail:
-                        save_media(user_id, "gif", url)
-                        return url, thumbnail
-
-        except (aiohttp.ClientError, TimeoutError, ValueError):
-            return None
-
-    return None
+async def safe_edit(call, text, keyboard=None):
+    if not call.inline_message_id:
+        return
+    try:
+        await bot.edit_message_text(
+            inline_message_id=call.inline_message_id,
+            text=text, reply_markup=keyboard,
+        )
+    except TelegramBadRequest as error:
+        print(f"Message edit failed: {error}")
 
 
-async def pug_gif_result(query):
-    media = await get_pug_gif(query.from_user.id)
+def join_keyboard(prefix, gid, label="🎮 Присоединиться"):
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text=label, callback_data=f"{prefix}:join:{gid}")
+    ]])
 
-    if not media:
-        if not TENOR_API_KEY:
-            message = (
-                "🐶 Для GIF с мопсами пока не настроен источник.\n\n"
-                "Нужно добавить TENOR_API_KEY в Environment на Render."
+
+# =============== KEYBOARDS ===============
+
+def rps_keyboard(gid):
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="🪨 Камень", callback_data=f"r:pick:{gid}:rock"),
+        InlineKeyboardButton(text="📄 Бумага", callback_data=f"r:pick:{gid}:paper"),
+        InlineKeyboardButton(text="✂️ Ножницы", callback_data=f"r:pick:{gid}:scissors"),
+    ]])
+
+
+def ttt_keyboard(gid, board, winning_line=None):
+    winning_line = winning_line or []
+    buttons = []
+    for i, value in enumerate(board):
+        label = f"🔴{value}" if i in winning_line else (value or "▫️")
+        buttons.append(InlineKeyboardButton(
+            text=label, callback_data=f"t:move:{gid}:{i}"
+        ))
+    return InlineKeyboardMarkup(inline_keyboard=[
+        buttons[0:3], buttons[3:6], buttons[6:9]
+    ])
+
+
+def coin_keyboard(gid):
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="🪙 Орёл", callback_data=f"c:pick:{gid}:heads"),
+        InlineKeyboardButton(text="⚫ Решка", callback_data=f"c:pick:{gid}:tails"),
+    ]])
+
+
+# =============== ANIMALS DATABASE ===============
+
+ANIMAL_POOL = [
+    "🐶 Собака", "🐱 Кошка", "🐻 Медведь", "🦊 Лиса", "🐺 Волк",
+    "🐰 Кролик", "🦁 Лев", "🐯 Тигр", "🐸 Лягушка", "🐵 Обезьяна",
+    "🐼 Панда", "🐨 Коала", "🐮 Корова", "🐷 Свинья", "🐴 Лошадь",
+    "🐘 Слон", "🦒 Жираф", "🦓 Зебра", "🐧 Пингвин", "🐬 Дельфин",
+    "🦈 Акула", "🐊 Крокодил", "🐢 Черепаха", "🐍 Змея", "🦅 Орёл",
+    "🦉 Сова", "🦜 Попугай", "🦚 Павлин", "🦩 Фламинго", "🦢 Лебедь",
+    "🦆 Утка", "🐔 Курица", "🐓 Петух", "🦃 Индейка", "🦇 Летучая мышь",
+    "🐿️ Белка", "🦔 Ёж", "🦝 Енот", "🦡 Барсук", "🦨 Скунс",
+    "🦦 Выдра", "🦥 Ленивец", "🦘 Кенгуру", "🐪 Верблюд", "🦏 Носорог",
+    "🦛 Бегемот", "🐃 Буйвол", "🐂 Бык", "🐑 Овца", "🐐 Коза",
+    "🦌 Олень", "🫎 Лось", "🐗 Кабан", "🐀 Крыса", "🐁 Мышь",
+    "🐹 Хомяк", "🦫 Бобр", "🦙 Лама", "🦣 Мамонт", "🐆 Леопард",
+    "🐅 Ягуар", "🐆 Гепард", "🦍 Горилла", "🦧 Орангутан", "🐒 Мартышка",
+    "🐜 Муравей", "🐝 Пчела", "🦋 Бабочка", "🐌 Улитка", "🪲 Жук",
+    "🦂 Скорпион", "🕷️ Паук", "🐙 Осьминог", "🦑 Кальмар", "🦀 Краб",
+    "🦞 Лобстер", "🦐 Креветка", "🐠 Рыба", "🐡 Рыба-шар", "🐳 Кит",
+    "🐋 Синий кит", "🦭 Тюлень", "🦎 Ящерица", "🦖 Динозавр",
+    "🦕 Длинношеий динозавр", "🦤 Дронт", "🐦 Воробей", "🐦‍⬛ Ворон",
+    "🦬 Зубр", "🐏 Баран", "🐎 Мустанг", "🦫 Капибара", "🐒 Лемур",
+    "🦔 Дикобраз", "🐦 Журавль", "🐦 Аист", "🦉 Филин", "🐩 Пудель",
+    "🐈‍⬛ Чёрная кошка", "🦌 Северный олень", "🐕 Дикая собака",
+    "🦮 Собака-поводырь", "🐦 Тукан", "🦚 Фазан", "🦇 Крылан",
+    "🐊 Аллигатор", "🐍 Питон", "🦎 Хамелеон", "🐟 Лосось",
+    "🐟 Форель", "🐠 Рыба-клоун", "🐬 Морская свинья", "🦜 Какаду",
+    "🐦 Синица", "🐦 Голубь", "🦅 Сокол", "🦅 Ястреб", "🦢 Гусь",
+    "🐐 Горный козёл", "🦌 Косуля", "🐾 Росомаха", "🦦 Морская выдра",
+    "🐿️ Бурундук", "🐀 Песчанка", "🐹 Морская свинка", "🐒 Шимпанзе",
+    "🐜 Термит", "🪰 Муха", "🦟 Комар", "🪳 Таракан", "🦗 Сверчок",
+    "🐛 Гусеница", "🐞 Божья коровка", "🪱 Червь", "🪼 Медуза",
+    "🪸 Коралловый полип", "🐚 Морская раковина", "🐌 Морской слизень",
+]
+ANIMAL_COUNT = 20
+
+
+def create_animal_game():
+    selected = random.sample(ANIMAL_POOL, ANIMAL_COUNT)
+    return create_game(
+        "animal", secret=None, animals=selected,
+        remaining=list(range(ANIMAL_COUNT)), answers=0, finished=False,
+    )
+
+
+def animal_secret_keyboard(gid, animals):
+    rows = []
+    for i in range(0, len(animals), 4):
+        rows.append([
+            InlineKeyboardButton(
+                text=animals[index], callback_data=f"a:secret:{gid}:{index}"
+            )
+            for index in range(i, min(i + 4, len(animals)))
+        ])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def animal_play_keyboard(gid, animals, remaining):
+    rows = [[
+        InlineKeyboardButton(text="✅ Да", callback_data=f"a:answer:{gid}:yes"),
+        InlineKeyboardButton(text="❌ Нет", callback_data=f"a:answer:{gid}:no"),
+    ]]
+    for i in range(0, len(animals), 4):
+        rows.append([
+            InlineKeyboardButton(
+                text=animals[index] if index in remaining else "❌",
+                callback_data=f"a:remove:{gid}:{index}",
+            )
+            for index in range(i, min(i + 4, len(animals)))
+        ])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+# =============== INLINE MENU ===============
+
+@dp.inline_query()
+async def inline_games(query: InlineQuery):
+
+    # Сначала проверяем подкат, вопросы и мопсов.
+    # Если запрос обработан, дальше игры его не получают.
+    if await handle_podkat_inline(query):
+        return
+
+    search = query.query.strip().lower()
+    results = []
+
+    if search == "бокс":
+        results.append(make_article(
+            "box_help", "🔒 Личная коробка", "Только для конкретного пользователя",
+            "🔒 Личная коробка:\n\n@UGRAXGamesBot бокс @username секрет\n\n"
+            "Открыть её сможет только указанный пользователь.\n⏳ Коробка действует 3 часа."
+        ))
+        await query.answer(results, cache_time=0, is_personal=True)
+        return
+
+    if search == "коробка":
+        results.append(make_article(
+            "box_public_help", "📦 Обычная коробка", "Доступна всем",
+            "📦 Обычная коробка:\n\n@UGRAXGamesBot коробка секрет\n\n"
+            "Секрет увидит только тот, кто нажмёт кнопку.\n⏳ Коробка действует 3 часа."
+        ))
+        await query.answer(results, cache_time=0, is_personal=True)
+        return
+
+    if search.startswith("бокс ") or search.startswith("коробка "):
+        parts = query.query.strip().split(maxsplit=2)
+        command = parts[0].lower()
+        if len(parts) < 2 or not parts[-1].strip():
+            results.append(make_article(
+                "box_error", "❗ Не хватает текста", "Добавь секретное сообщение",
+                "Примеры:\n\n@UGRAXGamesBot коробка Привет!\n"
+                "@UGRAXGamesBot бокс @username Привет!"
+            ))
+        elif command == "коробка":
+            secret_text = " ".join(parts[1:])[:120]
+            gid = new_id()
+            create_box(gid, secret_text)
+            results.append(make_article(
+                f"box_{gid}", "📦 Обычная коробка", "Открыть смогут все",
+                "📦 Тебе отправили коробку!\n\nНажми кнопку, чтобы открыть секрет.\n"
+                "Секрет увидит только нажавший.\n⏳ Срок действия — 3 часа.",
+                InlineKeyboardMarkup(inline_keyboard=[[
+                    InlineKeyboardButton(text="🔓 Открыть коробку", callback_data=f"b:open:{gid}")
+                ]])
+            ))
+        elif command == "бокс":
+            if len(parts) < 3 or not parts[1].startswith("@"):
+                results.append(make_article(
+                    "box_error", "❗ Неправильный формат", "Нужно: бокс @username секрет",
+                    "Пример:\n@UGRAXGamesBot бокс @username Привет!"
+                ))
+            else:
+                target = parts[1][1:].lower()
+                secret_text = parts[2][:120]
+                gid = new_id()
+                create_box(gid, secret_text, target)
+                results.append(make_article(
+                    f"box_{gid}", "🔒 Личная коробка", f"Открыть сможет только @{target}",
+                    "🔒 Тебе отправили личную коробку!\n\nНажми кнопку, чтобы открыть её.\n"
+                    "⏳ Срок действия — 3 часа.",
+                    InlineKeyboardMarkup(inline_keyboard=[[
+                        InlineKeyboardButton(text="🔓 Открыть коробку", callback_data=f"b:open:{gid}")
+                    ]])
+                ))
+        await query.answer(results, cache_time=0, is_personal=True)
+        return
+
+    if search in ("кубик", "кубики", "dice"):
+        gid = create_game("dice", rolled={}, rolling=set())
+        results.append(make_article(
+            f"dice_{gid}", "🎲 Бросок кубика", "Кто выбросит больше?",
+            "🎲 Бросок кубика!\n\nДва игрока бросают кубик. У кого число больше — тот победил!",
+            join_keyboard("d", gid, "🎲 Играть")
+        ))
+    elif search in ("орел", "орёл", "решка", "монетка", "монета"):
+        gid = create_game("coin", coin_choices={}, resolving=False)
+        results.append(make_article(
+            f"coin_{gid}", "🪙 Орёл или решка", "Оба игрока выбирают сторону",
+            "🪙 Орёл или решка!\n\nОба игрока выбирают сторону монетки.\nЗатем бот подбрасывает монетку!",
+            join_keyboard("c", gid, "🪙 Играть")
+        ))
+    elif search in ("животное", "животные", "угадай животное"):
+        gid = create_animal_game()
+        results.append(make_article(
+            f"animal_{gid}", "🐾 Угадай животное", "Задавай вопросы и исключай варианты",
+            "🐾 Угадай животное!\n\nПервый игрок загадывает животное.\n"
+            "Второй задаёт вопросы, а первый отвечает Да/Нет.\n"
+            "Второй постепенно убирает неподходящих животных.",
+            join_keyboard("a", gid, "🐾 Играть")
+        ))
+    elif not search:
+        gid = create_game("rps", choices={})
+        results.append(make_article(
+            f"rps_{gid}", "✊ Камень, ножницы, бумага", "Сразись с другим игроком",
+            "✊ Камень, ножницы, бумага!\n\nДва игрока выбирают ход. Побеждает сильнейший!",
+            join_keyboard("r", gid, "✊ Играть")
+        ))
+        gid = create_game("ttt", board=[""] * 9, turn="X")
+        results.append(make_article(
+            f"ttt_{gid}", "⭕ Крестики-нолики", "Игра для двух игроков",
+            "⭕ Крестики-нолики!\n\nСобери три символа в ряд!",
+            join_keyboard("t", gid, "⭕ Играть")
+        ))
+        gid = create_animal_game()
+        results.append(make_article(
+            f"animal_{gid}", "🐾 Угадай животное", "Загадай животное, а соперник исключит варианты",
+            "🐾 Угадай животное!\n\nПервый игрок загадывает животное.\n"
+            "Второй задаёт вопросы и убирает неподходящие варианты.",
+            join_keyboard("a", gid, "🐾 Играть")
+        ))
+        gid = create_game("dice", rolled={}, rolling=set())
+        results.append(make_article(
+            f"dice_{gid}", "🎲 Кубик", "Кто выбросит больше?",
+            "🎲 Бросок кубика!\n\nУ кого число больше — тот победил!",
+            join_keyboard("d", gid, "🎲 Играть")
+        ))
+        gid = create_game("coin", coin_choices={}, resolving=False)
+        results.append(make_article(
+            f"coin_{gid}", "🪙 Орёл или решка", "Оба игрока выбирают сторону",
+            "🪙 Орёл или решка!\n\nОба игрока выбирают сторону.",
+            join_keyboard("c", gid, "🪙 Играть")
+        ))
+        results.append(make_article(
+            "box_public_menu", "📦 Обычная коробка", "Секрет для всех",
+            "@UGRAXGamesBot коробка секрет"
+        ))
+        results.append(make_article(
+            "box_private_menu", "🔒 Личная коробка", "Секрет для одного человека",
+            "@UGRAXGamesBot бокс @username секрет"
+        ))
+
+    await query.answer(results, cache_time=0, is_personal=True)
+
+
+# =============== ROCK PAPER SCISSORS ===============
+
+@dp.callback_query(F.data.startswith("r:"))
+async def rps_callback(call: CallbackQuery):
+    _, action, gid, *extra = call.data.split(":")
+    game = get_game(gid)
+    if not game or game["type"] != "rps":
+        await call.answer("Игра уже недоступна. Создай новую!", show_alert=True)
+        return
+    uid = call.from_user.id
+    if action == "join":
+        if uid in game["players"]:
+            await call.answer("Ты уже в игре!")
+            return
+        if len(game["players"]) >= 2:
+            await call.answer("Игра уже заполнена.", show_alert=True)
+            return
+        game["players"].append(uid)
+        game["names"][uid] = player_name(call.from_user)
+        save_game(gid)
+        await call.answer("Ты присоединился!")
+        if len(game["players"]) == 1:
+            await safe_edit(
+                call, "✊ Камень, ножницы, бумага!\n\n"
+                f"Игрок 1: {game['names'][uid]}\nОжидаем второго игрока...",
+                join_keyboard("r", gid, "➕ Присоединиться")
             )
         else:
-            message = "🐶 Не получилось загрузить GIF. Попробуй ещё раз."
-
-        result = InlineQueryResultArticle(
-            id=str(uuid.uuid4()),
-            title="🐶 GIF с мопсом",
-            description="Источник GIF временно недоступен",
-            input_message_content=InputTextMessageContent(
-                message_text=message
+            await safe_edit(
+                call, "✊ Камень, ножницы, бумага!\n\n"
+                f"Игрок 1: {game['names'][game['players'][0]]}\n"
+                f"Игрок 2: {game['names'][game['players'][1]]}\n\nВыбирайте ход!",
+                rps_keyboard(gid)
             )
+        return
+    if action == "pick":
+        choice = extra[0] if extra else ""
+        if uid not in game["players"]:
+            await call.answer("Сначала присоединись к игре.", show_alert=True)
+            return
+        if len(game["players"]) < 2:
+            await call.answer("Ожидаем второго игрока.", show_alert=True)
+            return
+        if uid in game["choices"]:
+            await call.answer("Ты уже сделал выбор!", show_alert=True)
+            return
+        if choice not in ("rock", "paper", "scissors"):
+            await call.answer("Неверный выбор.", show_alert=True)
+            return
+        game["choices"][uid] = choice
+        save_game(gid)
+        await call.answer("Выбор принят!")
+        if len(game["choices"]) < 2:
+            await safe_edit(
+                call, "✊ Камень, ножницы, бумага!\n\n"
+                f"{game['names'][uid]} уже сделал выбор.\nОжидаем второго игрока!",
+                rps_keyboard(gid)
+            )
+            return
+        p1, p2 = game["players"]
+        c1, c2 = game["choices"][p1], game["choices"][p2]
+        names = {"rock": "🪨 Камень", "paper": "📄 Бумага", "scissors": "✂️ Ножницы"}
+        if c1 == c2:
+            result = "🤝 Ничья!"
+        elif (c1, c2) in (("rock", "scissors"), ("paper", "rock"), ("scissors", "paper")):
+            result = f"🏆 Победил {game['names'][p1]}!"
+        else:
+            result = f"🏆 Победил {game['names'][p2]}!"
+        await safe_edit(
+            call, "✊ Результат игры!\n\n"
+            f"{game['names'][p1]}: {names[c1]}\n{game['names'][p2]}: {names[c2]}\n\n{result}"
         )
-    else:
-        gif_url, thumbnail_url = media
-        result = InlineQueryResultGif(
-            id=str(uuid.uuid4()),
-            gif_url=gif_url,
-            thumbnail_url=thumbnail_url,
-            title="🐶 Смешной мопс"
-        )
+        remove_game(gid)
 
-    await query.answer(
-        [result],
-        cache_time=0,
-        is_personal=True
+
+# =============== TIC TAC TOE ===============
+
+@dp.callback_query(F.data.startswith("t:"))
+async def ttt_callback(call: CallbackQuery):
+    parts = call.data.split(":")
+    if len(parts) < 3:
+        await call.answer("Некорректный ход!", show_alert=True)
+        return
+    gid = parts[2]
+    lock = ttt_locks.setdefault(gid, asyncio.Lock())
+    async with lock:
+        await ttt_callback_locked(call)
+
+
+async def ttt_callback_locked(call: CallbackQuery):
+    _, action, gid, *extra = call.data.split(":")
+    game = get_game(gid)
+    if not game or game["type"] != "ttt":
+        await call.answer("Игра уже недоступна. Создай новую!", show_alert=True)
+        return
+    uid = call.from_user.id
+    if action == "join":
+        if uid in game["players"]:
+            await call.answer("Ты уже в игре!")
+            return
+        if len(game["players"]) >= 2:
+            await call.answer("Игра заполнена.", show_alert=True)
+            return
+        game["players"].append(uid)
+        game["names"][uid] = player_name(call.from_user)
+        save_game(gid)
+        await call.answer("Ты присоединился!")
+        if len(game["players"]) == 2:
+            await safe_edit(
+                call, "⭕ Крестики-нолики!\n\n"
+                f"❌ {game['names'][game['players'][0]]}\n"
+                f"⭕ {game['names'][game['players'][1]]}\n\nПервый ход — крестики.",
+                ttt_keyboard(gid, game["board"])
+            )
+        return
+    if action != "move":
+        await call.answer("Неизвестное действие.", show_alert=True)
+        return
+    if len(game["players"]) < 2:
+        await call.answer("Ожидаем второго игрока.", show_alert=True)
+        return
+    if uid not in game["players"]:
+        await call.answer("Ты не участвуешь в игре.", show_alert=True)
+        return
+    try:
+        index = int(extra[0])
+    except (ValueError, IndexError):
+        await call.answer("Неверный ход.", show_alert=True)
+        return
+    if not 0 <= index < 9:
+        await call.answer("Неверная клетка.", show_alert=True)
+        return
+    if game["board"][index]:
+        await call.answer("Клетка занята!", show_alert=True)
+        return
+    expected = game["players"][0 if game["turn"] == "X" else 1]
+    if uid != expected:
+        await call.answer("Сейчас не твой ход!", show_alert=True)
+        return
+    game["board"][index] = game["turn"]
+    board = game["board"]
+    wins = [
+        (0, 1, 2), (3, 4, 5), (6, 7, 8),
+        (0, 3, 6), (1, 4, 7), (2, 5, 8),
+        (0, 4, 8), (2, 4, 6),
+    ]
+    winning_line = None
+    winner = None
+    for line in wins:
+        a, b, c = line
+        if board[a] and board[a] == board[b] == board[c]:
+            winner, winning_line = board[a], line
+            break
+    if winner:
+        winner_id = game["players"][0 if winner == "X" else 1]
+        save_game(gid)
+        await call.answer("Победа!")
+        await safe_edit(
+            call, f"🏆 Победил {game['names'][winner_id]} ({winner})!\n\n"
+            "🔴 Красным отмечена выигрышная линия.",
+            ttt_keyboard(gid, board, winning_line)
+        )
+        remove_game(gid)
+        return
+    if all(board):
+        save_game(gid)
+        await call.answer("Ничья!")
+        await safe_edit(call, "🤝 Ничья!", ttt_keyboard(gid, board))
+        remove_game(gid)
+        return
+    game["turn"] = "O" if game["turn"] == "X" else "X"
+    save_game(gid)
+    await call.answer("Ход сделан!")
+    await safe_edit(
+        call, "⭕ Крестики-нолики!\n\n"
+        f"❌ {game['names'][game['players'][0]]}\n"
+        f"⭕ {game['names'][game['players'][1]]}\n\nСейчас ход: {game['turn']}",
+        ttt_keyboard(gid, board)
     )
 
 
-# --------------------------------------------------
-# MAIN INLINE HANDLER
-# --------------------------------------------------
+# =============== DICE ===============
 
-async def handle_podkat_inline(query: InlineQuery) -> bool:
-    search = " ".join(query.query.strip().lower().split())
+@dp.callback_query(F.data.startswith("d:"))
+async def dice_callback(call: CallbackQuery):
+    _, action, gid = call.data.split(":")
+    game = get_game(gid)
+    if not game or game["type"] != "dice":
+        await call.answer("Игра уже недоступна. Создай новую!", show_alert=True)
+        return
+    if action != "join":
+        await call.answer("Неизвестное действие.", show_alert=True)
+        return
+    uid = call.from_user.id
+    if uid in game["rolled"] or uid in game["rolling"]:
+        await call.answer("Ты уже бросил кубик!")
+        return
+    if uid not in game["players"]:
+        if len(game["players"]) >= 2:
+            await call.answer("Игра заполнена.", show_alert=True)
+            return
+        game["players"].append(uid)
+        game["names"][uid] = player_name(call.from_user)
+    game["rolling"].add(uid)
+    save_game(gid)
+    await call.answer("🎲 Кидается...")
+    await safe_edit(
+        call, f"🎲 {game['names'][uid]} бросает кубик...\n\nОжидаем бросок второго игрока!",
+        join_keyboard("d", gid, "🎲 Присоединиться и бросить")
+    )
+    await asyncio.sleep(2)
+    game = get_game(gid)
+    if game is None:
+        return
+    game["rolling"].discard(uid)
+    if uid not in game["rolled"]:
+        game["rolled"][uid] = random.randint(1, 6)
+    save_game(gid)
+    if len(game["rolled"]) < 2:
+        await safe_edit(
+            call, f"🎲 {game['names'][uid]} выбросил: {game['rolled'][uid]}\n\n"
+            "Ожидаем второго игрока...",
+            join_keyboard("d", gid, "🎲 Присоединиться и бросить")
+        )
+        return
+    p1, p2 = game["players"]
+    n1, n2 = game["rolled"][p1], game["rolled"][p2]
+    result = f"🏆 Победил {game['names'][p1]}!" if n1 > n2 else (
+        f"🏆 Победил {game['names'][p2]}!" if n2 > n1 else "🤝 Ничья!"
+    )
+    await safe_edit(
+        call, "🎲 Результат!\n\n"
+        f"{game['names'][p1]}: 🎲 {n1}\n{game['names'][p2]}: 🎲 {n2}\n\n{result}"
+    )
+    remove_game(gid)
 
-    category = ALIASES.get(search)
 
-    if category:
-        question = get_question(query.from_user.id, category)
+# =============== COIN ===============
 
-        result = InlineQueryResultArticle(
-            id=str(uuid.uuid4()),
-            title=CATEGORY_TITLES[category],
-            description=question,
-            input_message_content=InputTextMessageContent(
-                message_text=question
+@dp.callback_query(F.data.startswith("c:"))
+async def coin_callback(call: CallbackQuery):
+    _, action, gid, *extra = call.data.split(":")
+    game = get_game(gid)
+    if not game or game["type"] != "coin":
+        await call.answer("Игра уже недоступна. Создай новую!", show_alert=True)
+        return
+    uid = call.from_user.id
+    if action == "join":
+        if uid in game["players"]:
+            await call.answer("Ты уже присоединился!")
+            return
+        if len(game["players"]) >= 2:
+            await call.answer("Игра заполнена.", show_alert=True)
+            return
+        game["players"].append(uid)
+        game["names"][uid] = player_name(call.from_user)
+        save_game(gid)
+        await call.answer("Ты присоединился!")
+        if len(game["players"]) == 2:
+            await safe_edit(
+                call, "🪙 Орёл или решка!\n\n"
+                f"Первый игрок: {game['names'][game['players'][0]]}\n"
+                f"Второй игрок: {game['names'][game['players'][1]]}\n\nТеперь оба выбирают сторону!",
+                coin_keyboard(gid)
             )
+        return
+    if action != "pick":
+        await call.answer("Неизвестное действие.", show_alert=True)
+        return
+    if game.get("resolving"):
+        await call.answer("Монетка уже подбрасывается!", show_alert=True)
+        return
+    if len(game["players"]) < 2:
+        await call.answer("Ожидаем второго игрока.", show_alert=True)
+        return
+    if uid not in game["players"]:
+        await call.answer("Ты не участвуешь в игре.", show_alert=True)
+        return
+    if uid in game["coin_choices"]:
+        await call.answer("Ты уже выбрал сторону!", show_alert=True)
+        return
+    chosen = extra[0] if extra else ""
+    if chosen not in ("heads", "tails"):
+        await call.answer("Неверный выбор.", show_alert=True)
+        return
+    game["coin_choices"][uid] = chosen
+    save_game(gid)
+    await call.answer("Твой выбор принят!")
+    if len(game["coin_choices"]) < 2:
+        await safe_edit(
+            call, "🪙 Орёл или решка!\n\n"
+            f"{game['names'][uid]} уже выбрал сторону.\nОжидаем выбор второго игрока...",
+            coin_keyboard(gid)
+        )
+        return
+    game["resolving"] = True
+    save_game(gid)
+    p1, p2 = game["players"]
+    c1, c2 = game["coin_choices"][p1], game["coin_choices"][p2]
+    choice_names = {"heads": "🪙 Орёл", "tails": "⚫ Решка"}
+    await safe_edit(
+        call, "🪙 Оба игрока сделали выбор!\n\n"
+        f"{game['names'][p1]} выбрал: {choice_names[c1]}\n"
+        f"{game['names'][p2]} выбрал: {choice_names[c2]}\n\n🪙 Подбрасываем монетку..."
+    )
+    await asyncio.sleep(1)
+    game = get_game(gid)
+    if game is None:
+        return
+    result = random.choice(["heads", "tails"])
+    winners = []
+    if c1 == result:
+        winners.append(game["names"][p1])
+    if c2 == result:
+        winners.append(game["names"][p2])
+    outcome = "🏆 Оба угадали!" if len(winners) == 2 else (
+        f"🏆 Угадал: {winners[0]}!" if len(winners) == 1 else "😅 Никто не угадал!"
+    )
+    await safe_edit(
+        call, "🪙 Монетка остановилась!\n\n"
+        f"{game['names'][p1]} выбрал: {choice_names[c1]}\n"
+        f"{game['names'][p2]} выбрал: {choice_names[c2]}\n\n"
+        f"Выпало: {choice_names[result]}\n\n{outcome}"
+    )
+    remove_game(gid)
+
+
+# =============== GUESS ANIMAL ===============
+
+@dp.callback_query(F.data.startswith("a:"))
+async def animal_callback(call: CallbackQuery):
+    parts = call.data.split(":")
+    if len(parts) < 3:
+        await call.answer("Некорректное действие.", show_alert=True)
+        return
+    gid = parts[2]
+    lock = animal_locks.setdefault(gid, asyncio.Lock())
+    async with lock:
+        await animal_callback_locked(call)
+
+
+async def animal_callback_locked(call: CallbackQuery):
+    _, action, gid, *extra = call.data.split(":")
+    game = get_game(gid)
+    if not game or game["type"] != "animal":
+        await call.answer("Игра уже недоступна. Создай новую!", show_alert=True)
+        return
+    game.setdefault("finished", False)
+    if game["finished"]:
+        await call.answer("🏁 Игра уже завершена!", show_alert=True)
+        return
+    if not game.get("animals"):
+        game["animals"] = random.sample(ANIMAL_POOL, ANIMAL_COUNT)
+        game["remaining"] = list(range(ANIMAL_COUNT))
+        game["secret"] = None
+        game["answers"] = 0
+        save_game(gid)
+    animals = game["animals"]
+    uid = call.from_user.id
+
+    if action == "join":
+        if uid in game["players"]:
+            await call.answer("Ты уже в игре!")
+            return
+        if len(game["players"]) >= 2:
+            await call.answer("Игра заполнена.", show_alert=True)
+            return
+        game["players"].append(uid)
+        game["names"][uid] = player_name(call.from_user)
+        save_game(gid)
+        await call.answer("Ты присоединился!")
+        if game["secret"] is None:
+            await safe_edit(
+                call, "🐾 Угадай животное!\n\n"
+                f"Первый игрок: {game['names'][game['players'][0]]}\n"
+                f"Второй игрок: {game['names'][game['players'][1]]}\n\n"
+                "Первый игрок, выбери животное тайно.\nВторой игрок пока ожидает.",
+                animal_secret_keyboard(gid, animals)
+            )
+        else:
+            await safe_edit(
+                call, "🐾 Животное загадано!\n\nВторой игрок задаёт вопросы.\n"
+                "Первый отвечает кнопками Да/Нет.\n\n"
+                "Убирай неподходящих животных нажатием на них.\n\n"
+                f"Осталось животных: {len(game['remaining'])}",
+                animal_play_keyboard(gid, animals, game["remaining"])
+            )
+        return
+
+    if action == "secret":
+        if not game["players"] or uid != game["players"][0]:
+            await call.answer("Загадывает только первый игрок!", show_alert=True)
+            return
+        if game["secret"] is not None:
+            await call.answer("Животное уже загадано!")
+            return
+        try:
+            index = int(extra[0])
+        except (ValueError, IndexError):
+            await call.answer("Неверный выбор.", show_alert=True)
+            return
+        if not 0 <= index < len(animals):
+            await call.answer("Неверное животное.", show_alert=True)
+            return
+        game["secret"] = index
+        save_game(gid)
+        await call.answer("Животное загадано!")
+        if len(game["players"]) < 2:
+            await safe_edit(
+                call, "🐾 Животное загадано!\n\nОтправь игру второму игроку.\n"
+                "Он будет задавать вопросы и убирать животных.",
+                join_keyboard("a", gid, "🐾 Присоединиться")
+            )
+        else:
+            await safe_edit(
+                call, "🐾 Начинаем игру!\n\nВторой игрок задаёт вопросы.\n"
+                "Первый отвечает кнопками Да/Нет.\n\n"
+                "Убирай неподходящих животных нажатием на них.\n\n"
+                f"Осталось животных: {len(game['remaining'])}",
+                animal_play_keyboard(gid, animals, game["remaining"])
+            )
+        return
+
+    if action == "answer":
+        if len(game["players"]) < 2:
+            await call.answer("Ожидаем второго игрока.", show_alert=True)
+            return
+        if uid != game["players"][0]:
+            await call.answer("Отвечать может только первый игрок!", show_alert=True)
+            return
+        if game["secret"] is None:
+            await call.answer("Сначала загадай животное.", show_alert=True)
+            return
+        answer = extra[0] if extra else ""
+        if answer not in ("yes", "no"):
+            await call.answer("Неверный ответ.", show_alert=True)
+            return
+        game["answers"] += 1
+        save_game(gid)
+        answer_text = "✅ Да" if answer == "yes" else "❌ Нет"
+        await call.answer("Ответ отправлен!")
+        await safe_edit(
+            call, "🐾 Угадай животное!\n\n"
+            f"Последний ответ: {answer_text}\nВсего вопросов: {game['answers']}\n\n"
+            "Задавай следующий вопрос и убирай неподходящих животных.\n\n"
+            f"Осталось животных: {len(game['remaining'])}",
+            animal_play_keyboard(gid, animals, game["remaining"])
+        )
+        return
+
+    if action == "remove":
+        if len(game["players"]) < 2 or uid != game["players"][1]:
+            await call.answer("Убирать животных может только второй игрок!", show_alert=True)
+            return
+        if game["secret"] is None:
+            await call.answer("Первый игрок ещё не загадал животное.", show_alert=True)
+            return
+        try:
+            index = int(extra[0])
+        except (ValueError, IndexError):
+            await call.answer("Неверный выбор.", show_alert=True)
+            return
+        remaining = game["remaining"]
+        if index not in remaining:
+            await call.answer("Это животное уже убрано!", show_alert=True)
+            return
+        if game["answers"] < 1:
+            await call.answer("Сначала задай вопрос и дождись ответа!", show_alert=True)
+            return
+
+        chosen = animals[index]
+        if index == game["secret"]:
+            game["finished"] = True
+            save_game(gid)
+            await call.answer(
+                f"🎉 Правильно! Ты угадал: {chosen}\n\nВопросов задано: {game['answers']}",
+                show_alert=True
+            )
+            await safe_edit(
+                call, "🎉 Игра завершена!\n\n"
+                f"🏆 {game['names'][game['players'][1]]} угадал животное: {chosen}\n\n"
+                f"Вопросов задано: {game['answers']}",
+                None
+            )
+            return
+
+        remaining.remove(index)
+        if len(remaining) == 1:
+            last_animal = animals[remaining[0]]
+            game["finished"] = True
+            save_game(gid)
+            await call.answer(
+                f"🏆 Ты победил!\n\nЗагаданное животное: {last_animal}\n\n"
+                f"Вопросов задано: {game['answers']}",
+                show_alert=True
+            )
+            await safe_edit(
+                call, "🏁 Игра завершена!\n\n"
+                f"Загаданное животное: {last_animal}\n\n"
+                f"Вопросов задано: {game['answers']}",
+                None
+            )
+            return
+
+        save_game(gid)
+        await call.answer("❌ Животное убрано!")
+        await safe_edit(
+            call, "🐾 Угадай животное!\n\n❌ Животное убрано из списка.\n"
+            "Продолжай задавать вопросы!\n\n"
+            f"Осталось животных: {len(remaining)}\n"
+            f"Вопросов задано: {game['answers']}",
+            animal_play_keyboard(gid, animals, remaining)
         )
 
-        await query.answer(
-            [result],
-            cache_time=0,
-            is_personal=True
+
+# =============== BOX ===============
+
+@dp.callback_query(F.data.startswith("b:open:"))
+async def open_box(call: CallbackQuery):
+    gid = call.data.split(":")[2]
+    box = get_box(gid)
+    if not box:
+        await call.answer("⌛ Срок действия коробки истёк или она недоступна.", show_alert=True)
+        return
+    remaining = format_remaining(box["expires"])
+    if not box["private"]:
+        await call.answer(
+            f"📦 Секретная коробка!\n\n{box['secret']}\n\n⏳ Осталось: {remaining}",
+            show_alert=True
         )
-        return True
+        return
+    username = (call.from_user.username or "").lower()
+    if not username or username != box["target"]:
+        await call.answer("⛔ Вам нельзя это смотреть!", show_alert=True)
+        return
+    await call.answer(
+        f"🔒 Твой секрет:\n\n{box['secret']}\n\n⏳ Осталось: {remaining}",
+        show_alert=True
+    )
+    delete_box(gid)
 
-    if search in PHOTO_ALIASES:
-        await pug_photo_result(query, PHOTO_ALIASES[search])
-        return True
 
-    if search in GIF_ALIASES:
-        await pug_gif_result(query)
-        return True
+# =============== START ===============
 
-    return False
+@dp.message(CommandStart())
+async def start(message: Message):
+    await message.answer(
+        "🎮 UGRAX Games\n\n"
+        "Чтобы открыть список игр, напиши в любом чате:\n"
+        "@UGRAXGamesBot\n\n"
+        "📦 Обычная коробка для всех:\n"
+        "@UGRAXGamesBot коробка секрет\n\n"
+        "🔒 Личная коробка:\n"
+        "@UGRAXGamesBot бокс @username секрет\n\n"
+        "⏳ Коробки действуют 3 часа."
+    )
+
+
+# =============== WEBHOOK ===============
+
+async def health(request):
+    return web.Response(text="UGRAX Games is running!")
+
+
+async def on_startup(app):
+    init_database()
+    await bot.set_webhook(
+        url=f"{BASE_URL.rstrip('/')}{WEBHOOK_PATH}",
+        secret_token=SECRET,
+        allowed_updates=dp.resolve_used_update_types(),
+    )
+    print("UGRAX Games started!")
+
+
+async def on_shutdown(app):
+    await bot.delete_webhook()
+    await bot.session.close()
+
+
+# =============== APP ===============
+
+async def main():
+    app = web.Application()
+    app.router.add_get("/", health)
+    app.router.add_get("/health", health)
+    handler = SimpleRequestHandler(dispatcher=dp, bot=bot, secret_token=SECRET)
+    handler.register(app, path=WEBHOOK_PATH)
+    setup_application(app, dp, bot=bot)
+    app.on_startup.append(on_startup)
+    app.on_shutdown.append(on_shutdown)
+
+    port = int(os.getenv("PORT", 10000))
+    runner = web.AppRunner(app)
+    await runner.setup()
+    site = web.TCPSite(runner, host="0.0.0.0", port=port)
+    await site.start()
+    print(f"Server started on port {port}")
+    try:
+        await asyncio.Event().wait()
+    finally:
+        await runner.cleanup()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
