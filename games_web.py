@@ -320,7 +320,8 @@ def _safe_state(room, player_id):
         item = {
             "id": p["id"],
             "name": p["name"],
-            "online": p.get("ws") is not None,
+            "online": bool(p.get("bot") or p.get("ws") is not None),
+            "bot": bool(p.get("bot")),
         }
         if game == "battleship":
             item["ships_placed"] = len(room["state"].get("placements", {}).get(p["id"], []))
@@ -346,6 +347,7 @@ def _safe_state(room, player_id):
         "host": room.get("host"),
         "started": room["started"],
         "finished": room["finished"],
+        "ai_mode": bool(room.get("ai_mode")),
         "min_players": 1 if game in COLLAB_GAMES else (4 if game == "mafia" else (2 if game in THREE_PLAYER_GAMES else (3 if game in PARTY_GAMES else 2))),
         "max_players": room.get("max_players", MAX_PLAYERS),
         "rematch_ready": list(room.get("rematch_ready", [])),
@@ -495,19 +497,83 @@ def _four_has_win(board, row, col, mark):
     return False
 
 
+def _ai_crocodile_drawing():
+    """Return a small hand-built vector sketch and its answer for the AI drawer."""
+    drawings = {
+        "дом": [
+            (0.20,0.42,0.50,0.16),(0.50,0.16,0.80,0.42),(0.25,0.40,0.25,0.82),
+            (0.75,0.40,0.75,0.82),(0.25,0.82,0.75,0.82),(0.43,0.82,0.43,0.58),
+            (0.43,0.58,0.57,0.58),(0.57,0.58,0.57,0.82),(0.32,0.49,0.41,0.49),
+            (0.41,0.49,0.41,0.58),(0.41,0.58,0.32,0.58),(0.32,0.58,0.32,0.49),
+        ],
+        "рыба": [
+            (0.20,0.50,0.42,0.30),(0.42,0.30,0.70,0.34),(0.70,0.34,0.82,0.50),
+            (0.82,0.50,0.70,0.66),(0.70,0.66,0.42,0.70),(0.42,0.70,0.20,0.50),
+            (0.20,0.50,0.08,0.35),(0.08,0.35,0.08,0.65),(0.08,0.65,0.20,0.50),
+            (0.56,0.42,0.58,0.42),(0.58,0.42,0.58,0.44),
+        ],
+        "дерево": [
+            (0.43,0.58,0.43,0.88),(0.57,0.58,0.57,0.88),(0.43,0.88,0.57,0.88),
+            (0.50,0.12,0.24,0.50),(0.24,0.50,0.76,0.50),(0.76,0.50,0.50,0.12),
+            (0.50,0.30,0.30,0.65),(0.30,0.65,0.70,0.65),(0.70,0.65,0.50,0.30),
+        ],
+        "машина": [
+            (0.12,0.58,0.20,0.42),(0.20,0.42,0.67,0.42),(0.67,0.42,0.82,0.58),
+            (0.12,0.58,0.12,0.72),(0.12,0.72,0.85,0.72),(0.85,0.72,0.85,0.58),
+            (0.28,0.42,0.37,0.25),(0.37,0.25,0.62,0.25),(0.62,0.25,0.72,0.42),
+            (0.28,0.72,0.28,0.78),(0.28,0.78,0.42,0.78),(0.42,0.78,0.42,0.72),
+            (0.62,0.72,0.62,0.78),(0.62,0.78,0.76,0.78),(0.76,0.78,0.76,0.72),
+        ],
+        "солнце": [
+            (0.40,0.22,0.60,0.22),(0.60,0.22,0.76,0.38),(0.76,0.38,0.76,0.58),
+            (0.76,0.58,0.60,0.74),(0.60,0.74,0.40,0.74),(0.40,0.74,0.24,0.58),
+            (0.24,0.58,0.24,0.38),(0.24,0.38,0.40,0.22),
+            (0.50,0.05,0.50,0.14),(0.50,0.82,0.50,0.94),(0.08,0.48,0.18,0.48),
+            (0.82,0.48,0.92,0.48),(0.19,0.18,0.27,0.26),(0.73,0.70,0.81,0.78),
+            (0.19,0.78,0.27,0.70),(0.73,0.26,0.81,0.18),
+        ],
+        "кошка": [
+            (0.28,0.40,0.25,0.16),(0.25,0.16,0.45,0.30),(0.45,0.30,0.55,0.30),
+            (0.55,0.30,0.75,0.16),(0.75,0.16,0.72,0.40),(0.72,0.40,0.75,0.58),
+            (0.75,0.58,0.65,0.78),(0.65,0.78,0.35,0.78),(0.35,0.78,0.25,0.58),
+            (0.25,0.58,0.28,0.40),(0.40,0.48,0.42,0.48),(0.58,0.48,0.60,0.48),
+            (0.46,0.58,0.54,0.58),(0.50,0.58,0.50,0.66),
+            (0.32,0.60,0.12,0.56),(0.32,0.65,0.12,0.69),(0.68,0.60,0.88,0.56),(0.68,0.65,0.88,0.69),
+        ],
+    }
+    word = secrets.choice(tuple(drawings))
+    strokes = [
+        {"x1": x1, "y1": y1, "x2": x2, "y2": y2, "color": "#111111", "width": 0.006}
+        for x1, y1, x2, y2 in drawings[word]
+    ]
+    return word, strokes
+
+
 def _start_crocodile_round(room, round_number):
     players = room["players"]
-    drawer = players[(round_number - 1) % len(players)]["id"]
+    word = secrets.choice(CROCODILE_WORDS)
+    strokes = []
+    if room.get("ai_mode"):
+        human = next((p for p in players if not p.get("bot")), players[0])
+        bot = next((p for p in players if p.get("bot")), None)
+        if bot and round_number % 2 == 1:
+            drawer = bot["id"]
+            word, strokes = _ai_crocodile_drawing()
+        else:
+            drawer = human["id"]
+    else:
+        drawer = players[(round_number - 1) % len(players)]["id"]
     state = room["state"]
     state.update({
         "phase": "drawing",
         "drawer": drawer,
-        "word": secrets.choice(CROCODILE_WORDS),
+        "word": word,
         "round": round_number,
-        "strokes": [],
+        "strokes": strokes,
         "deadline": _now() + 60,
         "round_result": "",
         "last_guess": "",
+        "ai_last_guess_strokes": 0,
     })
     room["started"] = True
     room["finished"] = False
@@ -623,18 +689,454 @@ def _normalize_word(value):
     return re.sub(r"[^a-zа-я0-9]+", "", value)
 
 
+def _ai_random_fleet():
+    occupied = set()
+    fleet = []
+    rng = secrets.SystemRandom()
+    for length in (3, 2, 1):
+        for _ in range(300):
+            horizontal = rng.choice((True, False))
+            if horizontal:
+                row, col = rng.randrange(5), rng.randrange(6 - length)
+                cells = [row * 5 + col + offset for offset in range(length)]
+            else:
+                row, col = rng.randrange(6 - length), rng.randrange(5)
+                cells = [(row + offset) * 5 + col for offset in range(length)]
+            if not occupied.intersection(cells):
+                occupied.update(cells)
+                fleet.append(cells)
+                break
+    return fleet
+
+
+def _ai_ttt_move(board, difficulty="medium"):
+    empty = [i for i, value in enumerate(board) if value is None]
+    if not empty:
+        return None
+    if difficulty == "easy":
+        return secrets.choice(empty)
+    for mark in ("O", "X"):
+        for index in empty:
+            trial = list(board)
+            trial[index] = mark
+            winner, _ = _winner_ttt(trial)
+            if winner == mark:
+                return index
+    if difficulty == "hard":
+        def minimax(current, turn):
+            winner, _ = _winner_ttt(current)
+            if winner == "O": return 10
+            if winner == "X": return -10
+            if all(current): return 0
+            values = []
+            for i, cell in enumerate(current):
+                if cell is not None: continue
+                nxt = list(current)
+                nxt[i] = turn
+                values.append(minimax(nxt, "X" if turn == "O" else "O"))
+            return (max(values) if turn == "O" else min(values)) if values else 0
+        best_move, best_score = empty[0], -10_000
+        for index in empty:
+            trial = list(board)
+            trial[index] = "O"
+            score = minimax(trial, "X")
+            if score > best_score:
+                best_move, best_score = index, score
+        return best_move
+    for index in (4, 0, 2, 6, 8, 1, 3, 5, 7):
+        if board[index] is None:
+            return index
+    return empty[0]
+
+
+def _ai_four_move(room, bot_id):
+    board = room["state"]["board"]
+    bot_mark = room["state"].get("marks", {}).get(bot_id, 1)
+    human_mark = 0 if bot_mark == 1 else 1
+    legal = [c for c in range(7) if board[0][c] is None]
+    if not legal:
+        return None
+    if room.get("ai_difficulty") != "easy":
+        for mark in (bot_mark, human_mark):
+            for col in legal:
+                row = next(r for r in range(5, -1, -1) if board[r][col] is None)
+                trial = [line[:] for line in board]
+                trial[row][col] = mark
+                if _four_has_win(trial, row, col, mark):
+                    return col
+    if room.get("ai_difficulty") == "easy":
+        return secrets.choice(legal)
+    preferred = [c for c in (3, 2, 4, 1, 5, 0, 6) if c in legal]
+    return preferred[0]
+
+
+def _ai_finish_trivia(room):
+    state = room["state"]
+    question = state["questions"][state["question_index"]]
+    correct = question["correct"]
+    state["last_result"] = {
+        "correct": correct,
+        "correct_text": question["options"][correct],
+        "answers": dict(state["answers"]),
+    }
+    if state["question_index"] + 1 >= len(state["questions"]):
+        room["finished"] = True
+        state["phase"] = "end"
+        best = max(state["scores"].values()) if state["scores"] else 0
+        winners = [p["name"] for p in room["players"] if state["scores"].get(p["id"], 0) == best]
+        result_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
+        state["result"] = {"text": f"Викторина завершена! {result_text}. Счёт: {best}/10."}
+    else:
+        state["phase"] = "reveal"
+
+
+def _ai_finish_spy(room):
+    state = room["state"]
+    counts = {}
+    for voted in state["votes"].values():
+        counts[voted] = counts.get(voted, 0) + 1
+    high = max(counts.values()) if counts else 0
+    top = [pid for pid, count in counts.items() if count == high]
+    suspected = top[0] if len(top) == 1 else None
+    spy_id = next((pid for pid, role in state["roles"].items() if role == "spy"), None)
+    state["phase"] = "end"
+    room["finished"] = True
+    state["result"] = {
+        "text": "Команда победила! Шпиона вычислили." if suspected == spy_id
+        else "Шпион победил! Голосование не раскрыло его."
+    }
+    state["spy_id"] = spy_id
+
+
+def _advance_ai(room):
+    """Apply one turn of each scripted computer opponent."""
+    if not room.get("ai_mode") or room.get("finished"):
+        return
+    bots = [p for p in room["players"] if p.get("bot")]
+    humans = [p for p in room["players"] if not p.get("bot")]
+    if not bots or not humans:
+        return
+    game = room["game"]
+    state = room["state"]
+    bot_ids = {p["id"] for p in bots}
+    human_ids = {p["id"] for p in humans}
+    difficulty = room.get("ai_difficulty", "medium")
+
+    if game == "ttt" and state.get("turn") == "O":
+        index = _ai_ttt_move(state["board"], difficulty)
+        if index is not None:
+            state["board"][index] = "O"
+            winner, line = _winner_ttt(state["board"])
+            if winner:
+                state["winning_line"] = list(line)
+                _set_result(room, bots[0]["id"], text="Победил UGRAX ИИ!")
+            elif all(state["board"]):
+                _set_result(room, draw=True, text="Ничья!")
+            else:
+                state["turn"] = "X"
+
+    elif game == "rps":
+        picks = state.setdefault("picks", {})
+        if "1" not in picks:
+            picks["1"] = secrets.choice(("rock", "paper", "scissors"))
+        if len(picks) == 2:
+            a, b = picks["0"], picks["1"]
+            if a == b:
+                _set_result(room, draw=True, text="Ничья!")
+            elif (a, b) in (("rock", "scissors"), ("paper", "rock"), ("scissors", "paper")):
+                _set_result(room, humans[0]["id"], text=f"Победил {humans[0]['name']}!")
+            else:
+                _set_result(room, bots[0]["id"], text="Победил UGRAX ИИ!")
+
+    elif game == "dice":
+        rolls = state.setdefault("rolls", {})
+        if "1" not in rolls:
+            rolls["1"] = secrets.randbelow(12) + 1
+        if len(rolls) == 2:
+            a, b = rolls["0"], rolls["1"]
+            if a == b:
+                _set_result(room, draw=True, text="Выпало одинаковое число — ничья!")
+            else:
+                winner = humans[0] if a > b else bots[0]
+                _set_result(room, winner["id"], text=f"Победил {winner['name']}!")
+
+    elif game == "coin":
+        picks = state.setdefault("picks", {})
+        if "1" not in picks:
+            picks["1"] = secrets.choice(("heads", "tails"))
+        if len(picks) == 2 and "coin_result" not in state:
+            outcome = secrets.choice(("heads", "tails"))
+            state["coin_result"] = outcome
+            winners = [i for i in range(2) if picks[str(i)] == outcome]
+            if len(winners) == 2:
+                _set_result(room, draw=True, text="Оба угадали!")
+            elif len(winners) == 1:
+                winner = room["players"][winners[0]]
+                _set_result(room, winner["id"], text=f"Угадал {winner['name']}!")
+            else:
+                side = "Орёл" if outcome == "heads" else "Решка"
+                _set_result(room, draw=True, text=f"Выпало {side} — никто не угадал.")
+
+    elif game == "animal":
+        if state.get("phase") == "play":
+            if not state.get("ai_remaining"):
+                state["ai_remaining"] = list(range(len(state.get("animals", ANIMALS))))
+            guess = state.get("ai_guess")
+            answer = state.get("last_answer")
+            if guess is not None and answer == "yes":
+                _set_result(room, bots[0]["id"], text=f"UGRAX ИИ угадал животное: {state['animals'][guess]}!")
+            else:
+                if guess is not None and answer == "no":
+                    state["ai_remaining"] = [i for i in state["ai_remaining"] if i != guess]
+                if not state.get("ai_remaining"):
+                    _set_result(room, humans[0]["id"], text="Ты победил! ИИ перебрал все варианты.")
+                else:
+                    state["ai_guess"] = secrets.choice(state["ai_remaining"])
+                    state["last_answer"] = None
+
+    elif game == "four" and state.get("turn") in bot_ids:
+        bot = next(p for p in bots if p["id"] == state["turn"])
+        column = _ai_four_move(room, bot["id"])
+        if column is not None:
+            row = next(r for r in range(5, -1, -1) if state["board"][r][column] is None)
+            mark = state.get("marks", {}).get(bot["id"], 1)
+            state["board"][row][column] = mark
+            state["moves"] = state.get("moves", 0) + 1
+            if _four_has_win(state["board"], row, column, mark):
+                _set_result(room, bot["id"], text="Победил UGRAX ИИ! Четыре фишки в ряд.")
+            elif state["moves"] >= 42:
+                _set_result(room, draw=True, text="Ничья! Поле заполнено.")
+            else:
+                state["turn"] = humans[0]["id"]
+
+    elif game == "battleship":
+        bot = bots[0]
+        if state.get("phase") == "placing":
+            placements = state.setdefault("placements", {})
+            ready = state.setdefault("ready", {})
+            if not ready.get(bot["id"]):
+                placements[bot["id"]] = _ai_random_fleet()
+                ready[bot["id"]] = True
+            player_ids = [p["id"] for p in room["players"]]
+            if all(ready.get(pid) for pid in player_ids):
+                state["boards"] = {
+                    pid: sorted(cell for ship in placements.get(pid, []) for cell in ship)
+                    for pid in player_ids
+                }
+                state["phase"] = "battle"
+                state["turn"] = humans[0]["id"]
+        elif state.get("phase") == "battle" and state.get("turn") == bot["id"]:
+            already = {shot["index"] for shot in state["shots"] if shot["by"] == bot["id"]}
+            available = [cell for cell in range(25) if cell not in already]
+            if available:
+                if difficulty == "hard":
+                    hit_cells = [shot["index"] for shot in state["shots"] if shot["by"] == bot["id"] and shot["hit"]]
+                    nearby = []
+                    for cell in hit_cells:
+                        row, col = divmod(cell, 5)
+                        for rr, cc in ((row-1,col),(row+1,col),(row,col-1),(row,col+1)):
+                            idx = rr*5+cc
+                            if 0 <= rr < 5 and 0 <= cc < 5 and idx in available:
+                                nearby.append(idx)
+                    if nearby:
+                        available = list(set(nearby))
+                target = humans[0]["id"]
+                index = secrets.choice(available)
+                hit = index in state["boards"][target]
+                state["shots"].append({"by": bot["id"], "target": target, "index": index, "hit": hit})
+                hit_count = sum(1 for shot in state["shots"] if shot["by"] == bot["id"] and shot["target"] == target and shot["hit"])
+                if hit_count >= len(state["boards"][target]):
+                    _set_result(room, bot["id"], text="Победил UGRAX ИИ! Все корабли найдены.")
+                else:
+                    state["turn"] = target
+
+    elif game == "trivia" and state.get("phase") == "answering":
+        question = state["questions"][state["question_index"]]
+        correct = question["correct"]
+        rate = {"easy": 55, "medium": 75, "hard": 90}.get(difficulty, 75)
+        for bot in bots:
+            if bot["id"] in state["answers"]:
+                continue
+            if secrets.randbelow(100) < rate:
+                choice = correct
+            else:
+                choice = secrets.choice([i for i in range(len(question["options"])) if i != correct])
+            state["answers"][bot["id"]] = choice
+        if len(state["answers"]) == len(room["players"]):
+            for pid, answer in state["answers"].items():
+                if answer == correct:
+                    state["scores"][pid] = state["scores"].get(pid, 0) + 1
+            _ai_finish_trivia(room)
+
+    elif game == "blackwhite" and state.get("phase") == "choose":
+        for bot in bots:
+            state.setdefault("picks", {}).setdefault(bot["id"], secrets.choice(("black", "white")))
+        if len(state["picks"]) == len(room["players"]):
+            result = secrets.choice(("black", "white"))
+            state["result_color"] = result
+            state["phase"] = "reveal"
+            state["round_picks"] = dict(state["picks"])
+            for pid, pick in state["picks"].items():
+                if pick == result:
+                    state["scores"][pid] = state["scores"].get(pid, 0) + 1
+            if state.get("round", 1) >= state.get("total_rounds", 10):
+                room["finished"] = True
+                best = max(state["scores"].values()) if state["scores"] else 0
+                winners = [p["name"] for p in room["players"] if state["scores"].get(p["id"], 0) == best]
+                state["result"] = {"text": "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)}
+
+    elif game == "mafia":
+        if state.get("phase") == "night":
+            roles, alive, actions = state["roles"], state["alive"], state["night_actions"]
+            for bot in bots:
+                bot_role = roles.get(bot["id"])
+                if not bot_role or not alive.get(bot["id"]):
+                    continue
+                slot = bot_role if bot_role in {"mafia", "detective", "doctor"} else None
+                if not slot or actions.get(slot) is not None:
+                    continue
+                candidates = [p["id"] for p in room["players"] if p["id"] != bot["id"] and alive.get(p["id"])]
+                if bot_role == "mafia":
+                    candidates = [pid for pid in candidates if roles.get(pid) != "mafia"]
+                if candidates:
+                    actions[slot] = secrets.choice(candidates)
+            _mafia_maybe_resolve_night(room)
+
+        if state.get("phase") == "day" and not room.get("finished"):
+            for bot in bots:
+                if not state["alive"].get(bot["id"]) or bot["id"] in state["votes"]:
+                    continue
+                candidates = [p["id"] for p in room["players"] if p["id"] != bot["id"] and state["alive"].get(p["id"])]
+                if not candidates:
+                    continue
+                if state["roles"].get(bot["id"]) == "mafia":
+                    targets = [pid for pid in candidates if state["roles"].get(pid) != "mafia"]
+                    target = humans[0]["id"] if humans[0]["id"] in targets else secrets.choice(targets or candidates)
+                else:
+                    mafias = [pid for pid in candidates if state["roles"].get(pid) == "mafia"]
+                    target = mafias[0] if mafias else secrets.choice(candidates)
+                state["votes"][bot["id"]] = target
+            living = [pid for pid, alive in state["alive"].items() if alive]
+            if living and all(pid in state["votes"] for pid in living):
+                _resolve_mafia_vote(room)
+
+        if room.get("ai_mode") and not room.get("finished") and not any(state["alive"].get(pid) for pid in human_ids):
+            room["finished"] = True
+            state["phase"] = "end"
+            state["result"] = {"text": "Ты выбыл из игры. Партия с компьютерными соперниками завершена."}
+
+    elif game == "spy" and state.get("phase") == "discussion":
+        spy_id = next((pid for pid, role in state["roles"].items() if role == "spy"), None)
+        for bot in bots:
+            if bot["id"] in state["votes"]:
+                continue
+            candidates = [p["id"] for p in room["players"] if p["id"] != bot["id"]]
+            if not candidates:
+                continue
+            if state["roles"].get(bot["id"]) == "spy":
+                target = humans[0]["id"]
+            elif spy_id and spy_id != bot["id"]:
+                target = spy_id
+            else:
+                target = secrets.choice(candidates)
+            state["votes"][bot["id"]] = target
+        if len(state["votes"]) == len(room["players"]):
+            _ai_finish_spy(room)
+
+    elif game == "crocodile" and state.get("phase") == "drawing":
+        if state.get("drawer") in human_ids and len(state.get("strokes", [])) >= 4:
+            stroke_count = len(state["strokes"])
+            last = state.get("ai_last_guess_strokes", 0)
+            if stroke_count - last >= 2:
+                state["ai_last_guess_strokes"] = stroke_count
+                chance = {"easy": 15, "medium": 30, "hard": 50}.get(difficulty, 30)
+                if stroke_count >= 12:
+                    chance = min(75, chance + 15)
+                if secrets.randbelow(100) < chance:
+                    bot = secrets.choice(bots)
+                    drawer_id = state["drawer"]
+                    state["phase"] = "round_end"
+                    state["deadline"] = None
+                    state["scores"][bot["id"]] = state["scores"].get(bot["id"], 0) + 1
+                    state["scores"][drawer_id] = state["scores"].get(drawer_id, 0) + 1
+                    state["round_result"] = "UGRAX ИИ угадал рисунок! Очко рисующему."
+                else:
+                    state["last_guess"] = "UGRAX ИИ: пока не могу разобрать рисунок…"
+
+    room["last_active"] = _now()
+
+
 async def _handle_create(ws, data, name):
     game = str(data.get("game", ""))
     allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | COLLAB_GAMES
     if game not in allowed:
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
+    vs_ai = bool(data.get("vs_ai"))
+    if vs_ai and game == "colorwheel":
+        await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
+        return None
+
     room = _new_room(game)
     pid = _new_id(12)
     room["host"] = pid
-    room["players"].append({"id": pid, "name": name[:32] or "Игрок 1", "ws": ws})
-    if game in COLLAB_GAMES:
+    room["players"].append({"id": pid, "name": name[:32] or "Игрок 1", "ws": ws, "bot": False})
+
+    if vs_ai:
+        room["ai_mode"] = True
+        room["ai_difficulty"] = str(data.get("ai_difficulty", "medium"))
+        if room["ai_difficulty"] not in {"easy", "medium", "hard"}:
+            room["ai_difficulty"] = "medium"
+
+        if game == "animal":
+            room["players"].append({"id": _new_id(12), "name": "UGRAX ИИ", "ws": None, "bot": True})
+            room["state"] = _initial_game_state("animal")
+            room["started"] = True
+        else:
+            bot_count = 3 if game == "mafia" else (2 if game == "spy" else 1)
+            for index in range(bot_count):
+                room["players"].append({
+                    "id": _new_id(12),
+                    "name": "UGRAX ИИ" if bot_count == 1 else f"UGRAX ИИ {index + 1}",
+                    "ws": None,
+                    "bot": True,
+                })
+
+            if game == "mafia":
+                _start_mafia(room)
+            elif game == "spy":
+                _start_spy(room)
+            elif game == "crocodile":
+                room["state"] = _initial_game_state("crocodile")
+                room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+                _start_crocodile_round(room, 1)
+            elif game == "trivia":
+                _start_trivia(room)
+            elif game == "blackwhite":
+                room["state"] = _initial_game_state("blackwhite")
+                room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
+                room["started"] = True
+            elif game == "battleship":
+                _start_battleship(room)
+            elif game == "four":
+                bot_id = room["players"][1]["id"]
+                room["state"]["turn"] = pid
+                room["state"]["marks"] = {pid: 0, bot_id: 1}
+                room["started"] = True
+            elif game == "canvas":
+                room["started"] = True
+                room["state"]["strokes"] = [
+                    {"x1": 0.50, "y1": 0.15, "x2": 0.80, "y2": 0.80, "color": "#8d79ff", "width": 0.012},
+                    {"x1": 0.80, "y1": 0.80, "x2": 0.20, "y2": 0.80, "color": "#8d79ff", "width": 0.012},
+                    {"x1": 0.20, "y1": 0.80, "x2": 0.50, "y2": 0.15, "color": "#8d79ff", "width": 0.012},
+                ]
+            else:
+                room["started"] = True
+
+        _advance_ai(room)
+    elif game in COLLAB_GAMES:
         room["started"] = True
+
     await _send(ws, {"type": "created", "room": room["id"], "you": pid, "game": game})
     await _broadcast(room)
     return room["id"], pid
@@ -665,6 +1167,10 @@ async def _handle_join(ws, data, name):
             if old_ws is not None and old_ws is not ws and not old_ws.closed:
                 await old_ws.close()
             return room_id, pid
+
+        if room.get("ai_mode"):
+            await _send(ws, {"type": "error", "message": "Это закрытая комната для игры с ИИ."})
+            return None
 
         if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES) and room["started"]:
             await _send(ws, {"type": "error", "message": "Эта игра уже началась. Новые игроки могут войти до старта партии."})
@@ -706,8 +1212,8 @@ async def _handle_room_action(room, player_id, action, data):
         ready = room.setdefault("rematch_ready", [])
         if player_id not in ready:
             ready.append(player_id)
-        required = len(room["players"])
-        if len(ready) >= required:
+        required_players = [p for p in room["players"] if not room.get("ai_mode") or not p.get("bot")]
+        if all(p["id"] in ready for p in required_players):
             room["rematch_ready"] = []
             if room["game"] == "mafia":
                 _start_mafia(room)
@@ -731,16 +1237,21 @@ async def _handle_room_action(room, player_id, action, data):
                 room["state"] = _initial_game_state("crocodile")
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
                 _start_crocodile_round(room, 1)
+            elif room.get("ai_mode") and room["game"] == "animal":
+                room["state"] = _initial_game_state("animal")
+                room["finished"] = False
+                room["started"] = True
             else:
                 room["state"] = _initial_game_state(room["game"])
                 room["finished"] = False
                 room["started"] = True
                 if room["game"] == "four":
-                    room["state"]["turn"] = room["players"][0]["id"]
-                    room["state"]["marks"] = {
-                        room["players"][0]["id"]: 0,
-                        room["players"][1]["id"]: 1,
-                    }
+                    human_id = next(p["id"] for p in room["players"] if not p.get("bot"))
+                    bot_id = next(p["id"] for p in room["players"] if p.get("bot"))
+                    room["state"]["turn"] = human_id
+                    room["state"]["marks"] = {human_id: 0, bot_id: 1}
+            if room.get("ai_mode"):
+                _advance_ai(room)
         room["last_active"] = _now()
         return None
 
@@ -884,7 +1395,8 @@ async def _handle_room_action(room, player_id, action, data):
                 for pid in player_ids
             }
             state["phase"] = "battle"
-            state["turn"] = secrets.choice(player_ids)
+            state["turn"] = (next((p["id"] for p in room["players"] if not p.get("bot")), player_ids[0])
+                              if room.get("ai_mode") else secrets.choice(player_ids))
         room["last_active"] = _now()
         return None
 
@@ -1353,15 +1865,19 @@ async def games_websocket(request):
                 lock = ROOM_LOCKS[current_room]
                 async with lock:
                     outcome = await _handle_room_action(room, current_player, action, data)
+                    if not isinstance(outcome, str):
+                        _advance_ai(room)
                     if isinstance(outcome, str):
                         await _send(ws, {"type": "error", "message": outcome})
                     elif isinstance(outcome, dict) and "draw_line" in outcome:
                         payload = {"type": "draw_line", "line": outcome["draw_line"]}
                         for participant in list(room["players"]):
                             await _send(participant.get("ws"), payload)
+                        await _broadcast(room)
                     elif isinstance(outcome, dict) and outcome.get("clear_canvas"):
                         for participant in list(room["players"]):
                             await _send(participant.get("ws"), {"type": "clear_canvas"})
+                        await _broadcast(room)
                     else:
                         await _broadcast(room)
         elif msg.type == WSMsgType.ERROR:
