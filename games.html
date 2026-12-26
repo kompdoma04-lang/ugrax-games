@@ -390,6 +390,13 @@ body[data-theme-mode="night"] .visual-spark{
       <button class="points-refill" id="pointsRefill" type="button" onclick="refillProfilePoints()" title="Сбросить баланс до 1 000 игровых очков" aria-label="Сбросить баланс до 1 000 игровых очков"><span class="points-refill-icon">↻</span><span>Сбросить очки</span><small>до 1 000</small></button>
     </div>
   </header>
+  <section class="panel hidden" id="gamePanel">
+    <div class="game-title"><div><h2 id="gameName">Игра</h2><p id="gameSubtitle"></p></div><button class="ghost" onclick="closeGame()">✕ Закрыть</button></div>
+    <div class="players" id="players"></div>
+    <div id="shareArea"></div>
+    <div class="game-area" id="gameArea"></div>
+    <button class="ghost back" onclick="closeGame()">← Все игры</button>
+  </section>
   <section class="hero" id="hero">
     <div class="hero-copy">
       <div class="eyebrow"><span class="eyebrow-dot"></span> Играй вместе</div>
@@ -429,13 +436,6 @@ body[data-theme-mode="night"] .visual-spark{
     <button class="card" onclick="openGame('colorwheel')"><span class="arrow">↗</span><span class="emoji">🎡</span><b>Барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
     <button class="card" onclick="openGame('blackwhite')"><span class="arrow">↗</span><span class="emoji">⚫⚪</span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
     <button class="card" onclick="openGame('ludo')"><span class="arrow">↗</span><span class="emoji">🎲</span><b>Лудо</b><small>2–4 игрока · Гонка четырёх фишек до финиша</small></button>
-  </section>
-  <section class="panel hidden" id="gamePanel">
-    <div class="game-title"><div><h2 id="gameName">Игра</h2><p id="gameSubtitle"></p></div><button class="ghost" onclick="closeGame()">✕ Закрыть</button></div>
-    <div class="players" id="players"></div>
-    <div id="shareArea"></div>
-    <div class="game-area" id="gameArea"></div>
-    <button class="ghost back" onclick="closeGame()">← Все игры</button>
   </section>
   <footer class="footer">UGRAX Games · Играй честно и приглашай друзей</footer>
 </div>
