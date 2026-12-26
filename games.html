@@ -30,7 +30,7 @@
 .color-choice-row{display:flex;justify-content:center;flex-wrap:wrap;gap:9px;margin:12px auto}
 .color-choice{min-width:110px;border:2px solid #e7f8e9;border-radius:10px;padding:12px 18px;background:#151515;color:#fff;font-weight:850}
 .color-choice:disabled{opacity:.5;cursor:default}.color-choice.red{background:#d51f2b}.color-choice.black{background:#111}.color-choice.green{background:#087d2c}
-.color-choice-title{text-align:center;color:#e8f6e9;font-weight:750;margin:12px 0 6px}
+.color-choice-title{text-align:center;color:#e8f6e9;font-weight:750;margin:12px 0 6px}.blackwhite-panel{max-width:760px;margin:12px auto;padding:18px;border:1px solid #d5e0dc;border-radius:16px;background:linear-gradient(145deg,#102018,#07110c);color:#fff}.blackwhite-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:520px;margin:18px auto}.blackwhite-choice{min-height:84px;border:2px solid #fff;border-radius:14px;font-size:23px;font-weight:900;color:#fff;box-shadow:0 7px 18px #0005}.blackwhite-choice.black{background:#101010}.blackwhite-choice.white{background:#f4f4f4;color:#121212;border-color:#cfd5dc}.blackwhite-choice:disabled{opacity:.55;cursor:default}.blackwhite-result{max-width:440px;margin:18px auto;padding:22px;text-align:center;border:3px solid #fff;border-radius:16px;font-weight:900;font-size:30px;box-shadow:0 10px 24px #0006}.blackwhite-result.black{background:#101010;color:#fff}.blackwhite-result.white{background:#fff;color:#111}.blackwhite-score{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px 0}
 @media(max-width:480px){.color-game-felt{padding:10px}.color-wheel-board{gap:5px;padding:7px}.color-sector-choice{min-height:42px;font-size:16px}}
 
 </style>
@@ -68,6 +68,7 @@
     <button class="card" onclick="openGame('battleship')"><span class="arrow">↗</span><span class="emoji">🚢</span><b>Морской бой</b><small>2 игрока · Найди корабли соперника</small></button>
     <button class="card" onclick="openGame('trivia')"><span class="arrow">↗</span><span class="emoji">⚡</span><b>Блиц-викторина</b><small>2–3 игрока · Кто наберёт больше очков?</small></button>
     <button class="card" onclick="openGame('colorwheel')"><span class="arrow">↗</span><span class="emoji">🎨</span><b>Цветовой барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
+    <button class="card" onclick="openGame('blackwhite')"><span class="arrow">↗</span><span class="emoji">⚫⚪</span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
   </section>
   <section class="panel hidden" id="gamePanel">
     <div class="game-title"><div><h2 id="gameName">Игра</h2><p id="gameSubtitle"></p></div><button class="ghost" onclick="closeGame()">✕ Закрыть</button></div>
@@ -81,7 +82,7 @@
 <div class="toast hidden" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
-const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],clicker:['🎯 Кликер','Набери как можно больше кликов за 10 секунд.'],quiz:['❓ Викторина','Ответь на 10 случайных вопросов.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],trivia:['⚡ Блиц-викторина','Соревнуйтесь вдвоём или втроём в 10 вопросах.'],colorwheel:['🎨 Цветовой барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.']};
+const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],clicker:['🎯 Кликер','Набери как можно больше кликов за 10 секунд.'],quiz:['❓ Викторина','Ответь на 10 случайных вопросов.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],trivia:['⚡ Блиц-викторина','Соревнуйтесь вдвоём или втроём в 10 вопросах.'],colorwheel:['🎨 Цветовой барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.']};
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
 let lastColorWheelAnimationKey=null;
 const params=new URLSearchParams(location.search);
@@ -121,7 +122,7 @@ async function startJoin(id){
     send({action:'join',room:id,pid,name});
   }catch(e){notify(e.message);$('gameArea').innerHTML='<div class="notice">'+escapeHtml(e.message)+'</div><button class="primary" onclick="startJoin(\''+id+'\')">Попробовать снова</button>';}
 }
-function openGame(game){stopMiniTimers();if(['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','trivia','canvas','colorwheel'].includes(game)){startCreate(game);return}currentGame=game;$('gamePanel').classList.remove('hidden');$('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});if(game==='magic')renderMagic();if(game==='memory')startMemory();if(game==='guess')renderGuess();if(game==='reaction')renderReaction();if(game==='clicker')renderClicker();if(game==='quiz')startQuiz()}
+function openGame(game){stopMiniTimers();if(['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','trivia','canvas','colorwheel','blackwhite'].includes(game)){startCreate(game);return}currentGame=game;$('gamePanel').classList.remove('hidden');$('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});if(game==='magic')renderMagic();if(game==='memory')startMemory();if(game==='guess')renderGuess();if(game==='reaction')renderReaction();if(game==='clicker')renderClicker();if(game==='quiz')startQuiz()}
 function closeGame(){stopMiniTimers();currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
 function handleMessage(m){if(m.type==='error'){notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share"><code>${roomLink(roomId)}</code><button class="secondary" onclick="copyInvite()">Скопировать приглашение</button></div>`;return}if(m.type==='state'){roomState=m;renderRoom();return}if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
 function copyText(text){navigator.clipboard?.writeText(text).then(()=>notify('Ссылка скопирована!')).catch(()=>notify(text))}function copyInvite(){copyText(roomLink(roomId))}
@@ -145,6 +146,7 @@ function renderRoom(){
   if(currentGame==='battleship')renderBattleship(s);
   if(currentGame==='trivia')renderTrivia(s);
   if(currentGame==='colorwheel')renderColorWheel(s);
+  if(currentGame==='blackwhite')renderBlackWhite(s);
   if(currentGame==='canvas')renderSharedCanvas(s);
 }
 function renderPartyLobby(){
@@ -261,6 +263,40 @@ function renderColorWheel(s){
     html+=`<div class="color-wheel-result">Твой выбор: ${escapeHtml(chosen)}. Ждём остальных игроков.</div>`;
   }else{
     html+='<div class="color-choice-row"><button class="color-choice red" onclick="action({action:\'color_pick\',color:\'red\'})">🔴 Красный</button><button class="color-choice black" onclick="action({action:\'color_pick\',color:\'black\'})">⚫ Чёрный</button><button class="color-choice green" onclick="action({action:\'color_pick\',color:\'green\'})">🟢 Зелёный</button></div><div class="color-choice-title">Или выбрать сектор</div>'+numberGrid;
+  }
+  html+='</div>';
+  $('gameArea').innerHTML=html;
+}
+
+function renderBlackWhite(s){
+  const players=roomState.players||[];
+  const ranking=players.slice().sort((a,b)=>(b.score||0)-(a.score||0));
+  const scoreHtml='<div class="blackwhite-score">'+ranking.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.score||0} очк.</span>`).join('')+'</div>';
+  if(roomState.finished){
+    $('gameArea').innerHTML=scoreHtml+'<div class="blackwhite-panel"><div class="notice">🏁 Десять раундов завершены!</div><div class="blackwhite-result '+(s.result_color||'black')+'">'+(s.result_color==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ')+'</div></div>'+renderEnd(s);
+    return;
+  }
+  if(s.phase==='reveal'){
+    const color=s.result_color==='white'?'white':'black';
+    const text=color==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ';
+    let html=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span></div><div class="blackwhite-result ${color}">${text}</div><div class="notice">Результаты раунда</div><div class="party-roster">`;
+    for(const p of players){
+      const pick=(s.round_picks||{})[p.id];
+      const ok=pick===s.result_color;
+      html+=`<span class="score-chip">${escapeHtml(p.name)}: ${pick==='white'?'⚪ Белое':pick==='black'?'⚫ Чёрное':'—'} ${ok?'✓ +1':'—'}</span>`;
+    }
+    html+='</div></div>';
+    if(roomState.you===roomState.host)html+='<div class="choices"><button class="primary" onclick="action({action:\'blackwhite_next\'})">Следующий раунд →</button></div>';
+    else html+='<div class="notice">Ждём ведущего — он запустит следующий раунд.</div>';
+    $('gameArea').innerHTML=html;
+    return;
+  }
+  const picked=!!s.my_pick;
+  let html=scoreHtml+`<div class="blackwhite-panel"><div class="mini-stat"><span>Раунд ${s.round||1}/10</span><span>Выбрали: ${s.picks_count||0}/${players.length}</span></div><div class="notice">Каждый выбирает один цвет. После выбора всех участников откроется общий результат. За совпадение начисляется +1 очко.</div>`;
+  if(picked){
+    html+=`<div class="blackwhite-result ${s.my_pick}">Твой выбор: ${s.my_pick==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ'}</div><div class="notice">Выбор принят. Ждём остальных игроков.</div>`;
+  }else{
+    html+='<div class="blackwhite-choices"><button class="blackwhite-choice black" onclick="action({action:\'blackwhite_pick\',color:\'black\'})">⚫ ЧЁРНОЕ</button><button class="blackwhite-choice white" onclick="action({action:\'blackwhite_pick\',color:\'white\'})">⚪ БЕЛОЕ</button></div>';
   }
   html+='</div>';
   $('gameArea').innerHTML=html;
