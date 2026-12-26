@@ -1,6 +1,7 @@
 import os
 import asyncio
 import random
+import secrets
 import uuid
 import time
 import sqlite3
@@ -1424,7 +1425,7 @@ async def dice_callback_locked(call):
         game["players"].append(uid)
         game["names"][uid] = player_name(call.from_user)
 
-    game["rolled"][uid] = random.randint(1, 12)
+    game["rolled"][uid] = secrets.randbelow(12) + 1
     save_game(gid)
 
     await call.answer("🎲 Кубик брошен!")
@@ -1612,7 +1613,7 @@ async def coin_callback_locked(call):
 
     if game.get("mode") == "single":
         game["resolving"] = True
-        result = random.choice(["heads", "tails"])
+        result = secrets.choice(("heads", "tails"))
         guessed = choice == result
 
         save_game(gid)
@@ -1653,7 +1654,7 @@ async def coin_callback_locked(call):
     c1 = game["coin_choices"][p1]
     c2 = game["coin_choices"][p2]
 
-    result = random.choice(["heads", "tails"])
+    result = secrets.choice(("heads", "tails"))
 
     winners = []
 
@@ -2177,5 +2178,4 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
     asyncio.run(main())
