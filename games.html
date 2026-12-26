@@ -834,7 +834,7 @@ function renderBlackWhite(s){
   const ranking=players.slice().sort((a,b)=>(b.score||0)-(a.score||0));
   const scoreHtml='<div class="blackwhite-score">'+ranking.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.score||0} очк.</span>`).join('')+'</div>';
   const matchKey=`${roomId||''}:${s.match_id||'match'}`;
-  if(s.phase==='reveal'&&!roomState.finished&&blackWhiteSpinDoneKey!==matchKey){
+  if(s.phase==='reveal'&&blackWhiteSpinDoneKey!==matchKey){
     if(blackWhiteAnimationKey===matchKey)return;
     blackWhiteAnimationKey=matchKey;
     if(blackWhiteSpinTimer)clearTimeout(blackWhiteSpinTimer);
