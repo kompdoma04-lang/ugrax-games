@@ -476,7 +476,7 @@ function refillProfilePoints(){
 }
 const PROFILE_WIN_REWARD=10;
 const PROFILE_LOSS_PENALTY=10;
-const PROFILE_RESULT_GAMES=new Set(['ttt','rps','dice','coin','animal','four','battleship','mafia','spy','colorwheel','blackwhite']);
+const PROFILE_RESULT_GAMES=new Set(['ttt','rps','dice','coin','animal','four','battleship','mafia','spy','colorwheel']);
 const processedProfileResults=new Map();
 function applyProfileResultPoints(s){
   if(!roomState?.finished||!PROFILE_RESULT_GAMES.has(currentGame)||!roomId||!roomState.you)return null;
@@ -516,6 +516,41 @@ function applyProfileResultPoints(s){
     change={type:'win',amount:PROFILE_WIN_REWARD};
   }else{
     const deducted=Math.min(profilePoints,PROFILE_LOSS_PENALTY);
+    profilePoints-=deducted;
+    change={type:'loss',amount:deducted};
+  }
+  processedProfileResults.set(key,change);
+  try{
+    localStorage.setItem(PROFILE_POINTS_KEY,String(profilePoints));
+    localStorage.setItem(key,change.type+':'+change.amount);
+  }catch{}
+  updateProfilePointsDisplay();
+  return change;
+}
+function applyBlackWhiteRoundPoints(s){
+  if(currentGame!=='blackwhite'||s?.phase!=='reveal'||!roomId||!roomState?.you)return null;
+  const resultId=String(s.round_result_id||'');
+  const rawDelta=Number(s.my_round_delta);
+  if(!resultId||![-10,10].includes(rawDelta))return null;
+  const key='ugrax:blackwhite-round-points:'+roomId+':'+resultId;
+  if(processedProfileResults.has(key))return processedProfileResults.get(key);
+  try{
+    const previous=localStorage.getItem(key);
+    if(previous!==null){
+      const match=/^(win|loss):(\d+)$/.exec(previous);
+      if(match){
+        const saved={type:match[1],amount:Number(match[2])};
+        processedProfileResults.set(key,saved);
+        return saved;
+      }
+    }
+  }catch{}
+  let change;
+  if(rawDelta>0){
+    profilePoints+=10;
+    change={type:'win',amount:10};
+  }else{
+    const deducted=Math.min(profilePoints,10);
     profilePoints-=deducted;
     change={type:'loss',amount:deducted};
   }
@@ -833,6 +868,12 @@ function renderBlackWhite(s){
   const players=roomState.players||[];
   const ranking=players.slice().sort((a,b)=>(b.score||0)-(a.score||0));
   const scoreHtml='<div class="blackwhite-score">'+ranking.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.score||0} очк.</span>`).join('')+'</div>';
+  const roundPointsChange=applyBlackWhiteRoundPoints(s);
+  const roundPointsNotice=roundPointsChange
+    ? (roundPointsChange.type==='win'
+      ? '<div class="notice">🏆 +10 игровых очков за правильный выбор! Баланс: '+profilePoints.toLocaleString('ru-RU')+'.</div>'
+      : '<div class="notice">−'+roundPointsChange.amount+' игровых очков за неправильный выбор. Баланс: '+profilePoints.toLocaleString('ru-RU')+'.</div>')
+    : '';
   const roundKey=`${roomId||''}:${s.round||1}`;
   if(s.phase==='reveal'&&blackWhiteSpinDoneKey!==roundKey){
     // Keep the existing DOM animation intact if another room-state packet arrives.
@@ -856,7 +897,7 @@ function renderBlackWhite(s){
   if(roomState.finished){
     const color=s.result_color==='white'?'white':'black';
     const label=color==='white'?'⚪ БЕЛОЕ':'⚫ ЧЁРНОЕ';
-    $('gameArea').innerHTML=scoreHtml+`<div class="blackwhite-panel"><div class="notice">🏁 Десять раундов завершены!</div><div class="blackwhite-result ${color}">${label}</div><div class="notice">Результаты последнего раунда</div><div class="party-roster">${players.map(p=>{const pick=(s.round_picks||{})[p.id];const ok=pick===s.result_color;return `<span class="score-chip">${escapeHtml(p.name)}: ${pick==='white'?'⚪ Белое':pick==='black'?'⚫ Чёрное':'—'} ${ok?'✓ +1':'—'}</span>`}).join('')}</div></div>`+renderEnd(s);
+    $('gameArea').innerHTML=scoreHtml+`<div class="blackwhite-panel"><div class="notice">🏁 Десять раундов завершены!</div><div class="blackwhite-result ${color}">${label}</div><div class="notice">Результаты последнего раунда</div><div class="party-roster">${players.map(p=>{const pick=(s.round_picks||{})[p.id];const ok=pick===s.result_color;return `<span class="score-chip">${escapeHtml(p.name)}: ${pick==='white'?'⚪ Белое':pick==='black'?'⚫ Чёрное':'—'} ${ok?'✓ +1':'—'}</span>`}).join('')}</div></div>`+roundPointsNotice+renderEnd(s);
     return;
   }
   if(s.phase==='reveal'){
@@ -868,7 +909,7 @@ function renderBlackWhite(s){
       const ok=pick===s.result_color;
       html+=`<span class="score-chip">${escapeHtml(p.name)}: ${pick==='white'?'⚪ Белое':pick==='black'?'⚫ Чёрное':'—'} ${ok?'✓ +1':'—'}</span>`;
     }
-    html+='</div></div>';
+    html+='</div></div>'+roundPointsNotice;
     if(roomState.you===roomState.host)html+='<div class="choices"><button class="primary" onclick="action({action:\'blackwhite_next\'})">Следующий раунд →</button></div>';
     else html+='<div class="notice">Ждём ведущего — он запустит следующий раунд.</div>';
     $('gameArea').innerHTML=html;
