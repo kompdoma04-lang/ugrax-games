@@ -15,7 +15,7 @@ ROOM_TTL = 3 * 60 * 60
 MAX_PLAYERS = 2
 PARTY_MAX_PLAYERS = 8
 PARTY_GAMES = {"mafia", "crocodile", "spy"}
-THREE_PLAYER_GAMES = {"trivia", "colorwheel", "blackwhite"}
+THREE_PLAYER_GAMES = {"colorwheel", "blackwhite"}
 COLLAB_GAMES = {"canvas"}
 TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "four", "battleship"}
 
@@ -30,28 +30,7 @@ CROCODILE_WORDS = [
     "шахматы", "гитара", "молния", "пауза", "жираф",
 ]
 
-TRIVIA_QUESTIONS = [
-    {"text": "Сколько планет в Солнечной системе?", "options": ["7", "8", "9", "10"], "correct": 1},
-    {"text": "Какой океан самый большой?", "options": ["Атлантический", "Индийский", "Тихий", "Северный Ледовитый"], "correct": 2},
-    {"text": "Сколько сторон у шестиугольника?", "options": ["5", "6", "7", "8"], "correct": 1},
-    {"text": "Какая столица Франции?", "options": ["Рим", "Мадрид", "Париж", "Берлин"], "correct": 2},
-    {"text": "Какое животное самое крупное на Земле?", "options": ["Слон", "Синий кит", "Жираф", "Белая акула"], "correct": 1},
-    {"text": "Сколько минут в одном часе?", "options": ["30", "45", "60", "100"], "correct": 2},
-    {"text": "Какой газ растения поглощают из воздуха?", "options": ["Кислород", "Углекислый газ", "Азот", "Водород"], "correct": 1},
-    {"text": "Какой континент самый большой?", "options": ["Африка", "Европа", "Австралия", "Азия"], "correct": 3},
-    {"text": "Сколько будет 9 × 7?", "options": ["56", "63", "72", "49"], "correct": 1},
-    {"text": "Какая планета известна как Красная планета?", "options": ["Венера", "Марс", "Юпитер", "Меркурий"], "correct": 1},
-    {"text": "Как называется замёрзшая вода?", "options": ["Пар", "Туман", "Лёд", "Роса"], "correct": 2},
-    {"text": "Сколько цветов обычно выделяют в радуге?", "options": ["5", "6", "7", "8"], "correct": 2},
-    {"text": "Какая птица не умеет летать и живёт в Антарктиде?", "options": ["Орёл", "Пингвин", "Ласточка", "Сова"], "correct": 1},
-    {"text": "Какой металл жидкий при комнатной температуре?", "options": ["Железо", "Алюминий", "Ртуть", "Медь"], "correct": 2},
-    {"text": "Сколько дней в високосном году?", "options": ["364", "365", "366", "367"], "correct": 2},
-    {"text": "Какая звезда ближе всего к Земле?", "options": ["Сириус", "Солнце", "Полярная звезда", "Вега"], "correct": 1},
-    {"text": "Какой прибор измеряет температуру?", "options": ["Барометр", "Термометр", "Компас", "Микроскоп"], "correct": 1},
-    {"text": "Сколько будет 12 × 2?", "options": ["12", "24", "120", "144"], "correct": 1},
-    {"text": "Как называется самая высокая гора Земли?", "options": ["Эльбрус", "Килиманджаро", "Эверест", "Монблан"], "correct": 2},
-    {"text": "Какой язык используют для разметки веб-страниц?", "options": ["HTML", "Python", "SQL", "C++"], "correct": 0},
-]
+
 
 SPY_LOCATIONS = [
     "Аэропорт", "Больница", "Школа", "Космическая станция", "Пляж",
@@ -122,11 +101,6 @@ def _initial_game_state(game):
         return {
             "phase": "placing", "placements": {}, "ready": {},
             "boards": {}, "shots": [], "turn": None,
-        }
-    if game == "trivia":
-        return {
-            "phase": "lobby", "questions": [], "question_index": 0,
-            "answers": {}, "scores": {}, "last_result": None,
         }
     if game == "colorwheel":
         return {
@@ -251,22 +225,6 @@ def _safe_state(room, player_id):
         state["picks_count"] = len(raw_picks)
         state["round_picks"] = dict(raw_picks) if room["state"].get("phase") == "reveal" else {}
 
-    if game == "trivia":
-        raw_questions = room["state"].get("questions", [])
-        question_index = room["state"].get("question_index", 0)
-        answers = room["state"].get("answers", {})
-        state.pop("questions", None)
-        state.pop("answers", None)
-        if 0 <= question_index < len(raw_questions):
-            q = raw_questions[question_index]
-            state["question"] = {"text": q["text"], "options": list(q["options"])}
-        else:
-            state["question"] = None
-        state["question_index"] = question_index
-        state["question_total"] = len(raw_questions)
-        state["my_answer"] = answers.get(player_id)
-        state["answers_count"] = len(answers)
-
     if game == "animal":
         state["secret"] = (
             state.get("secret")
@@ -329,8 +287,6 @@ def _safe_state(room, player_id):
         if game == "mafia":
             item["alive"] = bool(room["state"].get("alive", {}).get(p["id"], True))
         if game == "crocodile":
-            item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
-        if game == "trivia":
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
         if game == "colorwheel":
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
@@ -467,20 +423,6 @@ def _start_battleship(room):
     room["finished"] = False
     room["rematch_ready"] = []
 
-
-def _start_trivia(room):
-    questions = secrets.SystemRandom().sample(TRIVIA_QUESTIONS, 10)
-    room["state"] = {
-        "phase": "answering",
-        "questions": questions,
-        "question_index": 0,
-        "answers": {},
-        "scores": {p["id"]: 0 for p in room["players"]},
-        "last_result": None,
-    }
-    room["started"] = True
-    room["finished"] = False
-    room["rematch_ready"] = []
 
 
 def _four_has_win(board, row, col, mark):
@@ -772,26 +714,6 @@ def _ai_four_move(room, bot_id):
     return preferred[0]
 
 
-def _ai_finish_trivia(room):
-    state = room["state"]
-    question = state["questions"][state["question_index"]]
-    correct = question["correct"]
-    state["last_result"] = {
-        "correct": correct,
-        "correct_text": question["options"][correct],
-        "answers": dict(state["answers"]),
-    }
-    if state["question_index"] + 1 >= len(state["questions"]):
-        room["finished"] = True
-        state["phase"] = "end"
-        best = max(state["scores"].values()) if state["scores"] else 0
-        winner_ids = [p["id"] for p in room["players"] if state["scores"].get(p["id"], 0) == best]
-        winners = [p["name"] for p in room["players"] if p["id"] in winner_ids]
-        result_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
-        state["result"] = {"text": f"Викторина завершена! {result_text}. Счёт: {best}/10.", "winners": winner_ids}
-    else:
-        state["phase"] = "reveal"
-
 
 def _ai_finish_spy(room):
     state = room["state"]
@@ -955,24 +877,6 @@ def _advance_ai(room):
                 else:
                     state["turn"] = target
 
-    elif game == "trivia" and state.get("phase") == "answering":
-        question = state["questions"][state["question_index"]]
-        correct = question["correct"]
-        rate = {"easy": 55, "medium": 75, "hard": 90}.get(difficulty, 75)
-        for bot in bots:
-            if bot["id"] in state["answers"]:
-                continue
-            if secrets.randbelow(100) < rate:
-                choice = correct
-            else:
-                choice = secrets.choice([i for i in range(len(question["options"])) if i != correct])
-            state["answers"][bot["id"]] = choice
-        if len(state["answers"]) == len(room["players"]):
-            for pid, answer in state["answers"].items():
-                if answer == correct:
-                    state["scores"][pid] = state["scores"].get(pid, 0) + 1
-            _ai_finish_trivia(room)
-
     elif game == "blackwhite" and state.get("phase") == "choose":
         for bot in bots:
             state.setdefault("picks", {}).setdefault(bot["id"], secrets.choice(("black", "white")))
@@ -1118,8 +1022,6 @@ async def _handle_create(ws, data, name):
                 room["state"] = _initial_game_state("crocodile")
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
                 _start_crocodile_round(room, 1)
-            elif game == "trivia":
-                _start_trivia(room)
             elif game == "blackwhite":
                 room["state"] = _initial_game_state("blackwhite")
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
@@ -1229,8 +1131,6 @@ async def _handle_room_action(room, player_id, action, data):
                 _start_spy(room)
             elif room["game"] == "battleship":
                 _start_battleship(room)
-            elif room["game"] == "trivia":
-                _start_trivia(room)
             elif room["game"] == "colorwheel":
                 room["state"] = _initial_game_state("colorwheel")
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
@@ -1279,8 +1179,6 @@ async def _handle_room_action(room, player_id, action, data):
             room["state"] = _initial_game_state("crocodile")
             room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
             _start_crocodile_round(room, 1)
-        elif room["game"] == "trivia":
-            _start_trivia(room)
         elif room["game"] == "colorwheel":
             room["state"] = _initial_game_state("colorwheel")
             room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
@@ -1445,54 +1343,6 @@ async def _handle_room_action(room, player_id, action, data):
             state["turn"] = target
         room["last_active"] = _now()
         return None
-
-    if room["game"] == "trivia":
-        if action == "trivia_answer":
-            if state.get("phase") != "answering":
-                return "Сейчас нельзя отвечать на этот вопрос."
-            if player_id in state["answers"]:
-                return "Ты уже ответил. Ждём остальных."
-            try:
-                choice = int(data.get("choice"))
-            except (TypeError, ValueError):
-                return "Выбери вариант ответа."
-            question = state["questions"][state["question_index"]]
-            if not 0 <= choice < len(question["options"]):
-                return "Такого варианта ответа нет."
-            state["answers"][player_id] = choice
-            if len(state["answers"]) == len(players):
-                correct = question["correct"]
-                for pid, answer in state["answers"].items():
-                    if answer == correct:
-                        state["scores"][pid] = state["scores"].get(pid, 0) + 1
-                state["last_result"] = {
-                    "correct": correct,
-                    "correct_text": question["options"][correct],
-                    "answers": dict(state["answers"]),
-                }
-                if state["question_index"] + 1 >= len(state["questions"]):
-                    room["finished"] = True
-                    state["phase"] = "end"
-                    best = max(state["scores"].values()) if state["scores"] else 0
-                    winner_ids = [p["id"] for p in players if state["scores"].get(p["id"], 0) == best]
-                    winners = [p["name"] for p in players if p["id"] in winner_ids]
-                    result_text = "Победитель: " + ", ".join(winners) if len(winners) == 1 else "Ничья между: " + ", ".join(winners)
-                    state["result"] = {"text": f"Викторина завершена! {result_text}. Счёт: {best}/10.", "winners": winner_ids}
-                else:
-                    state["phase"] = "reveal"
-            room["last_active"] = _now()
-            return None
-
-        if action == "trivia_next":
-            if room.get("host") != player_id:
-                return "Следующий вопрос может открыть ведущий комнаты."
-            if state.get("phase") != "reveal" or room["finished"]:
-                return "Подожди завершения ответов."
-            state["question_index"] += 1
-            state["answers"] = {}
-            state["phase"] = "answering"
-            room["last_active"] = _now()
-            return None
 
     if room["game"] == "colorwheel":
         colors = {"red", "black", "green"}
