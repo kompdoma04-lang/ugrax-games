@@ -1423,6 +1423,8 @@ async def _handle_room_action(room, player_id, action, data):
             if len(state["picks"]) == len(players):
                 result = secrets.choice(("black", "white"))
                 state["result_color"] = result
+                # Pick a random stopping angle inside the winning half of the wheel.
+                state["spin_angle"] = (15 + secrets.randbelow(151)) if result == "white" else (195 + secrets.randbelow(151))
                 state["phase"] = "reveal"
                 state["round_picks"] = dict(state["picks"])
                 winner_ids = [pid for pid, pick in state["picks"].items() if pick == result]
