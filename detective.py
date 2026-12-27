@@ -417,13 +417,16 @@ def register_detective(dp, bot):
         )
         cover = _cover_file()
         if cover:
-            await message.answer_photo(
-                photo=cover,
-                caption=caption,
-                reply_markup=_case_keyboard(),
-            )
-        else:
-            await message.answer(caption, reply_markup=_case_keyboard())
+            try:
+                await message.answer_photo(
+                    photo=cover,
+                    caption=caption,
+                    reply_markup=_case_keyboard(),
+                )
+                return
+            except Exception as error:
+                print(f"Detective cover send failed, using text menu: {error}")
+        await message.answer(caption, reply_markup=_case_keyboard())
 
     @dp.callback_query(F.data.startswith("det:"))
     async def detective_callback(call: CallbackQuery):
