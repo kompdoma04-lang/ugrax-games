@@ -1224,6 +1224,21 @@ async def inline_games(query: InlineQuery):
 
     elif not search:
         results.append(make_article(
+            "daily_prediction_menu",
+            "🔮 Предсказание дня",
+            "Каждый участник получит личное предсказание",
+            "🔮 Предсказание дня!\\n\\n"
+            "Отправь эту карточку в чат. Каждый участник сможет "
+            "получить своё личное предсказание — его увидит только он.",
+            InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(
+                    text="🔮 Получить предсказание",
+                    callback_data="dp:reveal",
+                )
+            ]]),
+        ))
+
+        results.append(make_article(
             "magic_ball_menu",
             "🔮 Магический шар",
             "Задай вопрос — получи случайный ответ",
