@@ -547,7 +547,7 @@ async def get_inline_results(query: InlineQuery):
         )]
 
     # Категории действий показывают варианты выбора в меню.
-    category_match = re.fullmatch(r"(подарить|поцеловать)(?:\\s+@([A-Za-z0-9_]{5,32}))?", raw, re.IGNORECASE)
+    category_match = re.fullmatch(r"(подарить|поцеловать)(?:\s+@([A-Za-z0-9_]{5,32}))?", raw.strip(), re.IGNORECASE)
     if category_match:
         category = category_match.group(1).lower()
         target = (category_match.group(2) or "").lower()
@@ -570,16 +570,9 @@ async def get_inline_results(query: InlineQuery):
                 ("подарить букет", "💐 Подарить букет"),
                 ("подарить шоколад", "🍫 Подарить шоколад"),
                 ("подарить сердце", "💗 Подарить сердце"),
-                ("подарить валентинку", "💌 Подарить валентинку"),
                 ("подарить конфету", "🍬 Подарить конфету"),
-                ("подарить воздушный шарик", "🎈 Подарить шарик"),
                 ("подарить корону", "👑 Подарить корону"),
                 ("подарить звезду", "🌟 Подарить звезду"),
-                ("подарить брелок", "🔑 Подарить брелок"),
-                ("подарить талисман", "🧿 Подарить талисман"),
-                ("подарить антистресс", "🧸 Подарить антистресс"),
-                ("подарить открытку", "💌 Подарить открытку"),
-                ("подарить билет в кино", "🎬 Подарить билет в кино"),
             ]
         else:
             choices = [
@@ -980,4 +973,4 @@ async def action_callback(call: CallbackQuery):
 
 def register_podkat(dp):
     init_podkat_db()
-    dp.callback_query.register(action_callback, F.data.startswith("act:"))
+    dp.callback_query.register(action_callback, F.data.startswith("act:") | F.data.startswith("act2:"))
