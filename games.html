@@ -1528,7 +1528,7 @@ function handleMessage(m){
       if(!$('gamePanel').classList.contains('hidden'))renderRoom();
     }
     return;
-  }if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else if(currentGame==='skribbl')drawSkribblLine(m.line);else drawCrocLine(m.line);return}if(m.type==='draw_lines'){const lines=Array.isArray(m.lines)?m.lines:[];for(const line of lines){if(currentGame==='canvas')drawSharedLine(line);else if(currentGame==='skribbl')drawSkribblLine(line);else drawCrocLine(line);}return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
+  }if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else if(currentGame==='skribbl')drawSkribblLine(m.line);else drawCrocLine(m.line);return}if(m.type==='draw_lines'){const lines=Array.isArray(m.lines)?m.lines:[];for(const line of lines){if(currentGame==='canvas')drawSharedLine(line);else if(currentGame==='skribbl')drawSkribblLine(line);else drawCrocLine(line);}return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>$('magicAskButton')?.removeAttribute('disabled');return}}
 async function copyText(text){
   try{
     if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}
@@ -2597,8 +2597,26 @@ function renderSkribbl(state){
 
 function sendCrocGuess(){const input=$('crocGuess');if(!input)return;const guess=input.value.trim();if(!guess)return;action({action:'croc_guess',guess});input.value='';}
 
-function renderMagic(){$('gameArea').innerHTML='<label class="field-label" for="magicQuestion">Твой вопрос</label><input id="magicQuestion" class="field" maxlength="300" placeholder="Например: У меня получится?"><div class="choices"><button class="primary" onclick="askMagic()">🔮 Спросить шар</button></div><div id="magicResult"></div>'}
-function askMagic(){const q=$('magicQuestion').value.trim();if(!q){notify('Сначала напиши вопрос.');return}if(!crypto?.getRandomValues){notify('В этом браузере нет безопасного генератора случайных чисел.');return}send({action:'magic_ball'});$('magicResult').innerHTML='<div class="notice">Шар думает…</div>'}
+function renderMagic(){$('gameArea').innerHTML='<label class="field-label" for="magicQuestion">Твой вопрос</label><input id="magicQuestion" class="field" maxlength="300" placeholder="Например: У меня получится?"><div class="choices"><button class="primary" id="magicAskButton" onclick="askMagic()">🔮 Спросить шар</button></div><div id="magicResult"></div>'}
+async function askMagic(){
+  const q=$('magicQuestion')?.value.trim();
+  if(!q){notify('Сначала напиши вопрос.');return}
+  const result=$('magicResult');
+  const button=$('magicAskButton');
+  if(!result)return;
+  if(button?.disabled)return;
+  if(button)button.disabled=true;
+  result.innerHTML='<div class="notice">Шар думает…</div>';
+  try{
+    await connect();
+    if(!socket||socket.readyState!==WebSocket.OPEN)throw new Error('Нет соединения с сервером. Попробуй ещё раз.');
+    send({action:'magic_ball'});
+  }catch(error){
+    if(button)button.disabled=false;
+    result.innerHTML='<div class="notice">Не удалось получить ответ. Проверь соединение и попробуй снова.</div>';
+    notify(error?.message||'Не удалось подключиться к серверу.');
+  }
+}
 // Standalone mini-games: no room or server changes required.
 let miniTimeout=null,miniInterval=null;
 function stopMiniTimers(){
