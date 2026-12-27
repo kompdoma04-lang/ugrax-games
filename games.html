@@ -1621,7 +1621,7 @@ function renderLudo(state){
     const you=player.id===roomState.you;
     const name=escapeHtml(player.name);
     const label=active?'ХОДИТ':you?'ТЫ':'';
-    return '<div class="ludo-player-card '+(active?'active':'')+'" style="--player-color:'+color+'"><div class="ludo-player-line"><div class="ludo-player-name"><i class="ludo-dot"></i><span>'+name+'</span></div><span class="ludo-player-state">'+label+'</span></div><div class="ludo-progress-dots">'+dots+'</div><div class="ludo-player-meta"><span>В доме: '+finished+'/4</span><span>В пути: '+onTrack+'</span><span>В старте: '+inYard+'</span></div></div>';
+    return '<div class="ludo-player-card '+(active?'active':'')+'" style="--player-color:'+color+'"><div class="ludo-player-line"><div class="ludo-player-name"><i class="ludo-dot"></i><span>'+name+'</span></div><span class="ludo-player-state">'+label+'</span></div><div class="ludo-progress-dots">'+dots+'</div><div class="ludo-player-meta"><span>Финиш: '+finished+'/4</span><span>В пути: '+onTrack+'</span><span>В доме: '+inYard+'</span></div></div>';
   }).join('');
 
   const board=ludoBuildBoard(state,players,seatById,legal,animateMove);
