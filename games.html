@@ -1268,7 +1268,7 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
   <header class="top">
     <div class="brand"><div class="logo">U</div><span>UGRAX <span style="color:#a99aff">GAMES</span></span></div>
     <div class="top-actions">
-      <div class="status" id="connectionStatus">● Подключение…</div>
+      
 
       <button class="points-refill" id="pointsRefill" type="button" onclick="refillProfilePoints()" title="Сбросить баланс до 1 000 игровых очков" aria-label="Сбросить баланс до 1 000 игровых очков"><span class="points-refill-icon"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-refresh"></use></svg></span><span>Сбросить очки</span><small>до 1 000</small></button>
     </div>
@@ -1466,7 +1466,7 @@ let battleshipOrientation="horizontal";
 const params=new URLSearchParams(location.search);
 const wsUrl=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/games/ws';
 function notify(text){const t=$('toast');t.textContent=text;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2800)}
-function setStatus(text,ok=false){$('connectionStatus').textContent=(ok?'● ':'○ ')+text;$('connectionStatus').style.color=ok?'#70d6a0':'#b1b8c8'}
+function setStatus(){}
 let socketPromise=null;
 function connect(){
   if(socket&&socket.readyState===WebSocket.OPEN)return Promise.resolve();
