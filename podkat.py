@@ -350,25 +350,31 @@ async def get_inline_results(query: InlineQuery):
     if not raw:
         return None
 
-    # Публичный запрос на виртуальный поцелуй: @UGRAXGamesBot поцеловать
-    if raw.lower() in ("поцеловать", "поцелуй"):
+    # Публичные действия без username: любой другой участник может принять запрос.
+    public_actions = {
+        "поцеловать": ("😘", "Виртуальный поцелуй", "хочет поцеловать", "поцеловал"),
+        "поцелуй": ("😘", "Виртуальный поцелуй", "хочет поцеловать", "поцеловал"),
+        "обнять": ("🫂", "Объятие", "хочет обнять", "обнял"),
+    }
+    public_action = public_actions.get(raw.lower())
+    if public_action:
+        emoji, action_label, pending_verb, accepted_verb = public_action
         sender = query.from_user
         sender_name = (sender.full_name or sender.first_name or sender.username or "Игрок").strip()
-        sender_username = sender_name
         gid = uuid.uuid4().hex[:10]
         now = time.time()
         with _connect() as db:
             db.execute(
                 """INSERT INTO action_requests
                 (id, sender_id, sender_username, target_username, action, status, created)
-                VALUES (?, ?, ?, '', '😘 Виртуальный поцелуй', 'pending', ?)""",
-                (gid, sender.id, sender_username, now),
+                VALUES (?, ?, '', '', ?, 'pending', ?)""",
+                (gid, sender.id, f"{emoji} {action_label}", now),
             )
             db.commit()
-        message = f"😘 | {sender_name} хочет поцеловать"
+        message = f"{emoji} | {sender_name} {pending_verb}"
         return [_article(
             f"act_{gid}",
-            "😘 Запрос на поцелуй",
+            f"{emoji} Запрос: {action_label.lower()}",
             f"{sender_name} ждёт ответа",
             message,
             _keyboard(gid),
@@ -524,7 +530,11 @@ async def action_callback(call: CallbackQuery):
                 action_emoji, action_label = "✨", action
             text = f"{action_emoji} | {sender_username}: {action_label} → @{target}"
         else:
-            text = f"😘 | {sender_username} поцеловал {responder}"
+            action_lower = action.lower()
+            if "объятие" in action_lower:
+                text = f"🫂 | {sender_username} обнял {responder}"
+            else:
+                text = f"😘 | {sender_username} поцеловал {responder}"
         await call.answer("Принято! 🎉")
     else:
         if target:
