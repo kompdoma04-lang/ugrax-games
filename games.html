@@ -1123,7 +1123,41 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
   .lobby-dock-actions{max-width:none}
   .lobby-dock-actions button{flex:1 1 130px}
 }
+
+<style id="ugrax-skribbl">
+.skribbl-shell{display:grid;gap:14px}
+.skribbl-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.skribbl-round{font-size:12px;font-weight:850;letter-spacing:.07em;color:var(--muted)}
+.skribbl-word{font-size:clamp(20px,4vw,30px);font-weight:950;letter-spacing:.12em;text-align:center;padding:11px 16px;border:1px solid var(--stroke);border-radius:13px;background:var(--panel2);min-width:145px}
+.skribbl-timer{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;min-width:65px;text-align:right}
+.skribbl-choose-grid{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.skribbl-choose-grid button{flex:1 1 150px;min-height:52px;font-weight:850}
+.skribbl-board{width:100%;overflow:hidden;border:1px solid var(--stroke);border-radius:13px;background:#fff;touch-action:none}
+.skribbl-canvas{display:block;width:100%;height:auto;aspect-ratio:1000/562;touch-action:none;cursor:crosshair;background:#fff}
+.skribbl-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.skribbl-colors{display:flex;gap:6px;flex-wrap:wrap}
+.skribbl-color{width:24px;height:24px;border-radius:50%;border:2px solid #8892a4;cursor:pointer;padding:0}
+.skribbl-color.active{outline:2px solid var(--accent);outline-offset:2px}
+.skribbl-chat{border:1px solid var(--stroke);border-radius:12px;overflow:hidden;background:var(--panel)}
+.skribbl-chat-log{height:170px;max-height:30vh;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px;font-size:13px}
+.skribbl-chat-line{overflow-wrap:anywhere;line-height:1.35}
+.skribbl-chat-line b{margin-right:5px}
+.skribbl-chat-line.correct{color:var(--good);font-weight:800}
+.skribbl-chat-form{display:flex;gap:8px;padding:9px;border-top:1px solid var(--stroke)}
+.skribbl-chat-form input{flex:1;min-width:0}
+.skribbl-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.skribbl-setting{display:grid;gap:5px;min-width:0}
+.skribbl-setting label{font-size:12px;font-weight:750;color:var(--muted)}
+.skribbl-setting .field{width:100%;min-width:0}
+.skribbl-full{grid-column:1/-1}
+.skribbl-lobby-actions{display:flex;flex-wrap:wrap;gap:9px}
+.skribbl-lobby-actions button{flex:1 1 180px}
+.skribbl-player-board{display:grid;gap:8px}
+.skribbl-player-score{display:flex;justify-content:space-between;gap:12px;padding:8px 11px;border:1px solid var(--stroke);border-radius:9px;background:var(--panel2)}
+.skribbl-player-score b{font-variant-numeric:tabular-nums}
+@media(max-width:520px){.skribbl-settings-grid{grid-template-columns:1fr}.skribbl-full{grid-column:auto}.skribbl-chat-log{height:145px}}
 </style>
+
 </head>
 <body>
 <div class="shell">
@@ -1165,7 +1199,7 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
     <div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div>
     <div class="catalog-head-actions">
       <button class="primary lobby-create-button" type="button" onclick="createLobby()">+ Создать лобби</button>
-      <span class="game-count"><b>19</b> игр <i>·</i> выбери и начни</span>
+      <span class="game-count"><b>20</b> игр <i>·</i> выбери и начни</span>
     </div>
   </div>
   <div id="gameStage">
@@ -1187,6 +1221,7 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
     <button class="card" onclick="openGame('guess')"><span class="arrow">↗</span><span class="emoji">🔢</span><b>Угадай число</b><small>Число от 1 до 100</small></button>
     <button class="card" onclick="openGame('reaction')"><span class="arrow">↗</span><span class="emoji">⚡</span><b>Тест реакции</b><small>Проверь скорость нажатия</small></button>
     <button class="card" onclick="openGame('mafia')"><span class="arrow">↗</span><span class="emoji">🕵️</span><b>Мафия</b><small>4–8 игроков · Найди мафию</small></button>
+    <button class="card" onclick="openGame('skribbl')"><span class="arrow">↗</span><span class="emoji">🖍️</span><b>Skribbl.io</b><small>2–20 игроков · Рисуй и угадывай</small></button>
     <button class="card" onclick="openGame('crocodile')"><span class="arrow">↗</span><span class="emoji">🎨</span><b>Крокодил</b><small>3–8 игроков · Рисуй и угадывай</small></button>
     <button class="card" onclick="openGame('canvas')"><span class="arrow">↗</span><span class="emoji">🖌️</span><b>Общий холст</b><small>2–8 игроков · Рисуйте вместе</small></button>
     <button class="card" onclick="openGame('spy')"><span class="arrow">↗</span><span class="emoji">🕶️</span><b>Шпион</b><small>3–8 игроков · Вычисли шпиона</small></button>
@@ -1314,7 +1349,7 @@ function applyProfileResultPoints(s){
   return change;
 }
 updateProfilePointsDisplay();
-const labels={lobby:['👥 Лобби','Пригласи друзей, а затем выбери игру из каталога.'],ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],ludo:['🎲 Лудо','2–4 игрока. Выведи все четыре фишки из дома, пройди круг и первым доберись до финиша.'],territory:['🗺️ Захват территории','Собирай область, замыкай контур и перережь след соперника.']};
+const labels={lobby:['👥 Лобби','Пригласи друзей, а затем выбери игру из каталога.'],ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],skribbl:['🖍️ Skribbl.io','2–20 игроков. По очереди выбирайте слово, рисуйте и угадывайте его в чате.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],ludo:['🎲 Лудо','2–4 игрока. Выведи все четыре фишки из дома, пройди круг и первым доберись до финиша.'],territory:['🗺️ Захват территории','Собирай область, замыкай контур и перережь след соперника.']};
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
 let lastColorWheelAnimationKey=null;
 let blackWhiteAnimationKey=null,blackWhiteSpinDoneKey=null,blackWhiteSpinTimer=null;
@@ -1398,7 +1433,7 @@ function showGamePanel(){
   $('gamePanel').classList.remove('hidden');
   $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
-const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','canvas','blackwhite','colorwheel','ludo','territory'];
+const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','mafia','crocodile','skribbl','spy','four','battleship','canvas','blackwhite','colorwheel','ludo','territory'];
 function startLobbyGame(game){
   if(!roomId||!playerId||!roomState||roomState.ai_mode){notify('Сначала создай лобби с другом.');return;}
   if(roomState.you!==roomState.host){notify('Выбрать следующую игру может создатель лобби.');return;}
@@ -1420,7 +1455,7 @@ function openGame(game){
     currentGame=game;showGamePanel();
     $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
-    const aiAllowed=game!=='colorwheel'&&game!=='ludo'&&game!=='territory';
+    const aiAllowed=game!=='colorwheel'&&game!=='ludo'&&game!=='territory'&&game!=='skribbl';
     $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Позови компьютерного соперника или создай комнату для игры с другом.</p>'+ 
       '<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>'+ 
       '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'<button class="secondary" disabled>ИИ недоступен</button>')+ 
@@ -1494,7 +1529,7 @@ function handleMessage(m){
       if(!$('gamePanel').classList.contains('hidden'))renderRoom();
     }
     return;
-  }if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
+  }if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else if(currentGame==='skribbl')drawSkribblLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
 async function copyText(text){
   try{
     if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}
@@ -1697,6 +1732,7 @@ function renderRoom(){
   if(currentGame==='animal')renderAnimal(s);
   if(currentGame==='mafia')renderMafia(s);
   if(currentGame==='crocodile')renderCrocodile(s);
+  if(currentGame==='skribbl')renderSkribbl(s);
   if(currentGame==='spy')renderSpy(s);
   if(currentGame==='four')renderFour(s);
   if(currentGame==='battleship')renderBattleship(s);
@@ -1708,7 +1744,8 @@ function renderRoom(){
 }
 function renderPartyLobby(){
   const count=(roomState.players||[]).length,min=roomState.min_players||2,max=roomState.max_players||8,isHost=roomState.you===roomState.host;
-  const manualStart=['mafia','crocodile','spy','colorwheel','blackwhite','ludo'].includes(currentGame);
+  if(currentGame==='skribbl'){renderSkribblLobby();return;}
+  const manualStart=['mafia','crocodile','skribbl','spy','colorwheel','blackwhite','ludo'].includes(currentGame);
   let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков. Для старта нужно минимум ${min}.</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
   if(manualStart&&isHost){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})" ${count<min?'disabled':''}>▶ Начать игру</button></div>`;}
   else if(count<min){html+='<div class="notice">Отправь другу ссылку выше — лобби останется тем же, даже когда выберешь другую игру.</div>';}
@@ -2364,6 +2401,154 @@ function renderCrocodile(s){
   $('gameArea').innerHTML=html;
   if(!isEnd){setupCrocCanvas(s,drawer);if(s.deadline){const timer=$('crocTimer');const update=()=>{const left=Math.max(0,Math.ceil(s.deadline-Date.now()/1000));if(timer)timer.textContent=left+' сек.';};update();crocInterval=setInterval(update,500);}}
 }
+
+let skribblColor="#111111",skribblWidth=0.008;
+const SKRIBBL_PALETTE=["#111111","#ffffff","#888888","#e53935","#ff8a00","#fdd835","#7cb342","#00897b","#00acc1","#1e88e5","#3949ab","#8e24aa","#d81b60","#795548","#a1887f","#c0ca33","#43a047","#546e7a"];
+function skribblSelectOptions(start,end,current,suffix){
+  let html="";
+  for(let n=start;n<=end;n++)html+='<option value="'+n+'" '+(Number(current)===n?'selected':'')+'>'+n+(suffix||'')+'</option>';
+  return html;
+}
+function renderSkribblLobby(){
+  const s=roomState?.state||{},settings=s.settings||{};
+  const host=roomState?.you===roomState?.host,count=(roomState?.players||[]).length;
+  const roster=(roomState?.players||[]).map(p=>'<span class="player '+(p.id===roomState.you?'me':'')+'">'+escapeHtml(p.name)+(p.id===roomState.host?' · ведущий':'')+(p.id===roomState.you?' · ты':'')+(p.online?'':' · не в сети')+'</span>').join('');
+  const mode=String(settings.mode||"normal");
+  const modeOptions=[["normal","Обычный"],["hidden","Скрытый"],["combination","Комбинация"]].map(item=>'<option value="'+item[0]+'" '+(mode===item[0]?'selected':'')+'>'+item[1]+'</option>').join('');
+  const customWords=Array.isArray(settings.custom_words)?settings.custom_words.join(", "):"";
+  const disabled=host?'':'disabled';
+  let html='<div class="skribbl-shell">';
+  html+='<div class="notice">Skribbl.io · '+count+'/'+(roomState.max_players||8)+' игроков · Выбирайте слово, рисуйте по очереди и угадывайте в чате.</div>';
+  html+='<div class="party-roster">'+roster+'</div>';
+  html+='<section class="role-card"><b>Настройки комнаты</b><small>'+(host?'Их может менять только создатель до начала игры.':'Настройки комнаты задаёт ведущий.')+'</small></section>';
+  html+='<div class="skribbl-settings-grid">';
+  html+='<div class="skribbl-setting"><label for="skribblPlayers">Игроков</label><select class="field" id="skribblPlayers" '+disabled+'>'+skribblSelectOptions(2,20,settings.players||8,'')+'</select></div>';
+  html+='<div class="skribbl-setting"><label for="skribblRounds">Раундов</label><select class="field" id="skribblRounds" '+disabled+'>'+skribblSelectOptions(2,10,settings.rounds||3,' раунда')+'</select></div>';
+  const timeOptions=[15,20,30,40,50,60,70,80,90,100,120,150,180,210,240];
+  html+='<div class="skribbl-setting"><label for="skribblTime">Время рисования</label><select class="field" id="skribblTime" '+disabled+'>'+timeOptions.map(n=>'<option value="'+n+'" '+(Number(settings.draw_time||80)===n?'selected':'')+'>'+n+' сек.</option>').join('')+'</select></div>';
+  html+='<div class="skribbl-setting"><label for="skribblWordCount">Вариантов слова</label><select class="field" id="skribblWordCount" '+disabled+'>'+skribblSelectOptions(1,5,settings.word_count||3,'')+'</select></div>';
+  html+='<div class="skribbl-setting"><label for="skribblHints">Подсказок</label><select class="field" id="skribblHints" '+disabled+'>'+skribblSelectOptions(0,5,settings.hints??2,'')+'</select></div>';
+  html+='<div class="skribbl-setting"><label for="skribblMode">Режим слов</label><select class="field" id="skribblMode" '+disabled+'>'+modeOptions+'</select></div>';
+  html+='<div class="skribbl-setting skribbl-full"><label for="skribblCustomWords">Свои слова через запятую (до 100)</label><textarea class="field" id="skribblCustomWords" rows="3" maxlength="4000" placeholder="Например: маяк, космос, велосипед" '+disabled+'>'+escapeHtml(customWords)+'</textarea></div>';
+  html+='<label class="skribbl-full"><input type="checkbox" id="skribblCustomOnly" '+(settings.custom_only?'checked':'')+' '+disabled+'> Использовать только свои слова (нужно минимум 10)</label>';
+  html+='</div><div class="skribbl-lobby-actions">';
+  if(host)html+='<button class="secondary" onclick="saveSkribblSettings()">Сохранить настройки</button><button class="primary" onclick="action({action:\'start_party\'})" '+(count<2?'disabled':'')+'>▶ Начать игру</button>';
+  else html+='<div class="notice">Ожидаем ведущего. Когда он начнёт игру, она откроется у всех участников.</div>';
+  html+='<button class="secondary" onclick="copyInvite()">↗ Пригласить друзей</button></div>';
+  html+='<div class="notice">По умолчанию: 8 игроков, 3 раунда, 80 секунд на рисунок, 3 слова на выбор и 2 подсказки.</div></div>';
+  $('gameArea').innerHTML=html;
+}
+function saveSkribblSettings(){
+  const value=id=>$(id)?.value;
+  action({action:'skribbl_settings',settings:{
+    players:value('skribblPlayers'),rounds:value('skribblRounds'),draw_time:value('skribblTime'),
+    word_count:value('skribblWordCount'),hints:value('skribblHints'),mode:value('skribblMode'),
+    custom_words:value('skribblCustomWords')||'',custom_only:!!$('skribblCustomOnly')?.checked
+  }});
+  notify('Настройки отправлены.');
+}
+function skribblDrawOnCanvas(line){
+  const canvas=$('skribblCanvas');if(!canvas||!line)return;
+  const ctx=canvas.getContext('2d');
+  ctx.strokeStyle=line.color||"#111111";
+  ctx.lineWidth=Math.max(2,(Number(line.width)||0.008)*canvas.width);
+  ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.beginPath();ctx.moveTo(line.x1*canvas.width,line.y1*canvas.height);
+  ctx.lineTo(line.x2*canvas.width,line.y2*canvas.height);ctx.stroke();
+}
+function drawSkribblLine(line){skribblDrawOnCanvas(line);}
+function skribblPoint(event,canvas){
+  const rect=canvas.getBoundingClientRect();
+  return {x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
+}
+function setSkribblColor(color){
+  skribblColor=color;
+  document.querySelectorAll('#skribblTools .skribbl-color').forEach(button=>button.classList.toggle('active',button.dataset.color===color));
+}
+function setSkribblWidth(value){skribblWidth=Math.max(0.002,Math.min(0.04,Number(value)||0.008));}
+function setupSkribblCanvas(state,isDrawer){
+  const canvas=$('skribblCanvas');if(!canvas)return;
+  (state.strokes||[]).forEach(skribblDrawOnCanvas);
+  if(!isDrawer)return;
+  let drawing=false,last=null;
+  canvas.addEventListener('pointerdown',event=>{
+    event.preventDefault();drawing=true;last=skribblPoint(event,canvas);
+    try{canvas.setPointerCapture(event.pointerId)}catch{}
+  });
+  canvas.addEventListener('pointermove',event=>{
+    if(!drawing||!last)return;
+    event.preventDefault();const next=skribblPoint(event,canvas);
+    const line={x1:last.x,y1:last.y,x2:next.x,y2:next.y,color:skribblColor,width:skribblWidth};
+    skribblDrawOnCanvas(line);action({action:'draw_line',line});last=next;
+  });
+  const stop=()=>{drawing=false;last=null;};
+  canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',stop);
+}
+function sendSkribblChat(){
+  const input=$('skribblChatInput');if(!input)return;
+  const message=input.value.trim();if(!message)return;
+  action({action:'skribbl_chat',message});input.value='';
+}
+function renderSkribbl(state){
+  if(crocInterval){clearInterval(crocInterval);crocInterval=null;}
+  const players=(roomState.players||[]).slice().sort((a,b)=>(b.score||0)-(a.score||0));
+  const settings=state.settings||{},maxRounds=Number(settings.rounds)||3;
+  const drawer=(roomState.players||[]).find(p=>p.id===state.drawer),isDrawer=state.drawer===roomState.you;
+  const phase=state.phase||'lobby';
+  let html='<div class="skribbl-shell">';
+  html+='<div class="scoreboard">'+players.map(p=>'<span class="score-chip">'+escapeHtml(p.name)+(p.id===state.drawer?' ✎':'')+': '+(p.score||0)+'</span>').join('')+'</div>';
+  if(phase==='finished'){
+    html+='<div class="role-card"><b>Игра окончена</b><small>'+escapeHtml(state.round_result||state.result?.text||'Результаты')+'</small></div>';
+    html+='<div class="skribbl-player-board">'+players.map((p,i)=>'<div class="skribbl-player-score"><span>'+(i+1)+'. '+escapeHtml(p.name)+'</span><b>'+(p.score||0)+'</b></div>').join('')+'</div>';
+    const ready=roomState.rematch_ready||[],mine=ready.includes(roomState.you);
+    html+='<div class="notice">Готовы сыграть снова: '+ready.length+'/'+players.length+'</div><div class="choices"><button class="primary" onclick="action({action:\'rematch\'})" '+(mine?'disabled':'')+'>'+(mine?'✓ Ты готов':'🔄 Играть снова')+'</button><button class="secondary" onclick="closeGame()">Выйти</button></div>';
+  }else if(phase==='choosing'){
+    html+='<div class="skribbl-topline"><span class="skribbl-round">РАУНД '+(state.round||1)+'/'+maxRounds+' · ВЫБОР СЛОВА</span><span class="skribbl-timer" id="skribblTimer">15</span></div>';
+    html+='<div class="notice">'+(isDrawer?'Выбери одно из предложенных слов для рисунка.':escapeHtml(drawer?.name||'Игрок')+' выбирает слово…')+'</div>';
+    if(isDrawer)html+='<div class="skribbl-choose-grid">'+(state.my_choices||[]).map((word,i)=>'<button class="choice" onclick="action({action:\'skribbl_choose\',index:'+i+'})">'+escapeHtml(word)+'</button>').join('')+'</div>';
+    else html+='<div class="notice">Скоро появится рисунок. Подготовься угадывать!</div>';
+  }else if(phase==='round_end'){
+    html+='<div class="skribbl-topline"><span class="skribbl-round">РАУНД '+(state.round||1)+'/'+maxRounds+' · РЕЗУЛЬТАТ</span><span class="skribbl-timer" id="skribblTimer">5</span></div>';
+    html+='<div class="role-card"><b>Слово: '+escapeHtml(state.word||'')+'</b><small>'+escapeHtml(state.round_result||'Раунд завершён')+'</small></div>';
+  }else{
+    html+='<div class="skribbl-topline"><span class="skribbl-round">РАУНД '+(state.round||1)+'/'+maxRounds+' · РИСУЕТ '+escapeHtml(drawer?.name||'ИГРОК')+'</span><span class="skribbl-timer" id="skribblTimer">--</span></div>';
+    html+='<div class="notice">'+(isDrawer?'Твоё слово:':'Угадай слово:')+' <span class="skribbl-word">'+escapeHtml(isDrawer?(state.my_word||''):(state.word_mask||''))+'</span></div>';
+    html+='<div class="skribbl-board"><canvas id="skribblCanvas" class="skribbl-canvas" width="1000" height="562" aria-label="Поле рисования"></canvas></div>';
+    if(isDrawer){
+      html+='<div class="skribbl-tools" id="skribblTools"><div class="skribbl-colors">'+SKRIBBL_PALETTE.map(color=>'<button type="button" class="skribbl-color '+(color===skribblColor?'active':'')+'" data-color="'+color+'" style="background:'+color+'" onclick="setSkribblColor(\''+color+'\')" aria-label="Цвет '+color+'"></button>').join('')+'</div>';
+      html+='<label class="field-label">Толщина <select class="field" style="width:auto;min-width:90px" onchange="setSkribblWidth(this.value)"><option value="0.004">Тонкая</option><option value="0.008" selected>Средняя</option><option value="0.016">Толстая</option><option value="0.028">Очень толстая</option></select></label>';
+      html+='<button class="secondary" onclick="action({action:\'skribbl_undo\'})">↶ Отменить</button><button class="secondary" onclick="action({action:\'clear_canvas\'})">Очистить</button></div>';
+    }else if(state.my_guessed){
+      html+='<div class="notice">✓ Ты уже угадал слово. Дождись следующего раунда.</div>';
+    }else{
+      html+='<div class="notice">Первый, кто угадает слово, получит больше очков.</div>';
+    }
+    const chat=(state.chat||[]).map(item=>'<div class="skribbl-chat-line '+(item.kind==='correct'?'correct':'')+'"><b>'+escapeHtml(item.name||'Игрок')+':</b> '+escapeHtml(item.text||'')+'</div>').join('');
+    html+='<div class="skribbl-chat"><div class="skribbl-chat-log" id="skribblChatLog">'+chat+'</div>';
+    if(!isDrawer&&!state.my_guessed){
+      html+='<div class="skribbl-chat-form"><input class="field" id="skribblChatInput" maxlength="80" placeholder="Напиши ответ или сообщение…" onkeydown="if(event.key===\'Enter\')sendSkribblChat()"><button class="primary" onclick="sendSkribblChat()">Отправить</button></div>';
+    }else if(isDrawer){
+      html+='<div class="skribbl-chat-form"><input class="field" id="skribblChatInput" maxlength="80" placeholder="Сообщение в чат…" onkeydown="if(event.key===\'Enter\')sendSkribblChat()"><button class="primary" onclick="sendSkribblChat()">Отправить</button></div>';
+    }else{
+      html+='<div class="skribbl-chat-form"><div class="muted">Ответ принят — ждём остальных.</div></div>';
+    }
+    html+='</div>';
+  }
+  html+='</div>';
+  $('gameArea').innerHTML=html;
+  if(phase==='drawing')setupSkribblCanvas(state,isDrawer);
+  if(phase==='drawing'||phase==='choosing'||phase==='round_end'){
+    const timer=$('skribblTimer');
+    const update=()=>{
+      if(!timer)return;
+      const left=Math.max(0,Math.ceil(Number(state.deadline||0)-Date.now()/1000));
+      timer.textContent=left+'';
+    };
+    update();crocInterval=setInterval(update,500);
+  }
+  const log=$('skribblChatLog');if(log)log.scrollTop=log.scrollHeight;
+}
+
 function sendCrocGuess(){const input=$('crocGuess');if(!input)return;const guess=input.value.trim();if(!guess)return;action({action:'croc_guess',guess});input.value='';}
 
 function renderMagic(){$('gameArea').innerHTML='<label class="field-label" for="magicQuestion">Твой вопрос</label><input id="magicQuestion" class="field" maxlength="300" placeholder="Например: У меня получится?"><div class="choices"><button class="primary" onclick="askMagic()">🔮 Спросить шар</button></div><div id="magicResult"></div>'}
