@@ -100,13 +100,17 @@ async def detective3d_websocket(request):
         old = room["players"].get(user["id"])
         if old and old["ws"] is not ws and not old["ws"].closed:
             await old["ws"].close(message=b"Reconnected")
-        slot = len(room["players"])
+        if old:
+            spawn_x, spawn_z, spawn_rotation = old["x"], old["z"], old["rotation"]
+        else:
+            slot = min(len(room["players"]), 1)
+            spawn_x, spawn_z, spawn_rotation = (-5.0 if slot == 0 else 5.0), 6.0, 0.0
         room["players"][user["id"]] = {
             "ws": ws,
             "name": game.get("names", {}).get(str(user["id"]), user["name"]),
-            "x": -5.0 + slot * 10.0,
-            "z": 6.0,
-            "rotation": 0.0,
+            "x": spawn_x,
+            "z": spawn_z,
+            "rotation": spawn_rotation,
         }
         room["found"].update(int(x) for x in game.get("found", []))
         import detective
@@ -192,10 +196,13 @@ async def detective3d_websocket(request):
                         ], return_exceptions=True)
                 elif action == "accuse":
                     game = _detective_game(game_id, user["id"])
-                    if not game or len(game.get("found", [])) < 4:
-                        await _send(ws, {"type": "notice", "text": "Сначала найдите все улики."})
+                    if not game:
+                        await _send(ws, {"type": "notice", "text": "Расследование завершено."})
                         continue
                     case = __import__("detective").CASES[game["case_id"]]
+                    if len(set(game.get("found", []))) < len(case["clues"]):
+                        await _send(ws, {"type": "notice", "text": "Сначала найдите все улики."})
+                        continue
                     suspect_id = str(data.get("suspect", ""))
                     if suspect_id not in {item[0] for item in case["suspects"]} or game.get("proposal"):
                         continue
