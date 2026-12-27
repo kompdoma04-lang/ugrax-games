@@ -515,12 +515,14 @@ async def action_callback(call: CallbackQuery):
     responder = call.from_user.full_name or call.from_user.username or "Пользователь"
     if choice == "yes":
         if target:
-            result_line = f"🎉 @{target} согласился!"
-            text = (
-                "✅ Запрос принят!\n\n"
-                f"😘 {sender_username} отправляет виртуальный поцелуй.\n"
-                f"{result_line}"
-            )
+            # Короткий единый формат для всех адресных действий:
+            # эмодзи | отправитель: действие → получатель
+            action_parts = action.split(" ", 1)
+            if len(action_parts) == 2 and action_parts[0]:
+                action_emoji, action_label = action_parts
+            else:
+                action_emoji, action_label = "✨", action
+            text = f"{action_emoji} | {sender_username}: {action_label} → @{target}"
         else:
             text = f"😘 | {sender_username} поцеловал {responder}"
         await call.answer("Принято! 🎉")
