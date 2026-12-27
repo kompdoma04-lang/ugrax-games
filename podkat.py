@@ -8,7 +8,16 @@ from aiogram import F
 from aiogram.types import InlineQuery, InlineQueryResultArticle, InputTextMessageContent, InlineKeyboardMarkup, InlineKeyboardButton, CallbackQuery
 from aiogram.exceptions import TelegramBadRequest
 
-DB_PATH = os.getenv("BOX_DB_PATH", "boxes.db")
+# Всегда используем один и тот же файл БД независимо от рабочей папки процесса.
+_configured_db_path = os.getenv("BOX_DB_PATH")
+DB_PATH = (
+    os.path.abspath(_configured_db_path)
+    if _configured_db_path and os.path.isabs(_configured_db_path)
+    else os.path.abspath(os.path.join(
+        os.path.dirname(__file__),
+        _configured_db_path or "boxes.db",
+    ))
+)
 TTL = 3 * 60 * 60
 
 ACTIONS = {
@@ -436,7 +445,10 @@ QUICK_ACTIONS = {
 }
 
 def _connect():
-    return sqlite3.connect(DB_PATH, timeout=30)
+    db = sqlite3.connect(DB_PATH, timeout=30)
+    db.execute("PRAGMA busy_timeout = 30000")
+    db.execute("PRAGMA journal_mode = WAL")
+    return db
 
 def init_podkat_db():
     with _connect() as db:
