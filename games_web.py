@@ -1740,6 +1740,7 @@ async def _handle_room_action(room, player_id, action, data):
         return None
 
     if room["game"] == "memory" and action == "memory_flip":
+        state = room["state"]
         if not room.get("started") or room.get("finished"):
             return "Партия ещё не началась или уже завершена."
         if state.get("turn") != player_id:
