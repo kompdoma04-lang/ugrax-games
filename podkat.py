@@ -31,7 +31,6 @@ ACTIONS = {
     "обнять одной рукой": "😊 Обнять одной рукой",
     "дружески обнять": "🤝 Дружески обнять",
     "обнять и поддержать": "💛 Обнять и поддержать",
-    "облизать кота": "🐱 Облизать кота",
     "положить голову на грудь": "💗 Положить голову на грудь",
     "прижаться к груди в объятиях": "🫂 Прижаться к груди в объятиях",
     "обнять, положив голову на грудь": "💞 Обнять, положив голову на грудь",
@@ -556,7 +555,7 @@ async def get_inline_results(query: InlineQuery):
         )]
 
     # Категории действий показывают варианты выбора в меню.
-    category_match = re.fullmatch(r"(подарить|поцеловать|обнять|кот)(?:\s+@([A-Za-z0-9_]{5,32}))?", raw.strip(), re.IGNORECASE)
+    category_match = re.fullmatch(r"(подарить|поцеловать|обнять)(?:\s+@([A-Za-z0-9_]{5,32}))?", raw.strip(), re.IGNORECASE)
     if category_match:
         category = category_match.group(1).lower()
         target = (category_match.group(2) or "").lower()
@@ -572,9 +571,7 @@ async def get_inline_results(query: InlineQuery):
                 "В группе нужно указать username",
                 f"Напиши: {category} @username")]
 
-        if category == "кот":
-            choices = [("облизать кота", "🐱 Облизать кота")]
-        elif category == "обнять":
+        if category == "обнять":
             choices = [
                 ("обнять за талию", "🫂 Обнять за талию"),
                 ("обнять со спины", "🤗 Обнять со спины"),
@@ -889,9 +886,7 @@ async def action_callback(call: CallbackQuery):
                 await call.answer("Принято! 🎉")
             else:
                 action_lower = action.lower()
-                if "облизать кота" in action_lower:
-                    text = f"🐱 | {sender_name} облизал(а) кота"
-                elif "объятие" in action_lower or "обнять" in action_lower:
+                if "объятие" in action_lower or "обнять" in action_lower:
                     text = f"🫂 | {sender_name} обнял(а) {responder}"
                 else:
                     action_parts = action.split(" ", 1)
@@ -967,9 +962,7 @@ async def action_callback(call: CallbackQuery):
             text = f"{action_emoji} | {sender_username} {past_action} → @{target}"
         else:
             action_lower = action.lower()
-            if "облизать кота" in action_lower:
-                text = f"🐱 | {sender_username} облизал(а) кота"
-            elif "объятие" in action_lower:
+            if "объятие" in action_lower:
                 text = f"🫂 | {sender_username} обнял(а) {responder}"
             else:
                 text = f"😘 | {sender_username} поцеловал(а) {responder}"
