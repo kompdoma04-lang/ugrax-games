@@ -302,6 +302,10 @@ def _switch_room_game(room, game):
             _start_memory(room)
         elif game == "battleship":
             _start_battleship(room)
+        elif game == "animal":
+            # The host can be either chooser or guesser in a fresh animal game.
+            secrets.SystemRandom().shuffle(room["players"])
+            room["started"] = True
         elif game == "four":
             first, second = room["players"]
             room["state"]["turn"] = first["id"]
@@ -1672,6 +1676,10 @@ async def _handle_join(ws, data, name):
                 _start_memory(room)
             elif room["game"] == "battleship":
                 _start_battleship(room)
+            elif room["game"] == "animal":
+                # Randomly assign chooser and guesser; this is independent of room host.
+                secrets.SystemRandom().shuffle(room["players"])
+                room["started"] = True
             elif room["game"] == "four":
                 room["state"]["turn"] = room["players"][0]["id"]
                 room["state"]["marks"] = {
@@ -1844,7 +1852,14 @@ async def _handle_room_action(room, player_id, action, data):
                 _start_crocodile_round(room, 1)
             elif room["game"] in SKRIBBL_GAMES:
                 _skribbl_start_game(room)
-            elif room.get("ai_mode") and room["game"] == "animal":
+            elif (room.get("ai_mode") or room.get("solo_ai_mode")) and room["game"] == "animal":
+                # Keep the existing human-vs-AI roles; the AI guesses and the human answers.
+                room["state"] = _initial_game_state("animal")
+                room["finished"] = False
+                room["started"] = True
+            elif room["game"] == "animal":
+                # Re-roll chooser/guesser on every online rematch, not by host status.
+                secrets.SystemRandom().shuffle(room["players"])
                 room["state"] = _initial_game_state("animal")
                 room["finished"] = False
                 room["started"] = True
