@@ -227,8 +227,6 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .card:hover .emoji{transform:translateY(-2px) rotate(-4deg);background:linear-gradient(145deg,#a99aff26,#5ed8e61a)}
 .card b{position:relative;z-index:1;font-size:15px;letter-spacing:-.015em;line-height:1.3}
 .card small{position:relative;z-index:1;color:#99a7bd;font-size:11px;line-height:1.45;margin-top:7px}
-.card .arrow{z-index:2;top:16px;right:17px;color:#74839d;font-size:17px;transition:transform .2s,color .2s}
-.card:hover .arrow{transform:translate(2px,-2px);color:#c5bcff}
 .card:active{transform:translateY(-1px) scale(.99)}
 button:focus-visible{outline:2px solid #9b8cff;outline-offset:3px}
 .footer{color:#77839a}
@@ -385,7 +383,6 @@ body[data-theme-mode="night"] .card .emoji{
   border-color:transparent;
   box-shadow:none;
 }
-body[data-theme-mode="night"] .card .arrow{color:#bdbdbd}
 body[data-theme-mode="night"] .card small{color:#a9a9a9}
 body[data-theme-mode="night"] .panel,
 body[data-theme-mode="night"] .share,
@@ -534,8 +531,7 @@ body:not([data-theme-mode="night"]) .card:hover{
   background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(236,245,252,.58));
   box-shadow:0 17px 36px rgba(74,91,126,.15),inset 0 1px 0 #fff;
 }
-body:not([data-theme-mode="night"]) .card small,
-body:not([data-theme-mode="night"]) .card .arrow{color:#718099}
+body:not([data-theme-mode="night"]) .card small{color:#718099}
 body:not([data-theme-mode="night"]) .panel,
 body:not([data-theme-mode="night"]) #gameStage #gamePanel,
 body:not([data-theme-mode="night"]) .share,
@@ -783,8 +779,7 @@ body:not([data-theme-mode="night"]) .card:hover{
   background:linear-gradient(145deg,#fff,rgba(238,247,252,.94));
   box-shadow:0 17px 36px rgba(74,91,126,.13),inset 0 1px 0 #fff;
 }
-body:not([data-theme-mode="night"]) .card small,
-body:not([data-theme-mode="night"]) .card .arrow{color:#7b889c}
+body:not([data-theme-mode="night"]) .card small{color:#718099}
 body:not([data-theme-mode="night"]) .panel,
 body:not([data-theme-mode="night"]) #gameStage #gamePanel,
 body:not([data-theme-mode="night"]) .share,
@@ -1284,7 +1279,7 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
       <div class="eyebrow"><span class="eyebrow-dot"></span> Играй вместе</div>
       <h1>Твои игры.<br><span>Твои правила.</span></h1>
       <p>Собирай компанию, выбирай игру и создавай свою комнату. Друзья подключатся по одной ссылке.</p>
-      <div class="hero-actions"><button class="primary" onclick="document.getElementById('games').scrollIntoView({behavior:'smooth'})">Выбрать игру <span aria-hidden="true">↘</span></button><button class="secondary" onclick="openGame('magic')"><svg class="ui-vector ui-vector-inline" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-sparkles"></use></svg> Магический шар</button></div>
+      <div class="hero-actions"><button class="primary" type="button" onclick="scrollToGameCatalog()">Выбрать игру</button><button class="secondary" onclick="openGame('magic')"><svg class="ui-vector ui-vector-inline" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-sparkles"></use></svg> Магический шар</button></div>
       <div class="profile-points" id="profilePointsBadge"><span class="profile-points-icon"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-sparkles"></use></svg></span><div><small>Твои игровые очки</small><b id="profilePointsValue">1000</b></div></div>
       <div class="hero-highlights"><span><i>01</i> Игры для двоих и компании</span><span><i>02</i> Комнаты по ссылке</span></div>
     </div>
@@ -1323,23 +1318,23 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
     <div class="game-area" id="gameArea"></div>
   </section>
   <section class="grid" id="catalog">
-    <button class="card" onclick="openGame('ttt')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Крестики-нолики</b><small>Два игрока · Комната по ссылке</small></button>
-    <button class="card" onclick="openGame('rps')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-hand"></use></svg></span><b>Камень, ножницы, бумага</b><small>Два игрока · Кто победит?</small></button>
-    <button class="card" onclick="openGame('dice')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-dice"></use></svg></span><b>Кубик</b><small>Бросок от 1 до 12</small></button>
-    <button class="card" onclick="openGame('coin')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-coins"></use></svg></span><b>Орёл или решка</b><small>Проверь свою удачу</small></button>
-    <button class="card" onclick="openGame('animal')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-paw"></use></svg></span><b>Угадай животное</b><small>Загадай и попробуй угадать</small></button>
-    <button class="card" onclick="openGame('magic')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-sparkles"></use></svg></span><b>Магический шар</b><small>40 случайных ответов</small></button>
-    <button class="card" onclick="openGame('memory')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brain"></use></svg></span><b>Память</b><small>Найди одинаковые пары</small></button>
-    <button class="card" onclick="openGame('reaction')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-zap"></use></svg></span><b>Тест реакции</b><small>Проверь скорость нажатия</small></button>
-    <button class="card" onclick="openGame('mafia')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-user-search"></use></svg></span><b>Мафия</b><small>4–8 игроков · Найди мафию</small></button>
-    <button class="card" onclick="openGame('skribbl')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-pencil"></use></svg></span><b>Skribbl.io</b><small>2–20 игроков · Рисуй и угадывай</small></button>
-    <button class="card" onclick="openGame('canvas')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brush"></use></svg></span><b>Общий холст</b><small>2–8 игроков · Рисуйте вместе</small></button>
-    <button class="card" onclick="openGame('four')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-four"></use></svg></span><b>Четыре в ряд</b><small>2 игрока · Собери линию из четырёх</small></button>
-    <button class="card" onclick="openGame('battleship')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-ship"></use></svg></span><b>Морской бой</b><small>2 игрока · Найди корабли соперника</small></button>
-    <button class="card" onclick="openGame('colorwheel')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-palette"></use></svg></span><b>Барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
-    <button class="card" onclick="openGame('blackwhite')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-contrast"></use></svg></span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
-    <button class="card" onclick="openGame('monopoly')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Монополия</b><small>2–6 игроков · Покупай участки и собирай аренду</small></button>
-    <button class="card" onclick="openGame('territory')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-map"></use></svg></span><b>Захват территории</b><small>2 игрока · Рисуй границы и захватывай поле</small></button>
+    <button class="card" onclick="openGame('ttt')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Крестики-нолики</b><small>Два игрока · Комната по ссылке</small></button>
+    <button class="card" onclick="openGame('rps')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-hand"></use></svg></span><b>Камень, ножницы, бумага</b><small>Два игрока · Кто победит?</small></button>
+    <button class="card" onclick="openGame('dice')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-dice"></use></svg></span><b>Кубик</b><small>Бросок от 1 до 12</small></button>
+    <button class="card" onclick="openGame('coin')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-coins"></use></svg></span><b>Орёл или решка</b><small>Проверь свою удачу</small></button>
+    <button class="card" onclick="openGame('animal')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-paw"></use></svg></span><b>Угадай животное</b><small>Загадай и попробуй угадать</small></button>
+    <button class="card" onclick="openGame('magic')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-sparkles"></use></svg></span><b>Магический шар</b><small>40 случайных ответов</small></button>
+    <button class="card" onclick="openGame('memory')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brain"></use></svg></span><b>Память</b><small>Найди одинаковые пары</small></button>
+    <button class="card" onclick="openGame('reaction')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-zap"></use></svg></span><b>Тест реакции</b><small>Проверь скорость нажатия</small></button>
+    <button class="card" onclick="openGame('mafia')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-user-search"></use></svg></span><b>Мафия</b><small>4–8 игроков · Найди мафию</small></button>
+    <button class="card" onclick="openGame('skribbl')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-pencil"></use></svg></span><b>Skribbl.io</b><small>2–20 игроков · Рисуй и угадывай</small></button>
+    <button class="card" onclick="openGame('canvas')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brush"></use></svg></span><b>Общий холст</b><small>2–8 игроков · Рисуйте вместе</small></button>
+    <button class="card" onclick="openGame('four')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-four"></use></svg></span><b>Четыре в ряд</b><small>2 игрока · Собери линию из четырёх</small></button>
+    <button class="card" onclick="openGame('battleship')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-ship"></use></svg></span><b>Морской бой</b><small>2 игрока · Найди корабли соперника</small></button>
+    <button class="card" onclick="openGame('colorwheel')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-palette"></use></svg></span><b>Барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
+    <button class="card" onclick="openGame('blackwhite')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-contrast"></use></svg></span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
+    <button class="card" onclick="openGame('monopoly')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Монополия</b><small>2–6 игроков · Покупай участки и собирай аренду</small></button>
+    <button class="card" onclick="openGame('territory')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-map"></use></svg></span><b>Захват территории</b><small>2 игрока · Рисуй границы и захватывай поле</small></button>
   </section>
   </div>
   <footer class="footer">UGRAX Games · Играй честно и приглашай друзей</footer>
@@ -1347,6 +1342,16 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
 <div class="toast hidden" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
+function scrollToGameCatalog(){
+  const target=$('catalog');
+  if(!target)return;
+  const scroll=()=>{
+    const top=target.getBoundingClientRect().top+window.scrollY-12;
+    window.scrollTo({top:Math.max(0,top),behavior:'smooth'});
+  };
+  scroll();
+  requestAnimationFrame(scroll);
+}
 function applyThemeMode(){
   document.body.dataset.themeMode='night';
   const themeColor=document.querySelector('meta[name="theme-color"]');
@@ -1559,7 +1564,7 @@ function renderLobbyDock(){
       </div>
       <div class="lobby-dock-actions">
         <button class="primary" type="button" onclick="copyInvite()">↗ Пригласить друга</button>
-        <button class="secondary" type="button" onclick="$('games').scrollIntoView({behavior:'smooth',block:'start'})">Выбрать игру</button>
+        <button class="secondary" type="button" onclick="scrollToGameCatalog()">Выбрать игру</button>
         ${canReturn?'<button class="secondary" type="button" onclick="returnToLobby()">В лобби</button>':''}
         <button class="ghost" type="button" onclick="leaveLobby()">Выйти</button>
       </div>
