@@ -260,6 +260,8 @@ def _render(game):
         lines.extend(["", "ДОБЫТЫЕ СВЕДЕНИЯ"])
         for index in game["found"]:
             lines.append(f"• {case['clues'][index][1]}")
+    if game.get("result") and game["status"] == "playing":
+        lines.extend(["", game["result"]])
     if game["status"] == "waiting":
         lines.extend(["", "⏳ ОЖИДАНИЕ НАПАРНИКА", "Отправьте приглашение второму игроку."])
     elif game["status"] == "finished":
