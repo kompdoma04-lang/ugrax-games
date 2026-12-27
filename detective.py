@@ -193,129 +193,28 @@ def _game_keyboard(game_id, game):
     rows = []
     if game["status"] == "waiting":
         invite_url = f"https://t.me/{BOT_USERNAME}?start=detective_{game_id}"
-        share_url = (
-            "https://t.me/share/url?url="
-            + quote(invite_url, safe="")
-            + "&text="
-            + quote("🕵️ Присоединяйся к моему расследованию в UGRAX Games!", safe="")
-        )
-        rows.append([InlineKeyboardButton(
-            text="📨 Пригласить напарника",
-            url=share_url,
-        )])
+        share_url = "https://t.me/share/url?url=" + quote(invite_url, safe="") + "&text=" + quote("🕵️ Присоединяйся ко мне в 3D-расследовании UGRAX Games!", safe="")
+        rows.append([InlineKeyboardButton(text="📨 Пригласить напарника", url=share_url)])
     elif game["status"] == "playing":
-        rows.append([InlineKeyboardButton(
-            text="🎮 Открыть 3D-игру",
-            web_app=WebAppInfo(url=f"{WEB_APP_BASE_URL}/detective3d?game={game_id}"),
-        )])
-        if game.get("phase") == "vote":
-            proposal = game.get("proposal")
-            case = CASES[game["case_id"]]
-            if proposal:
-                suspect = next((s for s in case["suspects"] if s[0] == proposal["suspect"]), None)
-                label = suspect[1] if suspect else "подозреваемый"
-                rows.append([InlineKeyboardButton(
-                    text=f"🤝 Подтвердить: {label}",
-                    callback_data=f"det:confirm:{game_id}",
-                )])
-                rows.append([InlineKeyboardButton(
-                    text="🔄 Изменить версию",
-                    callback_data=f"det:change:{game_id}",
-                )])
-            else:
-                for suspect_id, label, _ in case["suspects"]:
-                    rows.append([InlineKeyboardButton(
-                        text=f"🧩 {label}",
-                        callback_data=f"det:suspect:{game_id}:{suspect_id}",
-                    )])
-        else:
-            for index, (label, _) in enumerate(CASES[game["case_id"]]["clues"]):
-                if index not in game["found"]:
-                    rows.append([InlineKeyboardButton(
-                        text=label,
-                        callback_data=f"det:clue:{game_id}:{index}",
-                    )])
-            if len(game["found"]) == len(CASES[game["case_id"]]["clues"]):
-                rows.append([InlineKeyboardButton(
-                    text="⚖️ Обсудить и выдвинуть версию",
-                    callback_data=f"det:vote:{game_id}",
-                )])
+        rows.append([InlineKeyboardButton(text="🎮 ВОЙТИ В 3D-РАССЛЕДОВАНИЕ", web_app=WebAppInfo(url=f"{WEB_APP_BASE_URL}/detective3d?game={game_id}"))])
     elif game["status"] == "finished":
-        rows.append([InlineKeyboardButton(
-            text="🕵️ Начать новое дело",
-            callback_data=f"det:menu:{game_id}",
-        )])
+        rows.append([InlineKeyboardButton(text="🕵️ Начать новое дело", callback_data=f"det:menu:{game_id}")])
     if game["status"] != "finished":
-        rows.append([InlineKeyboardButton(
-            text="✖️ Завершить расследование",
-            callback_data=f"det:cancel:{game_id}",
-        )])
+        rows.append([InlineKeyboardButton(text="✖️ Завершить расследование", callback_data=f"det:cancel:{game_id}")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def _render(game):
-    case = CASES[game["case_id"]]
-    players = game["players"]
-    names = game["names"]
-    total = len(case["clues"])
-    found = len(game["found"])
-    lines = [
-        "━━━━━━━━━━━━━━━━━━━━",
-        "🕵️  UGRAX GAMES  /  CASE FILE",
-        "━━━━━━━━━━━━━━━━━━━━",
-        "",
-        case["title"],
-        case["difficulty"],
-        "",
-        "📍 ОБСТОЯТЕЛЬСТВА ДЕЛА",
-        case["intro"],
-        "",
-        "🎯 ВАША ЗАДАЧА",
-        case["objective"],
-        "",
-        "👥 ДЕТЕКТИВНОЕ БЮРО",
-    ]
-    for uid in players:
-        lines.append(f"• {names.get(str(uid), 'Напарник')}")
-    lines.extend([
-        "",
-        f"📂 УЛИКИ  {found}/{total}",
-        _progress(found, total),
-    ])
-    if found:
-        lines.extend(["", "ДОБЫТЫЕ СВЕДЕНИЯ"])
-        for index in game["found"]:
-            lines.append(f"• {case['clues'][index][1]}")
-    if game.get("result") and game["status"] == "playing":
-        lines.extend(["", game["result"]])
+    players = game.get("players", [])
+    names = game.get("names", {})
     if game["status"] == "waiting":
-        lines.extend(["", "⏳ ОЖИДАНИЕ НАПАРНИКА", "Отправьте приглашение второму игроку."])
-    elif game["status"] == "finished":
-        lines.extend(["", "━━━━━━━━━━━━━━━━━━━━", game.get("result", "Дело закрыто.")])
-        if game.get("solution"):
-            lines.extend(["", "🗝 РАЗГАДКА", game["solution"]])
-        lines.extend(["", "Чтобы начать новое дело, нажмите кнопку ниже."])
-    elif game.get("phase") == "vote":
-        proposal = game.get("proposal")
-        lines.extend(["", "⚖️ СОВЕЩАНИЕ ДЕТЕКТИВОВ"])
-        if proposal:
-            suspect = next((s for s in case["suspects"] if s[0] == proposal["suspect"]), None)
-            label = suspect[1] if suspect else "подозреваемый"
-            proposer = names.get(str(proposal["by"]), "Напарник")
-            lines.append(f"Версия напарника: {label}.")
-            lines.append(f"Предложил: {proposer}. Второй детектив должен подтвердить или изменить версию.")
-        else:
-            lines.append("Все улики собраны. Выберите подозреваемого, а напарник подтвердит общую версию.")
-    else:
-        current = game["turn"]
-        lines.extend([
-            "",
-            "🔎 СЛЕДУЮЩИЙ ШАГ",
-            f"Ход детектива: {names.get(str(current), 'Напарник')}",
-            "Выберите действие. После него ход перейдёт напарнику.",
-        ])
-    lines.append("")
-    lines.append("━━━━━━━━━━━━━━━━━━━━")
+        return "\n".join(["🕵️ UGRAX DETECTIVE", "", "🎮 Совместное 3D-расследование", "", "Ожидаем второго детектива.", "Отправь приглашение напарнику. Когда он присоединится, вы оба сможете войти в музей и исследовать его вместе."])
+    if game["status"] == "finished":
+        return "\n".join(["🕵️ UGRAX DETECTIVE", "", game.get("result", "Расследование завершено."), "", game.get("solution", "")])
+    lines = ["🕵️ UGRAX DETECTIVE", "", "🎮 3D-РАССЛЕДОВАНИЕ ГОТОВО", "", "Оба детектива в деле. Нажмите кнопку ниже, чтобы войти в один 3D-музей.", "", "👥 Команда:"]
+    for uid in players:
+        lines.append("• " + names.get(str(uid), "Детектив"))
+    lines.extend(["", "Улики, перемещение и финальная версия расследования доступны внутри 3D-игры."])
     return "\n".join(lines)
 
 
