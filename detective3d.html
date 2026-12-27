@@ -165,7 +165,7 @@
   if(!entry){entry={mesh:makePlayer(p,false),tx:p.x,tz:p.z};players.set(p.id,entry);}
   entry.tx=p.x;entry.tz=p.z;entry.mesh.rotation.y=p.rotation||0;
  }
- function resize(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));}
+ function resize(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));}
  function openClue(i,label,description){
   if(i<0||!clues[i])return;
   opened=true;nearest=i;interact.style.display="none";panel.style.display="block";
