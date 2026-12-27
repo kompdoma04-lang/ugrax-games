@@ -60,7 +60,7 @@
  function fail(s){loadingText.textContent=s;retry.style.display="inline-block";}
  function connect(){
   const protocol=location.protocol==="https:"?"wss:":"ws:";
-  if(params.get("solo")==="1"){
+  if(params.get("solo")==="1" || !tg || !tg.initData){
    let guest=sessionStorage.getItem("ugrax_detective_guest");
    if(!guest){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);guest=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");sessionStorage.setItem("ugrax_detective_guest",guest);}
    ws=new WebSocket(protocol+"//"+location.host+"/detective3d/ws?solo=1&guest="+guest);
