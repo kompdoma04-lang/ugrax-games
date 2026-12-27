@@ -1040,12 +1040,22 @@ def magic_ball_keyboard(gid):
 
 @dp.inline_query()
 async def inline_games(query: InlineQuery):
-    action_results = await get_inline_results(query)
-    if action_results is not None:
-        await query.answer(action_results, cache_time=0, is_personal=True)
-        return
-
     search = query.query.strip().lower()
+
+    # Магический шар должен обрабатываться раньше универсальных действий,
+    # иначе запросы вида «шар в тебе есть кто-то?» перехватываются podkat.py.
+    is_magic_ball_query = (
+        search in ("шар", "магический шар", "шарик")
+        or search.startswith("шар ")
+        or search.startswith("магический шар ")
+        or search.startswith("шарик ")
+    )
+    if not is_magic_ball_query:
+        action_results = await get_inline_results(query)
+        if action_results is not None:
+            await query.answer(action_results, cache_time=0, is_personal=True)
+            return
+
     results = []
 
     if search in ("сердечко", "сердце", "heart"):
