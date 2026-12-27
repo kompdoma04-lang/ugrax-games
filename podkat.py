@@ -350,7 +350,23 @@ async def get_inline_results(query: InlineQuery):
     if not raw:
         return None
 
-    # Публичные действия без username: любой другой участник может принять запрос.
+    # В группах каждое действие должно быть адресным: обязательно нужен @username.
+    chat_type = getattr(query, "chat_type", None)
+    has_target_username = any(
+        re.fullmatch(r"@[A-Za-z0-9_]{5,32}", part)
+        for part in raw.split()
+    )
+    if chat_type in ("group", "supergroup") and not has_target_username:
+        return [_article(
+            "act_group_target_required",
+            "👤 Укажи получателя",
+            "В группе действие нужно адресовать конкретному человеку",
+            "В группе обязательно укажи @username получателя.\\n\\n"
+            "Например: обнять @username\\n"
+            "Или: подарить цветок @username",
+        )]
+
+    # Публичные действия без username доступны только вне групп.
     public_actions = {
         "поцеловать": ("😘", "Виртуальный поцелуй", "хочет поцеловать", "поцеловал"),
         "поцелуй": ("😘", "Виртуальный поцелуй", "хочет поцеловать", "поцеловал"),
