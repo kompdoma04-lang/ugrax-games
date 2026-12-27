@@ -1731,7 +1731,9 @@ async def _handle_room_action(room, player_id, action, data):
 
     if room["game"] == "canvas" or room["game"] in SKRIBBL_GAMES:
         state = room["state"]
-        if room["game"] in SKRIBBL_GAMES:
+        if room["game"] in SKRIBBL_GAMES and action in {
+            "draw_line", "clear_canvas", "canvas_undo", "skribbl_undo"
+        }:
             if state.get("phase") != "drawing":
                 return "Сейчас рисовать нельзя."
             if state.get("drawer") != player_id:
