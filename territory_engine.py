@@ -47,8 +47,8 @@ def create_state(player_ids: list[str]) -> dict:
         "cells": cells,
         "heads": heads,
         "directions": {
-            first: [1, 0],
-            second: [-1, 0],
+            first: [0, 0],
+            second: [0, 0],
         },
         "trails": {pid: [] for pid in player_ids},
         "alive": {pid: True for pid in player_ids},
@@ -168,6 +168,8 @@ def step(state: dict) -> dict:
             continue
         head = heads[player_id]
         direction = state["directions"].get(player_id, [0, 0])
+        if direction == [0, 0]:
+            continue
         nx = head["x"] + direction[0]
         ny = head["y"] + direction[1]
 
@@ -183,6 +185,10 @@ def step(state: dict) -> dict:
             continue
 
         next_positions[player_id] = (nx, ny)
+
+    died_this_tick = any(not alive.get(pid) for pid in order)
+    if not next_positions and not died_this_tick:
+        return {"finished": False, "winner": None, "draw": False, "changed": False}
 
     # Head-on collisions and swaps eliminate both players.
     if len(order) == 2 and all(pid in next_positions for pid in order):
@@ -245,4 +251,4 @@ def step(state: dict) -> dict:
         state["last_message"] = "Оба игрока выбыли. Ничья!"
         return {"finished": True, "winner": None, "draw": True}
 
-    return {"finished": False, "winner": None, "draw": False}
+    return {"finished": False, "winner": None, "draw": False, "changed": True}
