@@ -23,7 +23,7 @@
 #lookHelp{position:fixed;right:15px;bottom:calc(env(safe-area-inset-bottom) + 34px);z-index:4;color:#e1e8f4a8;font-size:10px;pointer-events:none}
 #loading h1{font-size:25px;margin:0 0 9px;letter-spacing:.05em}#loading p{color:var(--muted);max-width:320px;line-height:1.5}
 #loading button{border:1px solid var(--line);border-radius:13px;padding:12px 18px;background:#1b2435;color:white;font-weight:750}
-@media(min-width:760px){#stick{left:35px;bottom:30px}#interact{right:35px;bottom:35px}#panel{left:auto;right:24px;bottom:100px;width:360px}}
+@media (orientation:portrait){#top{left:9px;right:9px;top:calc(env(safe-area-inset-top) + 7px)}.brand{padding:9px 10px;font-size:12px}.progress{padding:8px 10px;font-size:11px}#hint{top:calc(env(safe-area-inset-top) + 55px);font-size:11px;max-width:92vw}#stick{left:15px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:116px;height:116px}#nub{width:50px;height:50px;margin:-25px}#interact{right:15px;bottom:calc(env(safe-area-inset-bottom) + 35px);padding:15px 16px}#lookHelp{right:17px;bottom:calc(env(safe-area-inset-bottom) + 13px);font-size:9px}#panel{left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 150px);max-height:38vh;padding:15px}#crosshair{top:48%}}\n@media(min-width:760px){#stick{left:35px;bottom:30px}#interact{right:35px;bottom:35px}#panel{left:auto;right:24px;bottom:100px;width:360px}}
 </style>
 </head>
 <body>
@@ -65,7 +65,7 @@
   ws=new WebSocket(protocol+"//"+location.host+"/detective3d/ws?game="+encodeURIComponent(gameId)+"&initData="+encodeURIComponent(tg.initData));
   ws.onopen=()=>{loadingText.textContent="Связь установлена. Загружаем локацию…";};
   ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(_){return;}
-   if(d.type==="welcome"){localId=d.self;clues=d.clues||[];found=new Set(d.found||[]);d.players.forEach(upsertPlayer);updateCount();buildWorld();loading.style.display="none";}
+   if(d.type==="welcome"){localId=d.self;clues=d.clues||[];found=new Set(d.found||[]);d.players.forEach(upsertPlayer);updateCount();buildWorld();d.players.forEach(upsertPlayer);loading.style.display="none";}
    if(d.type==="players"){(d.players||[]).forEach(upsertPlayer);const alive=new Set((d.players||[]).map(p=>p.id));players.forEach((v,k)=>{if(!alive.has(k)&&k!==localId){scene.remove(v.mesh);players.delete(k);}});}
    if(d.type==="clue_found"){found=new Set(d.found||[]);updateCount();const o=objects[d.index];if(o)o.visible=false;if(d.description){openClue(d.index,d.label,d.description);}toast("Напарник добавил улику в общее досье");}
    if(d.type==="case_ready"){suspects=d.suspects||[];proposal=d.proposal||null;showVote();}
@@ -165,9 +165,34 @@
  function makePlayer(p,isLocal){
   if(isLocal)return null;
   const group=new THREE.Group();
-  const coat=new THREE.Mesh(new THREE.CapsuleGeometry(.29,.62,5,9),new THREE.MeshStandardMaterial({color:0x55c4d7,roughness:.5}));coat.position.y=.68;coat.castShadow=true;group.add(coat);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.21,18,14),new THREE.MeshStandardMaterial({color:0xcba98d,roughness:.8}));head.position.y=1.32;group.add(head);
-  const tag=makeLabel(p.name||"Напарник");tag.scale.set(2.1,.52,1);tag.position.y=1.9;group.add(tag);
+  const cloth=new THREE.MeshStandardMaterial({color:0x344c68,roughness:.82});
+  const coat=new THREE.MeshStandardMaterial({color:0x273b55,roughness:.78});
+  const skin=new THREE.MeshStandardMaterial({color:0xc99d7d,roughness:.9});
+  const hair=new THREE.MeshStandardMaterial({color:0x29252a,roughness:.95});
+  const shoe=new THREE.MeshStandardMaterial({color:0x171b23,roughness:.9});
+  function part(geo,material,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;}
+  // Human silhouette: head, neck, shaped torso, jacket, arms, hands, legs and shoes.
+  part(new THREE.SphereGeometry(.205,20,16),skin,0,1.52,0,1,1.12,.94);
+  part(new THREE.SphereGeometry(.213,18,12,0,Math.PI*2,0,Math.PI*.62),hair,0,1.61,-.012,1.02,1.0,1.0);
+  part(new THREE.BoxGeometry(.105,.18,.12),skin,0,1.30,0);
+  part(new THREE.CapsuleGeometry(.245,.43,5,12),coat,0,.91,0,1.12,1.05,.82);
+  part(new THREE.BoxGeometry(.12,.43,.035),new THREE.MeshStandardMaterial({color:0x9aacc0,roughness:.8}),0,.94,.205);
+  const leftArm=new THREE.Group();leftArm.position.set(-.29,1.12,0);group.add(leftArm);
+  const rightArm=new THREE.Group();rightArm.position.set(.29,1.12,0);group.add(rightArm);
+  for(const [pivot,side] of [[leftArm,-1],[rightArm,1]]){
+   const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.29,4,8),coat);upper.position.set(side*.025,-.22,0);upper.rotation.z=side*-.12;upper.castShadow=true;pivot.add(upper);
+   const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.072,.25,4,8),cloth);fore.position.set(side*.045,-.49,.015);fore.rotation.z=side*-.08;fore.castShadow=true;pivot.add(fore);
+   const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),skin);hand.position.set(side*.05,-.65,.02);hand.castShadow=true;pivot.add(hand);
+  }
+  const legs=[];
+  for(const side of [-1,1]){
+   const leg=new THREE.Group();leg.position.set(side*.13,.68,0);group.add(leg);legs.push(leg);
+   const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.28,4,8),cloth);thigh.position.y=-.19;thigh.castShadow=true;leg.add(thigh);
+   const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.083,.24,4,8),cloth);lower.position.set(0,-.43,0);lower.castShadow=true;leg.add(lower);
+   const boot=new THREE.Mesh(new THREE.BoxGeometry(.17,.11,.29),shoe);boot.position.set(0,-.59,.07);boot.castShadow=true;leg.add(boot);
+  }
+  group.userData.limbs={leftArm,rightArm,legs};
+  const tag=makeLabel(p.name||"Напарник");tag.scale.set(1.9,.47,1);tag.position.y=2.02;group.add(tag);
   group.position.set(p.x||0,0,p.z||0);scene.add(group);return group;
  }
  function upsertPlayer(p){
@@ -205,7 +230,7 @@
    if(len>.04){const speed=3.25,dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed*dt;const nx=self.x+dx,nz=self.z+dz;if(!blocked(nx,self.z))self.x=nx;if(!blocked(self.x,nz))self.z=nz;}
   }
   camera.position.set(self.x,1.68,self.z);camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
-  players.forEach(v=>{v.mesh.position.x+=(v.tx-v.mesh.position.x)*Math.min(1,dt*9);v.mesh.position.z+=(v.tz-v.mesh.position.z)*Math.min(1,dt*9);});
+  players.forEach(v=>{const ox=v.mesh.position.x,oz=v.mesh.position.z;v.mesh.position.x+=(v.tx-v.mesh.position.x)*Math.min(1,dt*9);v.mesh.position.z+=(v.tz-v.mesh.position.z)*Math.min(1,dt*9);const moving=Math.hypot(v.mesh.position.x-ox,v.mesh.position.z-oz)>.001;const t=performance.now()*.009;if(v.mesh.userData.limbs){const l=v.mesh.userData.limbs;l.leftArm.rotation.x=moving?Math.sin(t)*.32:0;l.rightArm.rotation.x=moving?-Math.sin(t)*.32:0;l.legs[0].rotation.x=moving?Math.sin(t)*.48:0;l.legs[1].rotation.x=moving?-Math.sin(t)*.48:0;}});
   const n=nearestClue();if(n!==nearest){nearest=n;interact.style.display=n>=0&&!opened?"block":"none";hint.textContent=n>=0?"Рядом улика · нажми «Осмотреть»":"Движение: джойстик / WASD · обзор: свайп справа";}
   if(performance.now()-lastSend>100&&ws&&ws.readyState===1){lastSend=performance.now();ws.send(JSON.stringify({type:"move",x:self.x,z:self.z,rotation:yaw}));}
   renderer.render(scene,camera);
@@ -214,8 +239,8 @@
  window.addEventListener("keyup",e=>{keys[e.code]=false;});
  window.addEventListener("blur",()=>{Object.keys(keys).forEach(k=>keys[k]=false);moveX=moveY=0;});
  let origin={x:0,y:0};
- stick.addEventListener("pointerdown",e=>{if(stickPointer!==null)return;stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);const r=stick.getBoundingClientRect();origin={x:r.left+r.width/2,y:r.top+r.height/2};moveStick(e);});
- stick.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer)moveStick(e);});
+ stick.addEventListener("pointerdown",e=>{e.preventDefault();if(stickPointer!==null)return;stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);const r=stick.getBoundingClientRect();origin={x:r.left+r.width/2,y:r.top+r.height/2};moveStick(e);});
+ stick.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer){e.preventDefault();moveStick(e);}});
  function moveStick(e){let dx=e.clientX-origin.x,dy=e.clientY-origin.y,len=Math.hypot(dx,dy),max=38;if(len>max){dx=dx/len*max;dy=dy/len*max;}moveX=dx/max;moveY=-dy/max;nub.style.transform="translate("+dx+"px,"+dy+"px)";}
  function releaseStick(e){if(e.pointerId!==stickPointer)return;stickPointer=null;moveX=moveY=0;nub.style.transform="translate(0,0)";}
  stick.addEventListener("pointerup",releaseStick);stick.addEventListener("pointercancel",releaseStick);
