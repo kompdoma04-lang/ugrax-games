@@ -140,7 +140,17 @@ def register_daily_prediction(dp):
             )
             return
 
-        await call.answer(
-            f"🔮 Твоё предсказание на сегодня:\n\n{prediction}",
-            show_alert=True,
-        )
+        # Inline-сообщение редактируется прямо в чате вместо всплывающего окна.
+        result_text = f"🔮 ПРЕДСКАЗАНИЕ ДНЯ\n\n{prediction}"
+        try:
+            if call.inline_message_id:
+                await call.bot.edit_message_text(
+                    text=result_text,
+                    inline_message_id=call.inline_message_id,
+                )
+            elif call.message:
+                await call.message.edit_text(result_text)
+            await call.answer()
+        except Exception as error:
+            print(f"Daily prediction edit error: {error}")
+            await call.answer("Не удалось обновить сообщение. Попробуй ещё раз.")
