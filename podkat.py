@@ -248,9 +248,10 @@ ACTIONS = {
 }
 
 
-# Безопасные быстрые действия: формат без @username и без кнопок согласия.
+# Быстрые действия: формат «действие (я | Отправитель она Получатель)».
+# Имена отправителя и получателя берутся прямо из команды.
 QUICK_ACTIONS = {
-    "обнять": "{sender} отправил(а) виртуальное объятие {target}",
+    "обнять": "{sender} обнял(а) {target}",
     "дать пять": "{sender} дал(а) пять {target}",
     "подарить цветок": "{sender} подарил(а) цветок {target}",
     "отправить сердечко": "{sender} отправил(а) сердечко {target}",
@@ -264,12 +265,31 @@ QUICK_ACTIONS = {
     "подарить шоколадку": "{sender} подарил(а) шоколадку {target}",
     "подарить виртуальный букет": "{sender} подарил(а) виртуальный букет {target}",
     "пригласить на прогулку": "{sender} пригласил(а) {target} на прогулку",
-    "пригласить в кино": "{sender} пригласил(а) {target} в кино",
     "пожелать спокойной ночи": "{sender} пожелал(а) {target} спокойной ночи",
     "пожелать доброго утра": "{sender} пожелал(а) {target} доброго утра",
     "отправить мем": "{sender} отправил(а) мем для {target}",
     "подарить корону": "{sender} вручил(а) корону {target}",
     "выдать ачивку": "{sender} выдал(а) ачивку игроку {target}",
+    "отправить воздушный поцелуй": "{sender} отправил(а) воздушный поцелуй {target}",
+    "подарить розу": "{sender} подарил(а) розу {target}",
+    "написать милую записку": "{sender} написал(а) милую записку для {target}",
+    "признаться в симпатии": "{sender} признался(ась) в симпатии к {target}",
+    "пожелать хорошего дня": "{sender} пожелал(а) {target} хорошего дня",
+    "подарить плюшевого мишку": "{sender} подарил(а) плюшевого мишку {target}",
+    "послать луч добра": "{sender} послал(а) луч добра {target}",
+    "сказать приятные слова": "{sender} сказал(а) приятные слова {target}",
+    "пригласить на чаепитие": "{sender} пригласил(а) {target} на чаепитие",
+    "подарить конфету": "{sender} подарил(а) конфету {target}",
+    "подмигнуть": "{sender} подмигнул(а) {target}",
+    "сделать комплимент": "{sender} сделал(а) комплимент {target}",
+    "устроить мемный баттл": "{sender} вызвал(а) {target} на мемный баттл",
+    "назвать легендой": "{sender} назвал(а) {target} легендой",
+    "назвать главным клоуном": "{sender} назначил(а) {target} главным клоуном",
+    "украсть последнюю извилину": "{sender} украл(а) последнюю извилину у {target}",
+    "объявить королём мемов": "{sender} объявил(а) {target} королём мемов",
+    "отправить в отпуск": "{sender} отправил(а) {target} в виртуальный отпуск",
+    "выдать +100 к удаче": "{sender} выдал(а) {target} +100 к удаче",
+    "вызвать на дуэль": "{sender} вызвал(а) {target} на дуэль",
 }
 
 def _connect():
@@ -284,42 +304,41 @@ def init_podkat_db():
                 sender_username TEXT NOT NULL,
                 target_username TEXT NOT NULL,
                 action TEXT NOT NULL,
-                status TEXT NOT NULL DEFAULT 'pending',
-                created REAL NOT NULL
-            )
-        """)
-        db.execute("DELETE FROM action_requests WHERE created < ?", (time.time() - TTL,))
-        db.commit()
-
-def _keyboard(gid):
-    return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="✅ Принять", callback_data=f"act:yes:{gid}"),
-        InlineKeyboardButton(text="❌ Отказать", callback_data=f"act:no:{gid}"),
-    ]])
-
-def _article(gid, title, description, text, keyboard=None):
-    return InlineQueryResultArticle(
-        id=gid,
-        title=title,
-        description=description,
-        input_message_content=InputTextMessageContent(message_text=text),
-        reply_markup=keyboard,
+        # Формат: действие (я | Имя отправителя она Имя получателя).
+    quick_match = re.fullmatch(
+        r"(.+?)\s*\(\s*я\s*\|\s*(.+?)\s+она\s+(.+?)\s*\)",
+        raw,
+        re.IGNORECASE,
     )
+    if quick_match:
+        action_key = quick_match.group(1).strip().lower()
+        sender_name = quick_match.group(2).strip()
+        target_name = quick_match.group(3).strip()
+        if action_key not in QUICK_ACTIONS:
+            suggestion = "Попробуй: обнять, отправить сердечко, подарить розу, отправить воздушный поцелуй, признаться в симпатии."
+            return [_article("act_quick_unknown", "❓ Нет такого быстрого действия", "Проверь название действия",
+                "Это действие не поддерживается в коротком формате. " + suggestion)]
+        if len(sender_name) > 80 or len(target_name) > 120:
+            return [_article("act_quick_name_long", "⚠️ Слишком длинное имя", "Сократи имена",
+                "Имя отправителя должно быть до 80 символов, получателя — до 120.")]
+        message = QUICK_ACTIONS[action_key].format(sender=sender_name, target=target_name)
+        return [_article("act_quick_" + uuid.uuid4().hex[:12], "✨ " + action_key.capitalize(),
+            f"{sender_name} → {target_name}", message)]
 
-def _parse_query(raw):
-    parts = raw.strip().split()
-    if not parts:
-        return None
-    target = next((p[1:] for p in parts if p.startswith("@") and len(p) > 1), None)
-    if not target:
-        return None
-    target = target.lower()
-    if not re.fullmatch(r"[a-z0-9_]{5,32}", target):
-        return None
-    action_words = [p for p in parts if not p.startswith("@")]
-    if action_words and action_words[0].lower() in ("действие", "действия"):
-        action_words = action_words[1:]
-    return target, " ".join(action_words).lower().strip()
+    # Совместимость со старым форматом (я | имя получателя).
+    legacy_match = re.fullmatch(r"(.+?)\s*\(\s*я\s*\|\s*(.+?)\s*\)", raw, re.IGNORECASE)
+    if legacy_match:
+        action_key = legacy_match.group(1).strip().lower()
+        target_name = legacy_match.group(2).strip()
+        sender_name = (query.from_user.full_name or query.from_user.username or "Игрок").strip()
+        if action_key not in QUICK_ACTIONS:
+            return [_article("act_quick_unknown", "❓ Нет такого быстрого действия", "Проверь название действия",
+                "Используй формат: действие (я | Emalilk она Имя получателя).")]
+        message = QUICK_ACTIONS[action_key].format(sender=sender_name, target=target_name)
+        return [_article("act_quick_" + uuid.uuid4().hex[:12], "✨ " + action_key.capitalize(),
+            f"{sender_name} → {target_name}", message)]
+
+ return target, " ".join(action_words).lower().strip()
 
 async def get_inline_results(query: InlineQuery):
     raw = query.query.strip()
