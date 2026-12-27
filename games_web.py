@@ -909,8 +909,12 @@ def _advance_ai(room):
         for bot in bots:
             state.setdefault("picks", {}).setdefault(bot["id"], secrets.choice(("black", "white")))
         if len(state["picks"]) == len(room["players"]):
-            spin_angle = secrets.randbelow(358) + 1
-            result = "white" if spin_angle < 180 else "black"
+            wheel_position = secrets.choice((
+                secrets.randbelow(157) + 12,
+                secrets.randbelow(157) + 192,
+            ))
+            result = "black" if wheel_position < 180 else "white"
+            spin_angle = (360 - wheel_position) % 360
             state["result_color"] = result
             state["spin_angle"] = spin_angle
             state["phase"] = "reveal"
@@ -1486,10 +1490,15 @@ async def _handle_room_action(room, player_id, action, data):
                 state["round_picks"] = dict(state["picks"])
                 black_count = sum(1 for pick in state["picks"].values() if pick == "black")
                 white_count = sum(1 for pick in state["picks"].values() if pick == "white")
-                # The wheel result is independent of player picks: choose a uniformly random
-                # point inside either half of the wheel, then derive the winning colour.
-                spin_angle = secrets.randbelow(358) + 1
-                result = "white" if spin_angle < 180 else "black"
+                # Pick a random physical point on the wheel, away from the dividing lines.
+                # CSS conic-gradient starts at 12 o'clock; the pointer reads the inverse
+                # of the disk rotation, so store the rotation needed to land on that point.
+                wheel_position = secrets.choice((
+                    secrets.randbelow(157) + 12,
+                    secrets.randbelow(157) + 192,
+                ))
+                result = "black" if wheel_position < 180 else "white"
+                spin_angle = (360 - wheel_position) % 360
                 state["result_color"] = result
                 state["spin_angle"] = spin_angle
                 state["phase"] = "reveal"
