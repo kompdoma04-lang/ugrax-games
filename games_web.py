@@ -1894,7 +1894,7 @@ async def _handle_room_action(room, player_id, action, data):
                     first_id, second_id = (p["id"] for p in room["players"][:2])
                     room["state"]["turn"] = first_id
                     room["state"]["marks"] = {first_id: 0, second_id: 1}
-            if room.get("ai_mode"):
+            if room.get("ai_mode") or room.get("solo_ai_mode"):
                 _advance_ai(room)
         room["last_active"] = _now()
         return None
