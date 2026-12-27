@@ -909,8 +909,10 @@ def _advance_ai(room):
         for bot in bots:
             state.setdefault("picks", {}).setdefault(bot["id"], secrets.choice(("black", "white")))
         if len(state["picks"]) == len(room["players"]):
-            result = secrets.choice(("black", "white"))
+            spin_angle = secrets.randbelow(358) + 1
+            result = "white" if spin_angle < 180 else "black"
             state["result_color"] = result
+            state["spin_angle"] = spin_angle
             state["phase"] = "reveal"
             state["round_picks"] = dict(state["picks"])
             winner_ids = [pid for pid, pick in state["picks"].items() if pick == result]
@@ -1484,10 +1486,12 @@ async def _handle_room_action(room, player_id, action, data):
                 state["round_picks"] = dict(state["picks"])
                 black_count = sum(1 for pick in state["picks"].values() if pick == "black")
                 white_count = sum(1 for pick in state["picks"].values() if pick == "white")
-                result = "black" if black_count > white_count else ("white" if white_count > black_count else None)
+                # The wheel result is independent of player picks: choose a uniformly random
+                # point inside either half of the wheel, then derive the winning colour.
+                spin_angle = secrets.randbelow(358) + 1
+                result = "white" if spin_angle < 180 else "black"
                 state["result_color"] = result
-                # The wheel points to the exact centre of the majority-selected colour.
-                state["spin_angle"] = 270 if result == "black" else (90 if result == "white" else None)
+                state["spin_angle"] = spin_angle
                 state["phase"] = "reveal"
                 winner_ids = [pid for pid, pick in state["picks"].items() if result is not None and pick == result]
                 winners = [p["name"] for p in players if p["id"] in winner_ids]
