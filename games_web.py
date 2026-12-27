@@ -118,6 +118,7 @@ ROOMS = {}
 ROOM_LOCKS = {}
 TERRITORY_TASKS = {}
 SKRIBBL_TASKS = {}
+WS_SEND_LOCKS = {}
 
 
 def _now():
@@ -486,27 +487,46 @@ def _safe_state(room, player_id):
     }
 
 
-async def _send(ws, payload):
-    if ws is None or ws.closed:
-        return
-    try:
-        await ws.send_str(json.dumps(payload, ensure_ascii=False))
-    except (ConnectionError, RuntimeError):
-        pass
-
-
-async def _broadcast(room):
-    for player in list(room["players"]):
-        await _send(player.get("ws"), _safe_state(room, player["id"]))
-
-
 async def _send_serialized(ws, payload):
     if ws is None or ws.closed:
         return
+    lock = WS_SEND_LOCKS.setdefault(id(ws), asyncio.Lock())
     try:
-        await ws.send_str(payload)
+        async with lock:
+            if ws is not None and not ws.closed:
+                await ws.send_str(payload)
     except (ConnectionError, RuntimeError):
         pass
+    finally:
+        if ws is None or ws.closed:
+            WS_SEND_LOCKS.pop(id(ws), None)
+
+
+async def _send(ws, payload):
+    if ws is None or ws.closed:
+        return
+    await _send_serialized(ws, json.dumps(payload, ensure_ascii=False))
+
+
+def _schedule_send(ws, payload):
+    if ws is None or ws.closed:
+        return
+    message = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False)
+    asyncio.create_task(_send_serialized(ws, message))
+
+
+async def _broadcast(room):
+    # Build immutable snapshots now, but never wait for client network writes
+    # while the caller may still hold the room lock.
+    for player in tuple(room.get("players", [])):
+        ws = player.get("ws")
+        if ws is None or ws.closed:
+            continue
+        try:
+            snapshot = _safe_state(room, player["id"])
+            _schedule_send(ws, snapshot)
+        except (KeyError, TypeError, ValueError):
+            continue
 
 
 def _start_territory(room):
@@ -578,9 +598,8 @@ async def _territory_loop(room_id):
                 finished = bool(room.get("finished"))
 
             if snapshots:
-                await asyncio.gather(*(
-                    _send_serialized(ws, payload) for ws, payload in snapshots
-                ))
+                for ws, payload in snapshots:
+                    _schedule_send(ws, payload)
             if finished:
                 return
     except asyncio.CancelledError:
@@ -1732,40 +1751,47 @@ async def _handle_room_action(room, player_id, action, data):
     if room["game"] == "canvas" or room["game"] in SKRIBBL_GAMES:
         state = room["state"]
         if room["game"] in SKRIBBL_GAMES and action in {
-            "draw_line", "clear_canvas", "canvas_undo", "skribbl_undo"
+            "draw_line", "draw_lines", "clear_canvas", "canvas_undo", "skribbl_undo"
         }:
             if state.get("phase") != "drawing":
                 return "Сейчас рисовать нельзя."
             if state.get("drawer") != player_id:
                 return "Рисует только выбранный игрок."
-        if action == "draw_line":
-            raw = data.get("line") or {}
-            try:
-                line = {
-                    "x1": max(0.0, min(1.0, float(raw.get("x1")))),
-                    "y1": max(0.0, min(1.0, float(raw.get("y1")))),
-                    "x2": max(0.0, min(1.0, float(raw.get("x2")))),
-                    "y2": max(0.0, min(1.0, float(raw.get("y2")))),
-                    "color": str(raw.get("color", "#111111")),
-                    "width": max(0.001, min(0.05, float(raw.get("width", 0.007)))),
-                }
-            except (TypeError, ValueError):
-                return "Не удалось прочитать линию рисунка."
-            color_value = line["color"]
-            valid_hex = (
-                isinstance(color_value, str)
-                and len(color_value) == 7
-                and color_value.startswith("#")
-                and all(ch in "0123456789abcdefABCDEF" for ch in color_value[1:])
-            )
-            if not valid_hex:
-                line["color"] = "#111111"
+        if action in {"draw_line", "draw_lines"}:
+            raw_lines = data.get("lines") if action == "draw_lines" else [data.get("line") or {}]
+            if not isinstance(raw_lines, list) or not raw_lines or len(raw_lines) > 48:
+                return "Некорректный пакет линий."
             strokes = state.setdefault("strokes", [])
-            if len(strokes) >= 5000:
+            if len(strokes) + len(raw_lines) > 5000:
                 return "На холсте слишком много линий. Очистите его и продолжайте."
-            strokes.append(line)
+            lines = []
+            for raw in raw_lines:
+                if not isinstance(raw, dict):
+                    return "Не удалось прочитать линию рисунка."
+                try:
+                    line = {
+                        "x1": max(0.0, min(1.0, float(raw.get("x1")))),
+                        "y1": max(0.0, min(1.0, float(raw.get("y1")))),
+                        "x2": max(0.0, min(1.0, float(raw.get("x2")))),
+                        "y2": max(0.0, min(1.0, float(raw.get("y2")))),
+                        "color": str(raw.get("color", "#111111")),
+                        "width": max(0.001, min(0.05, float(raw.get("width", 0.007)))),
+                    }
+                except (TypeError, ValueError):
+                    return "Не удалось прочитать линию рисунка."
+                color_value = line["color"]
+                valid_hex = (
+                    isinstance(color_value, str)
+                    and len(color_value) == 7
+                    and color_value.startswith("#")
+                    and all(ch in "0123456789abcdefABCDEF" for ch in color_value[1:])
+                )
+                if not valid_hex:
+                    line["color"] = "#111111"
+                lines.append(line)
+            strokes.extend(lines)
             room["last_active"] = _now()
-            return {"draw_line": line}
+            return {"draw_lines": lines} if action == "draw_lines" else {"draw_line": lines[0]}
         if action == "clear_canvas":
             if room["game"] in SKRIBBL_GAMES and state.get("drawer") != player_id:
                 return "Очистить холст может только рисующий игрок."
@@ -2433,7 +2459,9 @@ async def games_websocket(request):
                 async with lock:
                     outcome = await _handle_room_action(room, current_player, action, data)
                     croc_visible_before_ai = None
-                    if room.get("game") == "crocodile" and isinstance(outcome, dict) and "draw_line" in outcome:
+                    if room.get("game") == "crocodile" and isinstance(outcome, dict) and (
+                        "draw_line" in outcome or "draw_lines" in outcome
+                    ):
                         croc_state = room["state"]
                         croc_visible_before_ai = (
                             croc_state.get("phase"),
@@ -2454,19 +2482,16 @@ async def games_websocket(request):
                         # Direction is consumed on the next 100 ms server tick.
                         # Avoid serializing and broadcasting the full 72×42 board per key.
                         pass
-                    elif isinstance(outcome, dict) and "draw_line" in outcome:
-                        # Canvas strokes are already drawn optimistically by the sender.
-                        # Send only the new segment to peers: broadcasting the full room
-                        # state for every pointer event forces clients to rebuild the
-                        # canvas and reattach pointer handlers, which causes visible lag.
-                        payload = {"type": "draw_line", "line": outcome["draw_line"]}
-                        recipients = [
-                            _send(participant.get("ws"), payload)
-                            for participant in list(room["players"])
-                            if participant.get("id") != current_player
-                        ]
-                        if recipients:
-                            await asyncio.gather(*recipients)
+                    elif isinstance(outcome, dict) and (
+                        "draw_line" in outcome or "draw_lines" in outcome
+                    ):
+                        # Drawing is rendered locally immediately. Send compact batches
+                        # to peers without blocking the room lock on network writes.
+                        lines = outcome.get("draw_lines") or [outcome.get("draw_line")]
+                        payload = {"type": "draw_lines", "lines": lines}
+                        for participant in tuple(room["players"]):
+                            if participant.get("id") != current_player:
+                                _schedule_send(participant.get("ws"), payload)
                         if room.get("game") == "crocodile":
                             croc_state = room["state"]
                             croc_visible_after_ai = (
@@ -2481,8 +2506,8 @@ async def games_websocket(request):
                         elif room.get("game") not in {"canvas", "skribbl"}:
                             await _broadcast(room)
                     elif isinstance(outcome, dict) and outcome.get("clear_canvas"):
-                        for participant in list(room["players"]):
-                            await _send(participant.get("ws"), {"type": "clear_canvas"})
+                        for participant in tuple(room["players"]):
+                            _schedule_send(participant.get("ws"), {"type": "clear_canvas"})
                         await _broadcast(room)
                     else:
                         await _broadcast(room)
