@@ -573,7 +573,6 @@ def _start_territory(room):
     room["finished"] = False
     room["rematch_ready"] = []
     room["territory_next_step_at"] = _now()
-    room["_territory_map_versions_sent"] = {}
 
 
 def _ensure_territory_loop(room_id):
@@ -633,20 +632,11 @@ async def _territory_loop(room_id):
                 # Serialize a consistent snapshot while holding the lock.
                 # Network writes happen after releasing it so controls never wait
                 # behind a slow participant's WebSocket.
-                map_version = int(room["state"].get("map_version", 0))
-                sent_versions = room.setdefault("_territory_map_versions_sent", {})
-                for participant in list(room["players"]):
-                    ws = participant.get("ws")
-                    if ws is None or ws.closed:
-                        continue
-                    payload = _safe_state(room, participant["id"])
-                    if sent_versions.get(participant["id"]) == map_version:
-                        # Heads and trails change each step; the large cell map
-                        # only needs to travel on start or after a territory capture.
-                        payload["state"].pop("cells", None)
-                    else:
-                        sent_versions[participant["id"]] = map_version
-                    snapshots.append((ws, payload))
+                snapshots = [
+                    (participant.get("ws"), _safe_state(room, participant["id"]))
+                    for participant in list(room["players"])
+                    if participant.get("ws") is not None and not participant["ws"].closed
+                ]
                 finished = bool(room.get("finished"))
 
             if snapshots:

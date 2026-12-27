@@ -1503,10 +1503,6 @@ function handleMessage(m){
     renderLobbyDock();
     return}if(m.type==='state'){
     const previousState=roomState;
-    if(m.game==='territory'&&previousState?.game==='territory'&&m.state&&!Array.isArray(m.state.cells)){
-      const previousCells=previousState.state&&previousState.state.cells;
-      if(Array.isArray(previousCells))m.state.cells=previousCells;
-    }
     const gameWasChanged=!!previousState&&m.game_revision!==previousState.game_revision;
     const gameJustStarted=!!previousState&&!previousState.started&&!!m.started;
     roomState=m;
