@@ -31,6 +31,7 @@ PARTY_GAMES = {"mafia", "crocodile", "spy"}
 THREE_PLAYER_GAMES = {"colorwheel", "blackwhite"}
 LUDO_GAMES = {"ludo"}
 COLLAB_GAMES = {"canvas"}
+LOBBY_GAMES = {"lobby"}
 TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "four", "battleship", "territory"}
 
 CROCODILE_WORDS = [
@@ -111,6 +112,8 @@ def _new_id(length=7):
 
 def _initial_game_state(game):
     """Return a clean state for a new round without replacing the party."""
+    if game in LOBBY_GAMES:
+        return {"phase": "lobby"}
     if game == "ttt":
         return {"board": [None] * 9, "turn": "X", "winner": None}
     if game == "four":
@@ -186,7 +189,7 @@ def _new_room(game):
         "last_active": _now(),
         "players": [],
         "host": None,
-        "max_players": 4 if game in LUDO_GAMES else (3 if game in THREE_PLAYER_GAMES else (PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES) else MAX_PLAYERS)),
+        "max_players": PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES) else (4 if game in LUDO_GAMES else (3 if game in THREE_PLAYER_GAMES else MAX_PLAYERS)),
         "started": False,
         "finished": False,
         "rematch_ready": [],
@@ -201,13 +204,13 @@ def _new_room(game):
 
 def _switch_room_game(room, game):
     """Restart the current room as another game without changing its players or invite code."""
-    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES | LOBBY_GAMES
     if game not in allowed:
         return "Неизвестная игра."
     if room.get("ai_mode") or any(player.get("bot") for player in room.get("players", [])):
         return "Лобби с ИИ нельзя переключить в общую комнату."
     capacity = (
-        PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES)
+        PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES)
         else 4 if game in LUDO_GAMES
         else 3 if game in THREE_PLAYER_GAMES
         else MAX_PLAYERS
@@ -386,7 +389,7 @@ def _safe_state(room, player_id):
         "started": room["started"],
         "finished": room["finished"],
         "ai_mode": bool(room.get("ai_mode")),
-        "min_players": 1 if game in COLLAB_GAMES else (4 if game == "mafia" else (2 if game in (THREE_PLAYER_GAMES | LUDO_GAMES) else (3 if game in PARTY_GAMES else 2))),
+        "min_players": 1 if game in (COLLAB_GAMES | LOBBY_GAMES) else (4 if game == "mafia" else (2 if game in (THREE_PLAYER_GAMES | LUDO_GAMES) else (3 if game in PARTY_GAMES else 2))),
         "max_players": room.get("max_players", MAX_PLAYERS),
         "rematch_ready": list(room.get("rematch_ready", [])),
         "state": state,
@@ -1167,12 +1170,12 @@ def _advance_ai(room):
 
 async def _handle_create(ws, data, name):
     game = str(data.get("game", ""))
-    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES | LOBBY_GAMES
     if game not in allowed:
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
     vs_ai = bool(data.get("vs_ai"))
-    if vs_ai and game in {"colorwheel", "ludo", "territory"}:
+    if vs_ai and game in {"colorwheel", "ludo", "territory", "lobby"}:
         await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
         return None
 
@@ -1995,8 +1998,14 @@ async def games_websocket(request):
                                 ROOMS.pop(current_room, None)
                                 ROOM_LOCKS.pop(current_room, None)
                             else:
-                                room["state"] = _initial_game_state(room["game"])
-                                room["started"] = room["game"] in COLLAB_GAMES
+                                old_task = TERRITORY_TASKS.pop(current_room, None)
+                                if old_task is not None:
+                                    old_task.cancel()
+                                room["game"] = "lobby"
+                                room["game_revision"] = room.get("game_revision", 0) + 1
+                                room["max_players"] = PARTY_MAX_PLAYERS
+                                room["state"] = _initial_game_state("lobby")
+                                room["started"] = False
                                 room["finished"] = False
                                 room["rematch_ready"] = []
                                 room["last_active"] = _now()
