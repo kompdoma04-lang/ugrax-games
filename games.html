@@ -1404,7 +1404,7 @@ function territoryKeydown(event){
   const byCode={KeyW:[0,-1],KeyA:[-1,0],KeyS:[0,1],KeyD:[1,0]};
   const byKey={ArrowUp:[0,-1],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowRight:[1,0]};
   const dir=byCode[event.code]||byKey[event.key]||byCode['Key'+String(event.key||'').toUpperCase()];
-  if(!dir)return;
+  if(!dir||event.repeat)return;
   event.preventDefault();
   territoryTurn(dir[0],dir[1]);
 }
@@ -1432,7 +1432,7 @@ function territoryDrawLoop(){
   const width=Number(state.width)||72,height=Number(state.height)||42;
   const cellW=rect.width/width,cellH=rect.height/height;
   const cell=Math.min(cellW,cellH);
-  const tween=territoryHeadTweenStart?Math.max(0,Math.min(1,(performance.now()-territoryHeadTweenStart)/135)):1;
+  const tween=territoryHeadTweenStart?Math.max(0,Math.min(1,(performance.now()-territoryHeadTweenStart)/90)):1;
 
   ctx.clearRect(0,0,rect.width,rect.height);
   ctx.fillStyle='#090e15';

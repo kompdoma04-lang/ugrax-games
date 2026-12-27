@@ -356,6 +356,15 @@ async def _broadcast(room):
         await _send(player.get("ws"), _safe_state(room, player["id"]))
 
 
+async def _send_serialized(ws, payload):
+    if ws is None or ws.closed:
+        return
+    try:
+        await ws.send_str(payload)
+    except (ConnectionError, RuntimeError):
+        pass
+
+
 def _start_territory(room):
     player_ids = [player["id"] for player in room["players"]]
     room["state"] = _create_territory_state(player_ids)
@@ -373,12 +382,14 @@ def _ensure_territory_loop(room_id):
 async def _territory_loop(room_id):
     try:
         while True:
-            await asyncio.sleep(0.12)
+            await asyncio.sleep(0.10)
             room = ROOMS.get(room_id)
             lock = ROOM_LOCKS.get(room_id)
             if room is None or lock is None:
                 return
 
+            snapshots = []
+            finished = False
             async with lock:
                 if room.get("game") != "territory" or not room.get("started") or room.get("finished"):
                     return
@@ -405,9 +416,24 @@ async def _territory_loop(room_id):
                         )
                     else:
                         _set_result(room, draw=True, text="Оба игрока выбыли. Ничья!")
-                await _broadcast(room)
-                if room.get("finished"):
-                    return
+                # Serialize a consistent snapshot while holding the lock.
+                # Network writes happen after releasing it so controls never wait
+                # behind a slow participant's WebSocket.
+                snapshots = [
+                    (participant.get("ws"), json.dumps(
+                        _safe_state(room, participant["id"]), ensure_ascii=False
+                    ))
+                    for participant in list(room["players"])
+                    if participant.get("ws") is not None and not participant["ws"].closed
+                ]
+                finished = bool(room.get("finished"))
+
+            if snapshots:
+                await asyncio.gather(*(
+                    _send_serialized(ws, payload) for ws, payload in snapshots
+                ))
+            if finished:
+                return
     except asyncio.CancelledError:
         raise
     finally:
@@ -1373,7 +1399,7 @@ async def _handle_room_action(room, player_id, action, data):
         except (TypeError, ValueError, TerritoryRuleError) as error:
             return str(error) or "Некорректное направление."
         room["last_active"] = _now()
-        return None
+        return {"territory_direction": True}
 
     if room["game"] == "ludo":
         try:
@@ -1919,6 +1945,10 @@ async def games_websocket(request):
                             result.setdefault("result_id", secrets.token_hex(8))
                     if isinstance(outcome, str):
                         await _send(ws, {"type": "error", "message": outcome})
+                    elif isinstance(outcome, dict) and outcome.get("territory_direction"):
+                        # Direction is consumed on the next 100 ms server tick.
+                        # Avoid serializing and broadcasting the full 72×42 board per key.
+                        pass
                     elif isinstance(outcome, dict) and "draw_line" in outcome:
                         # Canvas strokes are already drawn optimistically by the sender.
                         # Send only the new segment to peers: broadcasting the full room
