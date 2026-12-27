@@ -13,7 +13,7 @@ TRACK_LENGTH = 52
 HOME_LANE_LENGTH = 6
 FINISH_STEP = 57
 TOKENS_PER_PLAYER = 4
-MIN_PLAYERS = 2
+MIN_PLAYERS = 1
 MAX_PLAYERS = 4
 SAFE_TRACK_CELLS = frozenset({0, 13, 26, 39})
 
@@ -25,7 +25,7 @@ class LudoRuleError(ValueError):
 def create_state(player_ids: list[str]) -> dict:
     """Create a fresh, server-authoritative Ludo match state."""
     if not isinstance(player_ids, list) or not MIN_PLAYERS <= len(player_ids) <= MAX_PLAYERS:
-        raise LudoRuleError("Для игры в Лудо нужно от 2 до 4 игроков.")
+        raise LudoRuleError("Для игры в Лудо нужно от 1 до 4 игроков.")
     if any(not isinstance(pid, str) or not pid for pid in player_ids):
         raise LudoRuleError("Не удалось определить игроков комнаты.")
     if len(set(player_ids)) != len(player_ids):
