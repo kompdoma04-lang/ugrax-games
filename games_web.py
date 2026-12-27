@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from aiohttp import WSMsgType, web
+from detective3d import setup_detective3d
 from monopoly_engine import create_state as _create_monopoly_state, handle_action as _handle_monopoly_action
 from ludo_engine import (
     LudoRuleError,
@@ -2877,3 +2878,4 @@ def setup_games_web(app):
     app.router.add_get("/games/", games_page)
     app.router.add_get("/games/ws", games_websocket)
     app.router.add_get("/games/health", games_health)
+    setup_detective3d(app)
