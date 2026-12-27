@@ -353,8 +353,8 @@ async def get_inline_results(query: InlineQuery):
     # Публичный запрос на виртуальный поцелуй: @UGRAXGamesBot поцеловать
     if raw.lower() in ("поцеловать", "поцелуй"):
         sender = query.from_user
-        sender_name = (sender.first_name or sender.username or "Игрок").strip()
-        sender_username = (sender.username or "").lower()
+        sender_name = (sender.full_name or sender.first_name or sender.username or "Игрок").strip()
+        sender_username = sender_name
         gid = uuid.uuid4().hex[:10]
         now = time.time()
         with _connect() as db:
@@ -365,7 +365,7 @@ async def get_inline_results(query: InlineQuery):
                 (gid, sender.id, sender_username, now),
             )
             db.commit()
-        message = f"😘 | {sender_name} хочет отправить виртуальный поцелуй"
+        message = f"😘 | {sender_name} хочет поцеловать"
         return [_article(
             f"act_{gid}",
             "😘 Запрос на поцелуй",
@@ -520,7 +520,7 @@ async def action_callback(call: CallbackQuery):
             result_line = f"🎉 {responder} принял(а) запрос!"
         text = (
             "✅ Запрос принят!\\n\\n"
-            f"😘 @{sender_username or 'пользователь'} отправляет виртуальный поцелуй.\\n"
+            f"😘 {sender_username} отправляет виртуальный поцелуй.\\n"
             f"{result_line}"
         )
         await call.answer("Принято! 🎉")
@@ -531,7 +531,7 @@ async def action_callback(call: CallbackQuery):
             result_line = f"{responder} отклонил(а) запрос."
         text = (
             "❌ Запрос отклонён.\\n\\n"
-            f"😘 Запрос от @{sender_username or 'пользователя'}.\\n"
+            f"😘 Запрос от {sender_username}.\\n"
             f"{result_line} Решение уважаем."
         )
         await call.answer("Отказ отправлен.")
