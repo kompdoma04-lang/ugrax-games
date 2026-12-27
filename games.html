@@ -726,6 +726,7 @@ $('nameDialog')?.addEventListener('close',()=>{
     resolve(null);
   }
 });
+$('playerNameInput')?.addEventListener('input',()=> $('playerNameInput').setCustomValidity(''));
 function notify(text){const t=$('toast');t.textContent=text;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2800)}
 function setStatus(text,ok=false){$('connectionStatus').textContent=(ok?'● ':'○ ')+text;$('connectionStatus').style.color=ok?'#70d6a0':'#b1b8c8'}
 let socketPromise=null;
@@ -761,6 +762,7 @@ async function startCreate(game,versusAi=false){
     $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){notify(e.message);}
 }
+function retryRoomJoin(){if(roomId)startJoin(roomId);}
 async function startJoin(id){
   id=String(id||'').trim().toUpperCase();
   if(!/^[A-Z0-9_-]{5,16}$/.test(id)){notify('В ссылке неверный код комнаты. Попроси ведущего скопировать приглашение заново.');return;}
@@ -776,7 +778,7 @@ async function startJoin(id){
     send({action:'join',room:id,pid,name});
   }catch(e){
     notify(e.message);
-    $('gameArea').innerHTML='<div class="notice">'+escapeHtml(e.message)+'</div><button class="primary" onclick="startJoin(\\''+id+'\\')">Попробовать снова</button>';
+    $('gameArea').innerHTML='<div class="notice">'+escapeHtml(e.message)+'</div><button class="primary" onclick="retryRoomJoin()">Попробовать снова</button>';
   }
 }
 function showGamePanel(){$('gamePanel').classList.remove('hidden');$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});}
