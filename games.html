@@ -2205,5 +2205,35 @@ window.addEventListener('load',()=>{const room=params.get('room')||localStorage.
   }
 }
 </style>
+
+<style id="ugrax-home-menu-performance">
+/* Home screen performance: preserve the design and motion, but avoid
+   repeatedly compositing large blurred translucent surfaces. */
+.shell .hero,
+.shell .float-card,
+.shell .card,
+.shell .status,
+.shell .game-count,
+.shell .profile-points,
+.shell .hero-actions .secondary {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.shell .hero-glow {
+  filter: none !important;
+}
+.shell .card::after {
+  box-shadow: none !important;
+}
+.shell .grid > .card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 184px;
+}
+@media (max-width: 620px) {
+  .shell .grid > .card {
+    contain-intrinsic-size: auto 158px;
+  }
+}
+</style>
 </body>
 </html>
