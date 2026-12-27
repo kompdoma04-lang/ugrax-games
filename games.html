@@ -1451,6 +1451,14 @@ function openGame(game){
   if(roomId&&playerId&&roomState&&!roomState.ai_mode&&MULTIPLAYER_GAMES.includes(game)){startLobbyGame(game);return;}
   stopMiniTimers();
   if(game!=='territory')stopTerritoryUi();
+  if(game==='skribbl'){
+    currentGame=game;showGamePanel();
+    $('gameName').textContent=labels[game][0];
+    $('gameSubtitle').textContent=labels[game][1];
+    $('players').innerHTML='';$('shareArea').innerHTML='';
+    $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Рисуй и угадывай вместе с друзьями</div><p>Создай отдельную комнату, отправь приглашение и начинайте игру. Настройки раундов и слов появятся в лобби.</p><div class="ai-mode-actions"><button class="primary" onclick="startCreate(\'skribbl\',false)">Создать комнату</button></div></div>';
+    return;
+  }
   if(MULTIPLAYER_GAMES.includes(game)){
     currentGame=game;showGamePanel();
     $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
@@ -2414,7 +2422,7 @@ function renderSkribblLobby(){
   const host=roomState?.you===roomState?.host,count=(roomState?.players||[]).length;
   const roster=(roomState?.players||[]).map(p=>'<span class="player '+(p.id===roomState.you?'me':'')+'">'+escapeHtml(p.name)+(p.id===roomState.host?' · ведущий':'')+(p.id===roomState.you?' · ты':'')+(p.online?'':' · не в сети')+'</span>').join('');
   const mode=String(settings.mode||"normal");
-  const modeOptions=[["normal","Обычный"],["hidden","Скрытый"],["combination","Комбинация"]].map(item=>'<option value="'+item[0]+'" '+(mode===item[0]?'selected':'')+'>'+item[1]+'</option>').join('');
+  const modeOptions=[["normal","Обычный"],["hidden","Скрытый"]].map(item=>'<option value="'+item[0]+'" '+(mode===item[0]?'selected':'')+'>'+item[1]+'</option>').join('');
   const customWords=Array.isArray(settings.custom_words)?settings.custom_words.join(", "):"";
   const disabled=host?'':'disabled';
   let html='<div class="skribbl-shell">';
