@@ -121,6 +121,8 @@ async def detective3d_websocket(request):
                 "id": pid, "name": p["name"], "x": p["x"], "z": p["z"], "rotation": p["rotation"]
             } for pid, p in room["players"].items()],
         })
+        if len(room["found"]) >= len(case["clues"]):
+            await _send(ws, {"type": "case_ready", "suspects": [{"id": item[0], "label": item[1]} for item in case["suspects"]], "proposal": game.get("proposal")})
         await _broadcast(room)
 
     try:
@@ -183,6 +185,51 @@ async def detective3d_websocket(request):
                             "found": sorted(room["found"]),
                         }) for p in room["players"].values()
                     ], return_exceptions=True)
+                    if len(room["found"]) >= len(case["clues"]):
+                        await asyncio.gather(*[
+                            _send(p["ws"], {"type": "case_ready", "suspects": [{"id": item[0], "label": item[1]} for item in case["suspects"]], "proposal": None})
+                            for p in room["players"].values()
+                        ], return_exceptions=True)
+                elif action == "accuse":
+                    game = _detective_game(game_id, user["id"])
+                    if not game or len(game.get("found", [])) < 4:
+                        await _send(ws, {"type": "notice", "text": "Сначала найдите все улики."})
+                        continue
+                    case = __import__("detective").CASES[game["case_id"]]
+                    suspect_id = str(data.get("suspect", ""))
+                    if suspect_id not in {item[0] for item in case["suspects"]} or game.get("proposal"):
+                        continue
+                    game["proposal"] = {"suspect": suspect_id, "by": user["id"]}
+                    __import__("detective")._save(game_id, game)
+                    proposal = {"suspect": suspect_id, "by": user["id"], "label": next(item[1] for item in case["suspects"] if item[0] == suspect_id)}
+                    await asyncio.gather(*[_send(p["ws"], {"type": "vote_state", "proposal": proposal, "self": pid}) for pid, p in room["players"].items()], return_exceptions=True)
+                elif action == "confirm_accusation":
+                    game = _detective_game(game_id, user["id"])
+                    proposal = game.get("proposal") if game else None
+                    if not game or not proposal or proposal.get("by") == user["id"]:
+                        await _send(ws, {"type": "notice", "text": "Подтвердить версию должен напарник."})
+                        continue
+                    case = __import__("detective").CASES[game["case_id"]]
+                    suspect_id = proposal["suspect"]
+                    suspect = next((item for item in case["suspects"] if item[0] == suspect_id), None)
+                    if suspect_id == case["answer"]:
+                        game["status"] = "finished"; game["phase"] = "finished"
+                        game["result"] = f"🏆 ДЕЛО РАСКРЫТО! Вы вместе определили: {suspect[1]}."
+                        game["solution"] = case["solution"]; result_type = "case_finished"
+                    else:
+                        game["wrong_guesses"] = int(game.get("wrong_guesses", 0)) + 1
+                        game["proposal"] = None
+                        if game["wrong_guesses"] >= 3:
+                            game["status"] = "finished"; game["phase"] = "finished"
+                            game["result"] = "🗃 Дело осталось нераскрытым. Попытки закончились."
+                            game["solution"] = case["solution"]; result_type = "case_finished"
+                        else:
+                            result_type = "vote_wrong"
+                    __import__("detective")._save(game_id, game)
+                    module = __import__("detective")
+                    if module._bot: await module._refresh_panels(module._bot, game_id, game)
+                    payload = {"type": result_type, "result": game.get("result") if result_type == "case_finished" else f"❌ Версия не подтвердилась. Осталось попыток: {3 - game['wrong_guesses']}.", "solution": game.get("solution") if result_type == "case_finished" else ""}
+                    await asyncio.gather(*[_send(p["ws"], payload) for p in room["players"].values()], return_exceptions=True)
     finally:
         async with lock:
             player = room["players"].get(user["id"])
