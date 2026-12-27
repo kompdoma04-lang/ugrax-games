@@ -61,6 +61,9 @@ register_daily_joke(dp)
 from podkat import get_inline_results, register_podkat
 register_podkat(dp)
 
+from detective import register_detective, handle_detective_start
+register_detective(dp, bot)
+
 games = {}
 game_locks = {}
 heart_tasks = {}
@@ -1058,7 +1061,17 @@ async def inline_games(query: InlineQuery):
 
     results = []
 
-    if search in ("сердечко", "сердце", "heart"):
+    if search in ("детектив", "расследование"):
+        results.append(make_article(
+            "detective_help",
+            "🕵️ Совместное расследование",
+            "Раскройте дело вдвоём в личных сообщениях",
+            "🕵️ Детектив UGRAX Games\\n\\n"
+            "Чтобы начать новое расследование, открой личный чат с ботом и напиши /detective.\\n"
+            "Пригласи напарника по ссылке — вы будете раскрывать дело вместе.",
+        ))
+
+    elif search in ("сердечко", "сердце", "heart"):
         results.append(make_article(
             "heart_animation",
             "❤️ Бьющееся сердечко",
@@ -1244,6 +1257,14 @@ async def inline_games(query: InlineQuery):
             ))
 
     elif not search:
+        results.append(make_article(
+            "detective_menu",
+            "🕵️ Детектив — совместное расследование",
+            "Начните дело вдвоём в личных сообщениях",
+            "🕵️ Чтобы начать расследование, открой личный чат с @UGRAXGamesBot и напиши /detective.\\n"
+            "Пригласи напарника по ссылке и раскройте дело вместе.",
+        ))
+
         results.append(make_article(
             "daily_prediction_menu",
             "🔮 Предсказание дня",
@@ -2662,6 +2683,12 @@ async def magic_ball_command(message: Message):
 
 @dp.message(CommandStart())
 async def start(message: Message):
+    start_parts = (message.text or "").split(maxsplit=1)
+    payload = start_parts[1].strip() if len(start_parts) > 1 else ""
+    if payload.startswith("detective_"):
+        await handle_detective_start(message, payload[len("detective_"):])
+        return
+
     await message.answer(
         "🎮 UGRAX Games\n\n"
         "Чтобы открыть список игр, напиши в любом чате:\n"
