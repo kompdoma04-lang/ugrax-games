@@ -572,6 +572,8 @@ def _start_territory(room):
     room["started"] = True
     room["finished"] = False
     room["rematch_ready"] = []
+    room["territory_next_step_at"] = _now()
+    room["_territory_map_versions_sent"] = {}
 
 
 def _ensure_territory_loop(room_id):
@@ -583,7 +585,8 @@ def _ensure_territory_loop(room_id):
 async def _territory_loop(room_id):
     try:
         while True:
-            await asyncio.sleep(0.10)
+            # Poll input twice as often as the movement cadence.
+            await asyncio.sleep(0.05)
             room = ROOMS.get(room_id)
             lock = ROOM_LOCKS.get(room_id)
             if room is None or lock is None:
@@ -601,10 +604,15 @@ async def _territory_loop(room_id):
                 ):
                     continue
 
+                if _now() < float(room.get("territory_next_step_at", 0)):
+                    continue
                 outcome = _step_territory(room["state"])
                 if not outcome.get("changed") and not outcome.get("finished"):
                     continue
                 room["last_active"] = _now()
+                # Keep the original 10-cell/s movement speed while checking
+                # direction changes every 50 ms for faster steering.
+                room["territory_next_step_at"] = _now() + 0.10
                 if outcome.get("finished"):
                     winner_id = outcome.get("winner")
                     if winner_id:
@@ -625,11 +633,20 @@ async def _territory_loop(room_id):
                 # Serialize a consistent snapshot while holding the lock.
                 # Network writes happen after releasing it so controls never wait
                 # behind a slow participant's WebSocket.
-                snapshots = [
-                    (participant.get("ws"), _safe_state(room, participant["id"]))
-                    for participant in list(room["players"])
-                    if participant.get("ws") is not None and not participant["ws"].closed
-                ]
+                map_version = int(room["state"].get("map_version", 0))
+                sent_versions = room.setdefault("_territory_map_versions_sent", {})
+                for participant in list(room["players"]):
+                    ws = participant.get("ws")
+                    if ws is None or ws.closed:
+                        continue
+                    payload = _safe_state(room, participant["id"])
+                    if sent_versions.get(participant["id"]) == map_version:
+                        # Heads and trails change each step; the large cell map
+                        # only needs to travel on start or after a territory capture.
+                        payload["state"].pop("cells", None)
+                    else:
+                        sent_versions[participant["id"]] = map_version
+                    snapshots.append((ws, payload))
                 finished = bool(room.get("finished"))
 
             if snapshots:
@@ -1913,10 +1930,14 @@ async def _handle_room_action(room, player_id, action, data):
         try:
             dx = int(data.get("dx"))
             dy = int(data.get("dy"))
-            _set_territory_direction(state, player_id, dx, dy)
+            direction_changed = _set_territory_direction(state, player_id, dx, dy)
         except (TypeError, ValueError, TerritoryRuleError) as error:
             return str(error) or "Некорректное направление."
         room["last_active"] = _now()
+        if direction_changed:
+            # Apply a turn on the next 50 ms poll instead of waiting for the
+            # previous movement interval to finish.
+            room["territory_next_step_at"] = _now()
         return {"territory_direction": True}
 
     if room["game"] == "ludo":
@@ -2521,7 +2542,7 @@ async def games_websocket(request):
                     if isinstance(outcome, str):
                         await _send(ws, {"type": "error", "message": outcome})
                     elif isinstance(outcome, dict) and outcome.get("territory_direction"):
-                        # Direction is consumed on the next 100 ms server tick.
+                        # Direction is consumed by the next 50 ms input poll.
                         # Avoid serializing and broadcasting the full 72×42 board per key.
                         pass
                     elif isinstance(outcome, dict) and (

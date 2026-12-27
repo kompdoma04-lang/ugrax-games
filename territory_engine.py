@@ -54,6 +54,7 @@ def create_state(player_ids: list[str]) -> dict:
         "trails": {pid: [] for pid in player_ids},
         "alive": {pid: True for pid in player_ids},
         "tick": 0,
+        "map_version": 0,
         "last_message": (
             "Одиночная тренировка: расширяй свою территорию."
             if len(player_ids) == 1
@@ -256,6 +257,7 @@ def step(state: dict) -> dict:
     state["tick"] = int(state.get("tick", 0)) + 1
 
     if captured_total:
+        state["map_version"] = int(state.get("map_version", 0)) + 1
         state["last_message"] = f"Захвачено клеток: {captured_total}."
 
     survivors = [pid for pid in order if alive.get(pid)]

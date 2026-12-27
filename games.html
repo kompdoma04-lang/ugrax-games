@@ -1503,6 +1503,10 @@ function handleMessage(m){
     renderLobbyDock();
     return}if(m.type==='state'){
     const previousState=roomState;
+    if(m.game==='territory'&&previousState?.game==='territory'&&m.state&&!Array.isArray(m.state.cells)){
+      const previousCells=previousState.state&&previousState.state.cells;
+      if(Array.isArray(previousCells))m.state.cells=previousCells;
+    }
     const gameWasChanged=!!previousState&&m.game_revision!==previousState.game_revision;
     const gameJustStarted=!!previousState&&!previousState.started&&!!m.started;
     roomState=m;
@@ -1607,7 +1611,7 @@ function territoryDrawLoop(){
   const width=Number(state.width)||72,height=Number(state.height)||42;
   const cellW=rect.width/width,cellH=rect.height/height;
   const cell=Math.min(cellW,cellH);
-  const tween=territoryHeadTweenStart?Math.max(0,Math.min(1,(performance.now()-territoryHeadTweenStart)/65)):1;
+  const tween=territoryHeadTweenStart?Math.max(0,Math.min(1,(performance.now()-territoryHeadTweenStart)/100)):1;
 
   if(!territoryGridCache||territoryGridCache.width!==pixelWidth||territoryGridCache.height!==pixelHeight||territoryGridCacheDpr!==dpr){
     const grid=document.createElement('canvas');
@@ -1631,7 +1635,7 @@ function territoryDrawLoop(){
   }
 
   const cells=Array.isArray(state.cells)?state.cells:[];
-  const mapKey=`${pixelWidth}x${pixelHeight}:${dpr}:${Number(state.tick)||0}`;
+  const mapKey=`${pixelWidth}x${pixelHeight}:${dpr}:${Number(state.map_version)||0}`;
   if(!territoryMapCache||territoryMapCacheKey!==mapKey){
     const map=document.createElement('canvas');
     map.width=pixelWidth;map.height=pixelHeight;
