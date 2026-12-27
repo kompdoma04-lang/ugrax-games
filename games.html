@@ -3115,5 +3115,216 @@ body[data-theme-mode="night"] #gamePanel .territory-dpad button{
 }
 </style>
 
+
+<style id="ugrax-night-game-monochrome-v2">
+/* The opened game UI uses the same black/grey glass palette as the catalogue.
+   Keep game boards, tokens, drawing surfaces and game-result colours intact. */
+body[data-theme-mode="night"] #gamePanel{
+  color:#ededed!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(70,70,70,.025))!important;
+  border:1px solid rgba(255,255,255,.13)!important;
+  box-shadow:0 16px 38px #0007,inset 0 1px 0 #ffffff18!important;
+}
+body[data-theme-mode="night"] #gamePanel .notice,
+body[data-theme-mode="night"] #gamePanel .share,
+body[data-theme-mode="night"] #gamePanel .party-box,
+body[data-theme-mode="night"] #gamePanel .role-card,
+body[data-theme-mode="night"] #gamePanel .alive-pill,
+body[data-theme-mode="night"] #gamePanel .party-action,
+body[data-theme-mode="night"] #gamePanel .score-chip,
+body[data-theme-mode="night"] #gamePanel .player,
+body[data-theme-mode="night"] #gamePanel .mini-stat span,
+body[data-theme-mode="night"] #gamePanel .memory-tile,
+body[data-theme-mode="night"] #gamePanel .skribbl-word,
+body[data-theme-mode="night"] #gamePanel .skribbl-chat,
+body[data-theme-mode="night"] #gamePanel .skribbl-player-score,
+body[data-theme-mode="night"] #gamePanel .shared-toolbar,
+body[data-theme-mode="night"] #gamePanel .shared-tool,
+body[data-theme-mode="night"] #gamePanel .territory-panel,
+body[data-theme-mode="night"] #gamePanel .territory-player,
+body[data-theme-mode="night"] #gamePanel .territory-board-top,
+body[data-theme-mode="night"] #gamePanel .territory-meta,
+body[data-theme-mode="night"] #gamePanel .ludo-panel,
+body[data-theme-mode="night"] #gamePanel .ludo-heading-badge,
+body[data-theme-mode="night"] #gamePanel .ludo-turnbar,
+body[data-theme-mode="night"] #gamePanel .ludo-dice-widget,
+body[data-theme-mode="night"] #gamePanel .ludo-player-card,
+body[data-theme-mode="night"] #gamePanel .ludo-mark,
+body[data-theme-mode="night"] #gamePanel .ludo-dice-face,
+body[data-theme-mode="night"] #gamePanel .ludo-rules .ludo-rule,
+body[data-theme-mode="night"] #gamePanel .ludo-rules .ludo-rule b,
+body[data-theme-mode="night"] #gamePanel .sea-placement-card,
+body[data-theme-mode="night"] #gamePanel .sea-board-card,
+body[data-theme-mode="night"] #gamePanel .sea-phase-pill,
+body[data-theme-mode="night"] #gamePanel .sea-board-tag,
+body[data-theme-mode="night"] #gamePanel .sea-orientation,
+body[data-theme-mode="night"] #gamePanel .sea-turn-banner,
+body[data-theme-mode="night"] #gamePanel .sea-finished-banner,
+body[data-theme-mode="night"] #gamePanel .blackwhite-panel,
+body[data-theme-mode="night"] #gamePanel .color-game-felt,
+body[data-theme-mode="night"] #gamePanel .four-grid,
+body[data-theme-mode="night"] #gamePanel .dice-roll-number{
+  color:#ededed!important;
+  border-color:rgba(255,255,255,.14)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(70,70,70,.025))!important;
+  box-shadow:0 10px 26px #0005,inset 0 1px 0 #ffffff12!important;
+}
+body[data-theme-mode="night"] #gamePanel .party-box,
+body[data-theme-mode="night"] #gamePanel .role-card,
+body[data-theme-mode="night"] #gamePanel .alive-pill,
+body[data-theme-mode="night"] #gamePanel .party-action,
+body[data-theme-mode="night"] #gamePanel .score-chip,
+body[data-theme-mode="night"] #gamePanel .player,
+body[data-theme-mode="night"] #gamePanel .mini-stat span,
+body[data-theme-mode="night"] #gamePanel .memory-tile,
+body[data-theme-mode="night"] #gamePanel .skribbl-word,
+body[data-theme-mode="night"] #gamePanel .skribbl-player-score,
+body[data-theme-mode="night"] #gamePanel .shared-tool,
+body[data-theme-mode="night"] #gamePanel .ludo-heading-badge,
+body[data-theme-mode="night"] #gamePanel .ludo-turnbar,
+body[data-theme-mode="night"] #gamePanel .ludo-dice-widget,
+body[data-theme-mode="night"] #gamePanel .ludo-player-card,
+body[data-theme-mode="night"] #gamePanel .ludo-mark,
+body[data-theme-mode="night"] #gamePanel .ludo-dice-face,
+body[data-theme-mode="night"] #gamePanel .ludo-rules .ludo-rule,
+body[data-theme-mode="night"] #gamePanel .sea-phase-pill,
+body[data-theme-mode="night"] #gamePanel .sea-board-tag,
+body[data-theme-mode="night"] #gamePanel .sea-orientation{
+  background:rgba(255,255,255,.045)!important;
+}
+body[data-theme-mode="night"] #gamePanel .role-card b,
+body[data-theme-mode="night"] #gamePanel .ludo-title b,
+body[data-theme-mode="night"] #gamePanel .ludo-dice-info b,
+body[data-theme-mode="night"] #gamePanel .ludo-player-name,
+body[data-theme-mode="night"] #gamePanel .territory-heading h3,
+body[data-theme-mode="night"] #gamePanel .territory-player-name,
+body[data-theme-mode="night"] #gamePanel .territory-player-top strong,
+body[data-theme-mode="night"] #gamePanel .sea-placement-head h3,
+body[data-theme-mode="night"] #gamePanel .sea-board-top h3,
+body[data-theme-mode="night"] #gamePanel .sea-current-ship,
+body[data-theme-mode="night"] #gamePanel .draw-timer,
+body[data-theme-mode="night"] #gamePanel .dice-result,
+body[data-theme-mode="night"] #gamePanel .magic-answer,
+body[data-theme-mode="night"] #gamePanel .big-number{
+  color:#f0f0f0!important;
+  text-shadow:none!important;
+}
+body[data-theme-mode="night"] #gamePanel .role-card small,
+body[data-theme-mode="night"] #gamePanel .ludo-eyebrow,
+body[data-theme-mode="night"] #gamePanel .ludo-title small,
+body[data-theme-mode="night"] #gamePanel .ludo-turn-copy small,
+body[data-theme-mode="night"] #gamePanel .ludo-dice-info small,
+body[data-theme-mode="night"] #gamePanel .ludo-player-state,
+body[data-theme-mode="night"] #gamePanel .ludo-player-meta,
+body[data-theme-mode="night"] #gamePanel .territory-kicker,
+body[data-theme-mode="night"] #gamePanel .territory-heading p,
+body[data-theme-mode="night"] #gamePanel .territory-hint,
+body[data-theme-mode="night"] #gamePanel .territory-rules,
+body[data-theme-mode="night"] #gamePanel .sea-placement-copy,
+body[data-theme-mode="night"] #gamePanel .sea-legend,
+body[data-theme-mode="night"] #gamePanel .sea-board-foot,
+body[data-theme-mode="night"] #gamePanel .sea-turn-banner small,
+body[data-theme-mode="night"] #gamePanel .shared-size,
+body[data-theme-mode="night"] #gamePanel .mini-stat,
+body[data-theme-mode="night"] #gamePanel .player,
+body[data-theme-mode="night"] #gamePanel .skribbl-round,
+body[data-theme-mode="night"] #gamePanel .skribbl-setting label{
+  color:#a8a8a8!important;
+}
+body[data-theme-mode="night"] #gamePanel .player.me,
+body[data-theme-mode="night"] #gamePanel .ludo-player-card.active,
+body[data-theme-mode="night"] #gamePanel .ludo-turnbar.my-turn,
+body[data-theme-mode="night"] #gamePanel .ludo-turnbar.finished,
+body[data-theme-mode="night"] #gamePanel .sea-turn-banner.my-turn,
+body[data-theme-mode="night"] #gamePanel .sea-orientation.active,
+body[data-theme-mode="night"] #gamePanel .shared-tool.active{
+  color:#f0f0f0!important;
+  border-color:rgba(255,255,255,.25)!important;
+  background:rgba(255,255,255,.09)!important;
+  box-shadow:inset 0 1px 0 #ffffff18,0 6px 16px #0004!important;
+}
+body[data-theme-mode="night"] #gamePanel .primary,
+body[data-theme-mode="night"] #gamePanel .ludo-roll-button{
+  color:#171717!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  background:linear-gradient(145deg,#ededed,#bdbdbd)!important;
+  box-shadow:0 8px 20px #0005,inset 0 1px 0 #fff!important;
+}
+body[data-theme-mode="night"] #gamePanel .secondary,
+body[data-theme-mode="night"] #gamePanel .ghost,
+body[data-theme-mode="night"] #gamePanel .four-drop,
+body[data-theme-mode="night"] #gamePanel .sea-orientation,
+body[data-theme-mode="night"] #gamePanel .game-close{
+  color:#ededed!important;
+  border:1px solid rgba(255,255,255,.14)!important;
+  background:rgba(255,255,255,.055)!important;
+  box-shadow:inset 0 1px 0 #ffffff12,0 6px 18px #0003!important;
+}
+body[data-theme-mode="night"] #gamePanel .choice,
+body[data-theme-mode="night"] #gamePanel .animal,
+body[data-theme-mode="night"] #gamePanel .cell,
+body[data-theme-mode="night"] #gamePanel .memory-tile,
+body[data-theme-mode="night"] #gamePanel .four-drop{
+  color:#ededed!important;
+  border-color:rgba(255,255,255,.14)!important;
+  background:rgba(255,255,255,.045)!important;
+}
+body[data-theme-mode="night"] #gamePanel .choice:hover,
+body[data-theme-mode="night"] #gamePanel .animal:hover:not(:disabled),
+body[data-theme-mode="night"] #gamePanel .cell:not(:disabled):hover,
+body[data-theme-mode="night"] #gamePanel .party-action:hover,
+body[data-theme-mode="night"] #gamePanel .four-drop:hover{
+  border-color:rgba(255,255,255,.32)!important;
+  background:rgba(255,255,255,.10)!important;
+}
+body[data-theme-mode="night"] #gamePanel .ludo-turn-dot,
+body[data-theme-mode="night"] #gamePanel .ludo-turnbar.my-turn .ludo-turn-dot,
+body[data-theme-mode="night"] #gamePanel .ludo-turnbar.finished .ludo-turn-dot{
+  background:#d0d0d0!important;
+  box-shadow:0 0 0 4px rgba(255,255,255,.08),0 0 12px rgba(255,255,255,.18)!important;
+}
+body[data-theme-mode="night"] #gamePanel .ludo-rules .ludo-rule b{color:#ededed!important;background:rgba(255,255,255,.10)!important}
+body[data-theme-mode="night"] #gamePanel .territory-meta,
+body[data-theme-mode="night"] #gamePanel .territory-player,
+body[data-theme-mode="night"] #gamePanel .territory-board-top,
+body[data-theme-mode="night"] #gamePanel .territory-keyguide kbd,
+body[data-theme-mode="night"] #gamePanel .territory-dpad button{
+  color:#dedede!important;border-color:rgba(255,255,255,.13)!important;background:rgba(255,255,255,.055)!important;
+}
+body[data-theme-mode="night"] #gamePanel .territory-meter,
+body[data-theme-mode="night"] #gamePanel .game-progress,
+body[data-theme-mode="night"] #gamePanel .sea-progress-track{
+  background:rgba(255,255,255,.09)!important;
+}
+body[data-theme-mode="night"] #gamePanel .game-progress>i,
+body[data-theme-mode="night"] #gamePanel .sea-progress-track i{
+  background:linear-gradient(90deg,#d8d8d8,#858585)!important;
+}
+/* Retain the actual interactive play surfaces and their game-specific colours. */
+body[data-theme-mode="night"] #gamePanel .draw-canvas,
+body[data-theme-mode="night"] #gamePanel .shared-canvas-wrap,
+body[data-theme-mode="night"] #gamePanel .shared-canvas-wrap .draw-canvas,
+body[data-theme-mode="night"] #gamePanel .shared-preview,
+body[data-theme-mode="night"] #gamePanel .skribbl-board,
+body[data-theme-mode="night"] #gamePanel .skribbl-canvas{
+  background:#fff!important;
+}
+body[data-theme-mode="night"] #gamePanel .ludo-board,
+body[data-theme-mode="night"] #gamePanel .ludo-square,
+body[data-theme-mode="night"] #gamePanel .ludo-token,
+body[data-theme-mode="night"] #gamePanel .sea-grid,
+body[data-theme-mode="night"] #gamePanel .sea-cell,
+body[data-theme-mode="night"] #gamePanel .four-cell,
+body[data-theme-mode="night"] #gamePanel .bw-wheel-disk,
+body[data-theme-mode="night"] #gamePanel .color-wheel-stage,
+body[data-theme-mode="night"] #gamePanel .color-wheel-svg,
+body[data-theme-mode="night"] #gamePanel .color-sector-choice,
+body[data-theme-mode="night"] #gamePanel .color-choice,
+body[data-theme-mode="night"] #gamePanel .blackwhite-choice,
+body[data-theme-mode="night"] #gamePanel .blackwhite-result{
+  color:inherit;
+}
+</style>
+
 </body>
 </html>
