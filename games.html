@@ -1107,7 +1107,10 @@ body:not([data-theme-mode="night"]) #gameStage #gamePanel{
   backdrop-filter:blur(20px) saturate(115%);
   -webkit-backdrop-filter:blur(20px) saturate(115%);
 }
-.share-invite{display:flex;justify-content:center;align-items:center;padding:12px}
+.share-invite{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;padding:12px}
+.lobby-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;width:100%}
+.lobby-actions .invite-copy,.lobby-actions .lobby-switch{flex:1 1 190px;width:auto;max-width:430px;min-height:44px}
+.lobby-note{width:100%;text-align:center;color:var(--muted);font-size:12px;padding-top:3px}
 .invite-copy{width:100%;max-width:430px;min-height:46px;font-weight:800;letter-spacing:.01em}
 body[data-theme-mode="night"] .share-invite{
   border-color:rgba(255,255,255,.12);
@@ -1350,7 +1353,21 @@ function showGamePanel(){
   $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','canvas','blackwhite','colorwheel','ludo','territory'];
+function startLobbyGame(game){
+  if(!roomId||!playerId||!roomState||roomState.ai_mode){notify('Сначала создай лобби с другом.');return;}
+  if(roomState.you!==roomState.host){notify('Выбрать следующую игру может создатель лобби.');return;}
+  stopMiniTimers();stopTerritoryUi();
+  if(blackWhiteSpinTimer){clearTimeout(blackWhiteSpinTimer);blackWhiteSpinTimer=null;}
+  currentGame=game;
+  showGamePanel();
+  $('gameName').textContent=labels[game][0];
+  $('gameSubtitle').textContent='Постоянное лобби · участники остаются на месте';
+  $('players').innerHTML='';
+  $('gameArea').innerHTML='<div class="notice">Переключаем лобби на новую игру…</div>';
+  send({action:'switch_game',game});
+}
 function openGame(game){
+  if(roomId&&playerId&&roomState&&!roomState.ai_mode&&MULTIPLAYER_GAMES.includes(game)){startLobbyGame(game);return;}
   stopMiniTimers();
   if(game!=='territory')stopTerritoryUi();
   if(MULTIPLAYER_GAMES.includes(game)){
@@ -1371,8 +1388,31 @@ function openGame(game){
   if(game==='magic')renderMagic();if(game==='memory')startMemory();if(game==='guess')renderGuess();
   if(game==='reaction')renderReaction();
 }
-function closeGame(){stopMiniTimers();stopTerritoryUi();if(blackWhiteSpinTimer){clearTimeout(blackWhiteSpinTimer);blackWhiteSpinTimer=null;}blackWhiteAnimationKey=null;blackWhiteSpinDoneKey=null;currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('gameStage').classList.remove('game-active');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
-function handleMessage(m){if(m.type==='error'){notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button></div>`;return}if(m.type==='state'){roomState=m;renderRoom();return}if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
+function showGameCatalog(){
+  stopMiniTimers();stopTerritoryUi();
+  if(blackWhiteSpinTimer){clearTimeout(blackWhiteSpinTimer);blackWhiteSpinTimer=null;}
+  blackWhiteAnimationKey=null;blackWhiteSpinDoneKey=null;
+  currentGame=null;
+  $('gamePanel').classList.add('hidden');
+  $('gameStage').classList.remove('game-active');
+  $('players').innerHTML='';
+  $('shareArea').innerHTML='';
+  $('gameArea').innerHTML='';
+  $('catalog').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeGame(){
+  if(roomId&&playerId&&roomState&&!roomState.ai_mode){showGameCatalog();return;}
+  stopMiniTimers();stopTerritoryUi();
+  if(blackWhiteSpinTimer){clearTimeout(blackWhiteSpinTimer);blackWhiteSpinTimer=null;}
+  blackWhiteAnimationKey=null;blackWhiteSpinDoneKey=null;
+  currentGame=null;roomState=null;roomId=null;playerId=null;
+  if(socket&&socket.readyState<2){socket.close()}
+  socket=null;history.replaceState({},'',location.pathname);
+  $('gamePanel').classList.add('hidden');$('gameStage').classList.remove('game-active');
+  $('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';
+  $('catalog').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function handleMessage(m){if(m.type==='error'){notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><div class="lobby-actions"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button><button class="secondary lobby-switch" onclick="showGameCatalog()">🎮 Выбрать другую игру</button></div><div class="lobby-note">Состав лобби и ссылка сохраняются при смене игры.</div></div>`;return}if(m.type==='state'){roomState=m;if(!currentGame||MULTIPLAYER_GAMES.includes(currentGame))currentGame=m.game||currentGame;renderRoom();return}if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
 async function copyText(text){
   try{
     if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}
@@ -1580,10 +1620,12 @@ function renderRoom(){
   if(currentGame==='canvas')renderSharedCanvas(s);
 }
 function renderPartyLobby(){
-  const count=(roomState.players||[]).length,min=roomState.min_players||3,max=roomState.max_players||8,isHost=roomState.you===roomState.host;
-  let html=`<div class="notice">В комнате: <b>${count}/${max}</b> игроков. Для старта нужно минимум ${min}.</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}</span>`).join('')}</div>`;
-  if(isHost){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})" ${count<min?'disabled':''}>▶ Начать игру</button></div>`;}
-  else html+='<div class="notice">Ожидаем, пока ведущий запустит игру.</div>';
+  const count=(roomState.players||[]).length,min=roomState.min_players||2,max=roomState.max_players||8,isHost=roomState.you===roomState.host;
+  const manualStart=['mafia','crocodile','spy','colorwheel','blackwhite','ludo'].includes(currentGame);
+  let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков. Для старта нужно минимум ${min}.</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
+  if(manualStart&&isHost){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})" ${count<min?'disabled':''}>▶ Начать игру</button></div>`;}
+  else if(count<min){html+='<div class="notice">Отправь другу ссылку выше — лобби останется тем же, даже когда выберешь другую игру.</div>';}
+  else if(!isHost){html+='<div class="notice">Ожидаем, пока ведущий запустит игру.</div>';}
   $('gameArea').innerHTML=html;
 }
 
