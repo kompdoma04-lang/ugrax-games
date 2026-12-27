@@ -72,6 +72,7 @@ def _get_daily_prediction(user_id: int) -> str:
                 PRIMARY KEY (user_id, day)
             )
         """)
+        db.execute("DELETE FROM daily_predictions WHERE day < ?", (day,))
         db.execute(
             """
             INSERT OR IGNORE INTO daily_predictions
