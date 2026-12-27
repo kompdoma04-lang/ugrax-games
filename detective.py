@@ -5,6 +5,7 @@ import sqlite3
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import quote
 
 from aiogram import F
 from aiogram.filters import Command
@@ -190,9 +191,16 @@ def _case_keyboard():
 def _game_keyboard(game_id, game):
     rows = []
     if game["status"] == "waiting":
+        invite_url = f"https://t.me/{BOT_USERNAME}?start=detective_{game_id}"
+        share_url = (
+            "https://t.me/share/url?url="
+            + quote(invite_url, safe="")
+            + "&text="
+            + quote("🕵️ Присоединяйся к моему расследованию в UGRAX Games!", safe="")
+        )
         rows.append([InlineKeyboardButton(
             text="📨 Пригласить напарника",
-            url=f"https://t.me/{BOT_USERNAME}?start=detective_{game_id}",
+            url=share_url,
         )])
     elif game["status"] == "playing":
         if game.get("phase") == "vote":
