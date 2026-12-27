@@ -59,10 +59,16 @@
  function toast(s){notice.textContent=s;notice.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.style.display="none",2100);}
  function fail(s){loadingText.textContent=s;retry.style.display="inline-block";}
  function connect(){
-  if(!gameId){fail("Не найден номер расследования. Открой игру из чата с ботом.");return;}
-  if(!tg||!tg.initData){fail("Открой Mini App через кнопку в Telegram, чтобы подтвердить игрока.");return;}
   const protocol=location.protocol==="https:"?"wss:":"ws:";
-  ws=new WebSocket(protocol+"//"+location.host+"/detective3d/ws?game="+encodeURIComponent(gameId)+"&initData="+encodeURIComponent(tg.initData));
+  if(params.get("solo")==="1"){
+   let guest=sessionStorage.getItem("ugrax_detective_guest");
+   if(!guest){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);guest=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");sessionStorage.setItem("ugrax_detective_guest",guest);}
+   ws=new WebSocket(protocol+"//"+location.host+"/detective3d/ws?solo=1&guest="+guest);
+  }else{
+   if(!gameId){fail("Не найден номер расследования. Запусти одиночное дело с сайта.");return;}
+   if(!tg||!tg.initData){fail("Эта ссылка предназначена для игры из Telegram. Для одиночной игры вернись на сайт и нажми «Играть одному».");return;}
+   ws=new WebSocket(protocol+"//"+location.host+"/detective3d/ws?game="+encodeURIComponent(gameId)+"&initData="+encodeURIComponent(tg.initData));
+  }
   ws.onopen=()=>{loadingText.textContent="Связь установлена. Загружаем локацию…";};
   ws.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(_){return;}
    if(d.type==="welcome"){localId=d.self;clues=d.clues||[];found=new Set(d.found||[]);d.players.forEach(upsertPlayer);updateCount();buildWorld();d.players.forEach(upsertPlayer);loading.style.display="none";}
@@ -70,7 +76,7 @@
    if(d.type==="clue_found"){found=new Set(d.found||[]);updateCount();const o=objects[d.index];if(o)o.visible=false;if(d.description){openClue(d.index,d.label,d.description);}toast("Напарник добавил улику в общее досье");}
    if(d.type==="case_ready"){suspects=d.suspects||[];proposal=d.proposal||null;showVote();}
    if(d.type==="vote_state"){proposal=d.proposal;showVote(d.self);}
-   if(d.type==="vote_wrong"){proposal=null;showVote();toast(d.result);}
+   if(d.type==="vote_wrong"){proposal=null;if(params.get("solo")==="1"){showVote();}else{showVote();}toast(d.result);}
    if(d.type==="case_finished"){votePanel.style.display="none";resultTitle.textContent="Расследование завершено";resultText.textContent=(d.result||"")+" "+(d.solution||"");resultPanel.style.display="block";stick.style.display="none";interact.style.display="none";}
   if(d.type==="notice")toast(d.text);
   };
