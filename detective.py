@@ -7,81 +7,104 @@ from pathlib import Path
 
 from aiogram import F
 from aiogram.filters import Command
-from aiogram.types import (
-    Message,
-    CallbackQuery,
-    InlineKeyboardMarkup,
-    InlineKeyboardButton,
-)
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
 
+# Set DETECTIVE_DATABASE_URL to Render's Internal Database URL to use PostgreSQL.
+# SQLite remains a local fallback for development.
+DATABASE_URL = os.getenv("DETECTIVE_DATABASE_URL", "").strip()
 DB_PATH = os.getenv("BOX_DB_PATH", "boxes.db")
-GAME_TTL = 24 * 60 * 60
-BOT_USERNAME = "UGRAXGamesBot"
+GAME_TTL = 7 * 24 * 60 * 60
+BOT_USERNAME = os.getenv("BOT_USERNAME", "UGRAXGamesBot")
 
 CASES = {
     "museum": {
-        "title": "Дело №001 — Пропавший кубок",
+        "title": "ДЕЛО №001 · ПРОПАВШИЙ КУБОК",
+        "difficulty": "Лёгкое · 10–15 минут",
         "intro": (
-            "Из небольшого музейного зала исчез старинный серебряный кубок. "
-            "Витрина цела, двери были закрыты, а сотрудники дают разные показания. "
-            "Ваша задача — выяснить, кто переместил экспонат и почему."
+            "За час до закрытия из музейного зала исчез старинный серебряный кубок. "
+            "Витрина цела, сигнализация не срабатывала, а двери всё время были под наблюдением. "
+            "Трое сотрудников дают показания, но в их рассказах есть противоречия."
         ),
+        "objective": "Установить, кто переместил кубок и почему это сделали без записи в журнале.",
         "suspects": [
-            ("curator", "👩‍💼 Ирина — куратор"),
-            ("guard", "🧑‍✈️ Павел — охранник"),
-            ("restorer", "🧑‍🔧 Максим — реставратор"),
+            ("curator", "Ирина · куратор", "Отвечала за экспозицию. Говорит, что весь вечер была в кабинете."),
+            ("guard", "Павел · охранник", "Следил за главным входом. Утверждает, что из зала никто не выходил."),
+            ("restorer", "Максим · реставратор", "Готовил защитный футляр. Сказал, что не подходил к витрине."),
         ],
         "answer": "restorer",
+        "solution": (
+            "Максим переместил кубок в мастерскую для очистки. Он получил устную просьбу подготовить футляр, "
+            "но не оформил перенос в журнале и не сообщил куратору, что уже забрал экспонат."
+        ),
         "clues": [
-            ("🔍 Осмотреть витрину", "Замок витрины не повреждён. На бархатной подкладке осталась тонкая золотистая пыль, похожая на ту, что используют в реставрационной мастерской."),
-            ("🕒 Проверить хронологию", "Журнал посещений показывает: Павел всё время находился у входа. Максим заходил в служебное крыло незадолго до того, как пропажу заметили."),
-            ("🗣 Поговорить с куратором", "Ирина подтверждает, что просила Максима подготовить защитный футляр для одного экспоната, но утверждает, что не давала разрешения выносить кубок."),
-            ("📁 Изучить документы", "В рабочем журнале мастерской есть запись Максима: «Кубок принят на очистку». Запись сделана его почерком, но в музейный журнал перенос экспоната не внесли."),
+            ("🔍 Осмотреть витрину", "Замок не повреждён. На бархатной подкладке осталась золотистая пыль — такая же используется в реставрационной мастерской."),
+            ("🕒 Восстановить хронологию", "Журнал показывает, что Павел всё время находился у входа. Максим заходил в служебное крыло незадолго до обнаружения пропажи."),
+            ("🗣 Допросить куратора", "Ирина подтверждает, что просила Максима подготовить защитный футляр, но не давала разрешения переносить кубок."),
+            ("📁 Изучить рабочий журнал", "В журнале мастерской есть запись Максима: «Кубок принят на очистку». Запись сделана его почерком, но в музейном журнале переноса нет."),
         ],
     },
     "library": {
-        "title": "Дело №002 — Тайна пропавшей рукописи",
+        "title": "ДЕЛО №002 · ТАЙНА РУКОПИСИ",
+        "difficulty": "Среднее · 15–20 минут",
         "intro": (
-            "Из читального зала исчезла редкая рукопись. Сигнализация не срабатывала, "
-            "а трое сотрудников уверяют, что не покидали свои рабочие места. "
-            "Найдите несостыковку в их рассказах."
+            "Из закрытого читального зала исчезла редкая рукопись. Сигнализация не срабатывала, "
+            "окна были заперты, а сотрудники уверяют, что не покидали свои места. "
+            "На столе осталась карточка заказа с необычной отметкой."
         ),
+        "objective": "Выяснить, кто переместил рукопись и почему электронный каталог хранит неверную запись.",
         "suspects": [
-            ("librarian", "📚 Анна — библиотекарь"),
-            ("student", "🎓 Кирилл — стажёр"),
-            ("archivist", "🗂 Мария — архивариус"),
+            ("librarian", "Анна · библиотекарь", "Выдавала книги у стойки. Говорит, что не заходила в архив."),
+            ("student", "Кирилл · стажёр", "Помогал посетителям. Видел закрытую папку, но не знает, что было внутри."),
+            ("archivist", "Мария · архивариус", "Имеет доступ к хранилищу. Утверждает, что в тот день не брала редкие материалы."),
         ],
         "answer": "archivist",
+        "solution": (
+            "Мария перенесла рукопись в архив из-за ошибки в условиях хранения, но забыла зарегистрировать "
+            "перемещение в общем журнале. Электронную отметку она добавила позже."
+        ),
         "clues": [
-            ("🔍 Осмотреть читальный зал", "На столе осталась карточка заказа с пометкой «перенос в архив». Такие карточки заполняют только сотрудники архива."),
-            ("🕒 Проверить хронологию", "Кирилл всё время помогал посетителям. Анна выдавала книги у стойки. В архив в этот промежуток заходила только Мария."),
-            ("🗣 Поговорить со стажёром", "Кирилл рассказывает, что видел, как Мария несла закрытую папку. Он решил, что это обычные архивные документы."),
-            ("📁 Изучить каталог", "В электронном каталоге рукопись отмечена как временно перемещённая в архив, но отметку добавили под учётной записью Марии."),
+            ("🔍 Осмотреть читальный зал", "На столе осталась карточка заказа с отметкой «перенос в архив». Такие карточки оформляют только сотрудники архива."),
+            ("🕒 Сверить расписание", "Кирилл помогал посетителям, Анна работала у стойки. В архив в этот промежуток заходила только Мария."),
+            ("🗣 Поговорить со стажёром", "Кирилл видел, как Мария несла закрытую папку. Он решил, что это обычные архивные документы."),
+            ("📚 Проверить электронный каталог", "Рукопись отмечена как временно перемещённая. Изменение внесено под учётной записью Марии уже после закрытия читального зала."),
         ],
     },
     "gallery": {
-        "title": "Дело №003 — Подмена в галерее",
+        "title": "ДЕЛО №003 · ПОДМЕНА В ГАЛЕРЕЕ",
+        "difficulty": "Сложное · 20–25 минут",
         "intro": (
-            "Перед открытием выставки выяснилось, что вместо оригинальной картины "
-            "на стене висит качественная копия. Оригинал не повреждён, но его местонахождение неизвестно."
+            "Перед открытием выставки куратор заметил, что на стене висит копия картины. "
+            "Оригинал не повреждён, но его местонахождение неизвестно. "
+            "В журнале выставки есть пропуск, а на раме — свежая бирка."
         ),
+        "objective": "Найти, кто снял оригинал, куда его перенесли и что пытался скрыть.",
         "suspects": [
-            ("director", "🎩 Виктор — директор"),
-            ("artist", "🎨 Елена — художница"),
-            ("assistant", "🖼 Артём — помощник выставки"),
+            ("director", "Виктор · директор", "Был на встрече с организаторами. Имеет доступ к запасным помещениям."),
+            ("artist", "Елена · художница", "Готовила каталог. Просила временно убрать картину из-за ремонта стены."),
+            ("assistant", "Артём · помощник выставки", "Последним проверял зал. Говорит, что только закрывал двери."),
         ],
         "answer": "assistant",
+        "solution": (
+            "Артём снял оригинал по просьбе Елены, чтобы защитить его от протечки возле стены. "
+            "Он поместил картину в складское помещение, но не сообщил директору и не внёс запись в журнал."
+        ),
         "clues": [
-            ("🔍 Осмотреть раму", "На задней стороне рамы есть свежая бумажная бирка с номером складского помещения."),
-            ("🕒 Проверить хронологию", "Виктор был на встрече, Елена готовила каталог. Артём последним проверял зал перед закрытием."),
-            ("🗣 Поговорить с художницей", "Елена говорит, что просила Артёма убрать оригинал в безопасное место из-за протечки возле стены, но ожидала, что он сообщит директору."),
-            ("📁 Изучить журнал выставки", "В журнале склада есть запись о приёме оригинала. Её внёс Артём, но уведомление директору не отправил."),
+            ("🖼 Осмотреть раму", "На обратной стороне рамы закреплена свежая бумажная бирка с номером складского помещения."),
+            ("🕒 Проверить расписание", "Виктор был на встрече, Елена готовила каталог. Артём последним проверял зал перед закрытием."),
+            ("🗣 Поговорить с художницей", "Елена просила убрать оригинал в безопасное место из-за протечки, но ожидала, что Артём сообщит директору."),
+            ("📋 Изучить журнал выставки", "В журнале склада есть запись о приёме оригинала. Её внёс Артём, но уведомление директору не отправил."),
         ],
     },
 }
 
 
 def _connect():
+    if DATABASE_URL:
+        try:
+            import psycopg
+        except ImportError as exc:
+            raise RuntimeError("Установи psycopg[binary] для PostgreSQL") from exc
+        return psycopg.connect(DATABASE_URL)
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     return sqlite3.connect(DB_PATH, timeout=30)
 
@@ -92,57 +115,93 @@ def _init_db():
             CREATE TABLE IF NOT EXISTS detective_games (
                 id TEXT PRIMARY KEY,
                 data TEXT NOT NULL,
-                created REAL NOT NULL
+                created DOUBLE PRECISION NOT NULL
             )
         """)
         db.commit()
 
 
 def _save(game_id, game):
+    placeholder = "%s" if DATABASE_URL else "?"
     with _connect() as db:
         db.execute(
-            "INSERT OR REPLACE INTO detective_games (id, data, created) VALUES (?, ?, ?)",
+            f"INSERT INTO detective_games (id, data, created) VALUES ({placeholder}, {placeholder}, {placeholder}) "
+            f"ON CONFLICT(id) DO UPDATE SET data = excluded.data, created = excluded.created",
             (game_id, json.dumps(game, ensure_ascii=False), game["created"]),
         )
         db.commit()
 
 
 def _load(game_id):
+    placeholder = "%s" if DATABASE_URL else "?"
     with _connect() as db:
         row = db.execute(
-            "SELECT data, created FROM detective_games WHERE id = ?",
+            f"SELECT data, created FROM detective_games WHERE id = {placeholder}",
             (game_id,),
         ).fetchone()
         if not row:
             return None
         if time.time() - row[1] >= GAME_TTL:
-            db.execute("DELETE FROM detective_games WHERE id = ?", (game_id,))
+            db.execute(f"DELETE FROM detective_games WHERE id = {placeholder}", (game_id,))
             db.commit()
             return None
         return json.loads(row[0])
 
 
 def _delete(game_id):
+    placeholder = "%s" if DATABASE_URL else "?"
     with _connect() as db:
-        db.execute("DELETE FROM detective_games WHERE id = ?", (game_id,))
+        db.execute(f"DELETE FROM detective_games WHERE id = {placeholder}", (game_id,))
         db.commit()
 
 
 def _name(user):
-    return user.full_name or user.username or "Игрок"
+    return user.full_name or user.username or "Детектив"
 
 
-def _game_keyboard(game_id, game, show_cancel=True):
+def _progress(found, total):
+    filled = int((found / total) * 10) if total else 0
+    return "▰" * filled + "▱" * (10 - filled)
+
+
+def _case_keyboard():
     rows = []
-    if game["status"] == "playing":
-        if game.get("turn") == "accuse":
-            rows.append([
-                InlineKeyboardButton(
-                    text=label,
-                    callback_data=f"det:suspect:{game_id}:{key}",
-                )
-                for key, label in CASES[game["case_id"]]["suspects"]
-            ])
+    for key, case in CASES.items():
+        rows.append([InlineKeyboardButton(
+            text=f"🗂 {case['title'].split('·')[-1].strip()} · {case['difficulty'].split('·')[0].strip()}",
+            callback_data=f"det:new:{key}",
+        )])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def _game_keyboard(game_id, game):
+    rows = []
+    if game["status"] == "waiting":
+        rows.append([InlineKeyboardButton(
+            text="📨 Пригласить напарника",
+            url=f"https://t.me/{BOT_USERNAME}?start=detective_{game_id}",
+        )])
+    elif game["status"] == "playing":
+        if game.get("phase") == "vote":
+            proposal = game.get("proposal")
+            case = CASES[game["case_id"]]
+            if proposal:
+                suspect = next((s for s in case["suspects"] if s[0] == proposal["suspect"]), None)
+                label = suspect[1] if suspect else "подозреваемый"
+                rows.append([InlineKeyboardButton(
+                    text=f"🤝 Подтвердить: {label}",
+                    callback_data=f"det:confirm:{game_id}",
+                )])
+                rows.append([InlineKeyboardButton(
+                    text="🔄 Изменить версию",
+                    callback_data=f"det:change:{game_id}",
+                )])
+            else:
+                for suspect_id, label, _ in case["suspects"]:
+                    rows.append([InlineKeyboardButton(
+                        text=f"🧩 {label}",
+                        callback_data=f"det:suspect:{game_id}:{suspect_id}",
+                    )])
         else:
             for index, (label, _) in enumerate(CASES[game["case_id"]]["clues"]):
                 if index not in game["found"]:
@@ -152,12 +211,17 @@ def _game_keyboard(game_id, game, show_cancel=True):
                     )])
             if len(game["found"]) == len(CASES[game["case_id"]]["clues"]):
                 rows.append([InlineKeyboardButton(
-                    text="🧩 Выдвинуть общую версию",
-                    callback_data=f"det:accuse:{game_id}",
+                    text="⚖️ Обсудить и выдвинуть версию",
+                    callback_data=f"det:vote:{game_id}",
                 )])
-    if show_cancel and game["status"] != "finished":
+    elif game["status"] == "finished":
         rows.append([InlineKeyboardButton(
-            text="✖️ Отменить расследование",
+            text="🕵️ Начать новое дело",
+            callback_data=f"det:menu:{game_id}",
+        )])
+    if game["status"] != "finished":
+        rows.append([InlineKeyboardButton(
+            text="✖️ Завершить расследование",
             callback_data=f"det:cancel:{game_id}",
         )])
     return InlineKeyboardMarkup(inline_keyboard=rows)
@@ -167,44 +231,63 @@ def _render(game):
     case = CASES[game["case_id"]]
     players = game["players"]
     names = game["names"]
+    total = len(case["clues"])
+    found = len(game["found"])
     lines = [
-        "🕵️ UGRAX GAMES — ДЕТЕКТИВ",
+        "━━━━━━━━━━━━━━━━━━━━",
+        "🕵️  UGRAX GAMES  /  CASE FILE",
+        "━━━━━━━━━━━━━━━━━━━━",
         "",
         case["title"],
+        case["difficulty"],
+        "",
+        "📍 ОБСТОЯТЕЛЬСТВА ДЕЛА",
         case["intro"],
         "",
-        "👥 Напарники:",
+        "🎯 ВАША ЗАДАЧА",
+        case["objective"],
+        "",
+        "👥 ДЕТЕКТИВНОЕ БЮРО",
     ]
     for uid in players:
-        lines.append(f"• {names.get(str(uid), 'Игрок')}")
-    lines.extend(["", f"📌 Найдено улик: {len(game['found'])}/{len(case['clues'])}"])
-    if game["found"]:
-        lines.extend(["", "📂 Собранные улики:"])
+        lines.append(f"• {names.get(str(uid), 'Напарник')}")
+    lines.extend([
+        "",
+        f"📂 УЛИКИ  {found}/{total}",
+        _progress(found, total),
+    ])
+    if found:
+        lines.extend(["", "ДОБЫТЫЕ СВЕДЕНИЯ"])
         for index in game["found"]:
             lines.append(f"• {case['clues'][index][1]}")
-    if game.get("result") and game["status"] == "playing":
-        lines.extend(["", game["result"]])
     if game["status"] == "waiting":
-        lines.extend([
-            "",
-            "⏳ Ожидаем второго детектива.",
-            "Отправь другу ссылку-приглашение ниже.",
-        ])
+        lines.extend(["", "⏳ ОЖИДАНИЕ НАПАРНИКА", "Отправьте приглашение второму игроку."])
     elif game["status"] == "finished":
-        lines.extend(["", game.get("result", "🏁 Расследование завершено.")])
-    elif game.get("turn") == "accuse":
-        lines.extend([
-            "",
-            "🧩 Все улики собраны. Обсудите их и выберите, кто переместил экспонат.",
-            "Решение принимается совместно — нажмите на общий вариант.",
-        ])
+        lines.extend(["", "━━━━━━━━━━━━━━━━━━━━", game.get("result", "Дело закрыто.")])
+        if game.get("solution"):
+            lines.extend(["", "🗝 РАЗГАДКА", game["solution"]])
+        lines.extend(["", "Чтобы начать новое дело, нажмите кнопку ниже."])
+    elif game.get("phase") == "vote":
+        proposal = game.get("proposal")
+        lines.extend(["", "⚖️ СОВЕЩАНИЕ ДЕТЕКТИВОВ"])
+        if proposal:
+            suspect = next((s for s in case["suspects"] if s[0] == proposal["suspect"]), None)
+            label = suspect[1] if suspect else "подозреваемый"
+            proposer = names.get(str(proposal["by"]), "Напарник")
+            lines.append(f"Версия напарника: {label}.")
+            lines.append(f"Предложил: {proposer}. Второй детектив должен подтвердить или изменить версию.")
+        else:
+            lines.append("Все улики собраны. Выберите подозреваемого, а напарник подтвердит общую версию.")
     else:
         current = game["turn"]
         lines.extend([
             "",
-            f"➡️ Сейчас ходит: {game['names'].get(str(current), 'напарник')}",
-            "Выберите следующий шаг расследования.",
+            "🔎 СЛЕДУЮЩИЙ ШАГ",
+            f"Ход детектива: {names.get(str(current), 'Напарник')}",
+            "Выберите действие. После него ход перейдёт напарнику.",
         ])
+    lines.append("")
+    lines.append("━━━━━━━━━━━━━━━━━━━━")
     return "\n".join(lines)
 
 
@@ -220,7 +303,6 @@ async def _refresh_panels(bot, game_id, game):
                 reply_markup=keyboard,
             )
         except Exception as error:
-            # Если сообщение нельзя отредактировать, отправляем новую панель.
             try:
                 sent = await bot.send_message(
                     chat_id=int(uid_text),
@@ -235,17 +317,29 @@ async def _refresh_panels(bot, game_id, game):
     _save(game_id, game)
 
 
-async def _send_panels(bot, game_id, game):
-    text = _render(game)
-    keyboard = _game_keyboard(game_id, game)
-    for uid in game["players"]:
-        sent = await bot.send_message(
-            chat_id=uid,
-            text=text,
-            reply_markup=keyboard,
-        )
-        game["panels"][str(uid)] = sent.message_id
-    _save(game_id, game)
+async def _send_lobby(message, case_id, case_key, user):
+    game = {
+        "created": time.time(),
+        "case_id": case_key,
+        "players": [user.id],
+        "names": {str(user.id): _name(user)},
+        "panels": {},
+        "found": [],
+        "status": "waiting",
+        "phase": "investigate",
+        "turn": None,
+        "proposal": None,
+        "wrong_guesses": 0,
+    }
+    _save(case_id, game)
+    invite_url = f"https://t.me/{BOT_USERNAME}?start=detective_{case_id}"
+    sent = await message.answer(
+        _render(game),
+        reply_markup=_game_keyboard(case_id, game),
+        disable_web_page_preview=True,
+    )
+    game["panels"][str(user.id)] = sent.message_id
+    _save(case_id, game)
 
 
 async def handle_detective_start(message: Message, game_id: str):
@@ -275,13 +369,17 @@ async def handle_detective_start(message: Message, game_id: str):
             await _bot.edit_message_text(
                 chat_id=first_uid,
                 message_id=int(first_panel),
-                text="🤝 Напарник присоединился! Открываю общую доску расследования.",
-                reply_markup=None,
+                text=_render(game),
+                reply_markup=_game_keyboard(game_id, game),
             )
         except Exception as error:
             print(f"Detective lobby update failed: {error}")
-    await message.answer("🤝 Ты присоединился к расследованию! Сейчас открою общую доску дела.")
-    await _send_panels(_bot, game_id, game)
+    sent = await message.answer(
+        _render(game),
+        reply_markup=_game_keyboard(game_id, game),
+    )
+    game["panels"][str(uid)] = sent.message_id
+    _save(game_id, game)
 
 
 _bot = None
@@ -295,45 +393,15 @@ def register_detective(dp, bot):
     @dp.message(Command("detective"))
     async def detective_command(message: Message):
         if message.chat.type != "private":
-            await message.answer("🕵️ Чтобы начать расследование, открой личный чат с @UGRAXGamesBot и напиши /detective.")
+            await message.answer("🕵️ Открой личный чат с @UGRAXGamesBot и напиши /detective.")
             return
-
-        case_id = uuid.uuid4().hex[:8]
-        case_key = list(CASES.keys())[int(time.time()) % len(CASES)]
-        game = {
-            "created": time.time(),
-            "case_id": case_key,
-            "players": [message.from_user.id],
-            "names": {str(message.from_user.id): _name(message.from_user)},
-            "panels": {},
-            "found": [],
-            "status": "waiting",
-            "turn": None,
-            "wrong_guesses": 0,
-        }
-        _save(case_id, game)
-        invite_url = f"https://t.me/{BOT_USERNAME}?start=detective_{case_id}"
-        keyboard = InlineKeyboardMarkup(inline_keyboard=[[
-            InlineKeyboardButton(text="📨 Пригласить напарника", url=invite_url)
-        ], [
-            InlineKeyboardButton(
-                text="✖️ Отменить расследование",
-                callback_data=f"det:cancel:{case_id}",
-            )
-        ]])
-        sent = await message.answer(
-            "🕵️ <b>Новое расследование создано!</b>\n\n"
-            f"<b>{CASES[case_key]['title']}</b>\n"
-            f"{CASES[case_key]['intro']}\n\n"
-            "Пригласи одного друга по кнопке ниже. Когда он присоединится, "
-            "вы получите общую доску расследования.\n\n"
-            f"Ссылка для приглашения: {invite_url}",
-            reply_markup=keyboard,
-            parse_mode="HTML",
-            disable_web_page_preview=True,
+        await message.answer(
+            "🕵️ ДОБРО ПОЖАЛОВАТЬ В ДЕТЕКТИВНОЕ БЮРО\n\n"
+            "Выберите одно из трёх дел. Вы с напарником будете собирать улики по очереди, "
+            "а в конце оба подтвердите общую версию.\n\n"
+            "Каждое решение влияет на ход расследования.",
+            reply_markup=_case_keyboard(),
         )
-        game["panels"][str(message.from_user.id)] = sent.message_id
-        _save(case_id, game)
 
     @dp.callback_query(F.data.startswith("det:"))
     async def detective_callback(call: CallbackQuery):
@@ -343,11 +411,35 @@ def register_detective(dp, bot):
             return
         action = parts[1]
         game_id = parts[2]
+        uid = call.from_user.id
+
+        if action == "new":
+            if call.message.chat.type != "private":
+                await call.answer("Открой личный чат с ботом.", show_alert=True)
+                return
+            case_key = game_id
+            if case_key not in CASES:
+                await call.answer("Это дело больше недоступно.", show_alert=True)
+                return
+            await call.message.edit_reply_markup(reply_markup=None)
+            new_id = uuid.uuid4().hex[:8]
+            await _send_lobby(call.message, new_id, case_key, call.from_user)
+            await call.answer("Дело открыто. Приглашай напарника!")
+            return
+
+        if action == "menu":
+            if call.message.chat.type == "private":
+                await call.message.answer(
+                    "🕵️ Выберите новое дело:",
+                    reply_markup=_case_keyboard(),
+                )
+            await call.answer()
+            return
+
         game = _load(game_id)
         if not game:
             await call.answer("⌛ Расследование уже недоступно.", show_alert=True)
             return
-        uid = call.from_user.id
         if uid not in game["players"]:
             await call.answer("Ты не участвуешь в этом расследовании.", show_alert=True)
             return
@@ -357,21 +449,20 @@ def register_detective(dp, bot):
 
         if action == "cancel":
             game["status"] = "finished"
-            game["result"] = "✖️ Расследование отменено одним из участников."
+            game["result"] = "✖️ Расследование завершено по решению одного из детективов."
+            game["solution"] = CASES[game["case_id"]]["solution"]
             await _refresh_panels(bot, game_id, game)
-            await call.answer("Расследование отменено.")
-            _delete(game_id)
+            await call.answer("Расследование завершено.")
             return
 
         if game["status"] != "playing":
             await call.answer("Сначала дождитесь напарника.")
             return
 
-        if game.get("turn") != uid and action not in ("accuse", "suspect"):
-            await call.answer("Сейчас ходит твой напарник.", show_alert=True)
-            return
-
         if action == "clue":
+            if game.get("phase") != "investigate" or game.get("turn") != uid:
+                await call.answer("Сейчас ход другого детектива.", show_alert=True)
+                return
             try:
                 index = int(parts[3])
             except (ValueError, IndexError):
@@ -382,25 +473,33 @@ def register_detective(dp, bot):
                 await call.answer("Эта улика уже изучена.")
                 return
             game["found"].append(index)
-            game["turn"] = game["players"][1] if uid == game["players"][0] else game["players"][0]
+            if len(game["found"]) == len(clues):
+                game["phase"] = "vote"
+                game["proposal"] = None
+            else:
+                game["turn"] = game["players"][1] if uid == game["players"][0] else game["players"][0]
             _save(game_id, game)
-            await call.answer("Новая улика добавлена!")
+            await call.answer("Улика добавлена в общее досье.")
             await _refresh_panels(bot, game_id, game)
             return
 
-        if action == "accuse":
+        if action == "vote":
             if len(game["found"]) != len(CASES[game["case_id"]]["clues"]):
                 await call.answer("Сначала соберите все улики.")
                 return
-            game["turn"] = "accuse"
+            game["phase"] = "vote"
+            game["proposal"] = None
             _save(game_id, game)
-            await call.answer("Выберите подозреваемого.")
             await _refresh_panels(bot, game_id, game)
+            await call.answer("Обсудите улики и выберите версию.")
             return
 
         if action == "suspect":
-            if game.get("turn") != "accuse":
-                await call.answer("Сначала соберите все улики.")
+            if game.get("phase") != "vote":
+                await call.answer("Сначала завершите сбор улик.")
+                return
+            if game.get("proposal"):
+                await call.answer("Сначала напарник должен подтвердить или изменить версию.")
                 return
             suspect_id = parts[3] if len(parts) > 3 else ""
             case = CASES[game["case_id"]]
@@ -408,22 +507,64 @@ def register_detective(dp, bot):
             if not suspect:
                 await call.answer("Неизвестный подозреваемый.", show_alert=True)
                 return
+            game["proposal"] = {"suspect": suspect_id, "by": uid}
+            _save(game_id, game)
+            await _refresh_panels(bot, game_id, game)
+            await call.answer("Версия предложена. Ждём подтверждения напарника.")
+            return
+
+        if action == "change":
+            proposal = game.get("proposal")
+            if not proposal:
+                await call.answer("Сначала выберите подозреваемого.")
+                return
+            if uid == proposal["by"]:
+                await call.answer("Подтвердить версию должен напарник.", show_alert=True)
+                return
+            game["proposal"] = None
+            _save(game_id, game)
+            await _refresh_panels(bot, game_id, game)
+            await call.answer("Выберите другого подозреваемого.")
+            return
+
+        if action == "confirm":
+            proposal = game.get("proposal")
+            if not proposal:
+                await call.answer("Сначала предложите версию.")
+                return
+            if uid == proposal["by"]:
+                await call.answer("Подтвердить версию должен второй детектив.", show_alert=True)
+                return
+            case = CASES[game["case_id"]]
+            suspect_id = proposal["suspect"]
+            suspect = next((item for item in case["suspects"] if item[0] == suspect_id), None)
             if suspect_id == case["answer"]:
                 game["status"] = "finished"
                 game["result"] = (
-                    f"🏆 Дело раскрыто! Вы правильно определили: {suspect[1]}.\n"
-                    "Вы действовали как настоящая команда детективов!"
+                    f"🏆 ДЕЛО РАСКРЫТО!\nВы вместе определили: {suspect[1]}. "
+                    "Отличная работа детективного бюро!"
                 )
+                game["solution"] = case["solution"]
             else:
                 game["wrong_guesses"] += 1
-                game["turn"] = game["players"][1] if uid == game["players"][0] else game["players"][0]
-                game["result"] = (
-                    f"❌ Версия про {suspect[1]} не подтвердилась. "
-                    "Обсудите улики ещё раз и попробуйте вместе."
-                )
+                game["proposal"] = None
+                if game["wrong_guesses"] >= 3:
+                    game["status"] = "finished"
+                    game["result"] = (
+                        f"🗃 ДЕЛО ОСТАЛОСЬ НЕРАСКРЫТЫМ.\n"
+                        f"Ваша версия про {suspect[1]} не подтвердилась. "
+                        "Лимит из трёх совместных версий исчерпан."
+                    )
+                    game["solution"] = case["solution"]
+                else:
+                    game["phase"] = "vote"
+                    game["result"] = (
+                        f"❌ Версия про {suspect[1]} не подтвердилась. "
+                        f"Осталось попыток: {3 - game['wrong_guesses']}."
+                    )
             _save(game_id, game)
-            await call.answer("Версия проверена.")
             await _refresh_panels(bot, game_id, game)
+            await call.answer("Общая версия проверена.")
             return
 
         await call.answer("Неизвестное действие.", show_alert=True)
