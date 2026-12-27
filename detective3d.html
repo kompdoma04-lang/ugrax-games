@@ -64,7 +64,7 @@
    if(d.type==="clue_found"){found=new Set(d.found||[]);updateCount();const o=objects[d.index];if(o)o.visible=false;if(d.description){openClue(d.index,d.label,d.description);}toast("Напарник добавил улику в общее досье");}
    if(d.type==="case_ready"){suspects=d.suspects||[];proposal=d.proposal||null;showVote();}
    if(d.type==="vote_state"){proposal=d.proposal;showVote(d.self);}
-   if(d.type==="vote_wrong"){proposal=null;votePanel.style.display="none";toast(d.result);}
+   if(d.type==="vote_wrong"){proposal=null;showVote();toast(d.result);}
    if(d.type==="case_finished"){votePanel.style.display="none";resultTitle.textContent="Расследование завершено";resultText.textContent=(d.result||"")+" "+(d.solution||"");resultPanel.style.display="block";stick.style.display="none";interact.style.display="none";}
   if(d.type==="notice")toast(d.text);
   };
