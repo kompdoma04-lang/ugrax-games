@@ -15,6 +15,12 @@ from ludo_engine import (
     move_token as _ludo_move_token,
     roll_dice as _ludo_roll_dice,
 )
+from territory_engine import (
+    TerritoryRuleError,
+    create_state as _create_territory_state,
+    set_direction as _set_territory_direction,
+    step as _step_territory,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_FILE = BASE_DIR / "games.html"
@@ -25,7 +31,7 @@ PARTY_GAMES = {"mafia", "crocodile", "spy"}
 THREE_PLAYER_GAMES = {"colorwheel", "blackwhite"}
 LUDO_GAMES = {"ludo"}
 COLLAB_GAMES = {"canvas"}
-TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "four", "battleship"}
+TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "four", "battleship", "territory"}
 
 CROCODILE_WORDS = [
     "самолёт", "подводная лодка", "пингвин", "микрофон", "велосипед",
@@ -78,6 +84,7 @@ COLOR_WHEEL_SECTOR_COLORS = [
 
 ROOMS = {}
 ROOM_LOCKS = {}
+TERRITORY_TASKS = {}
 
 
 def _now():
@@ -91,6 +98,9 @@ def _cleanup_expired():
         if now - room.get("last_active", room["created"]) > ROOM_TTL
     ]
     for room_id in expired_rooms:
+        task = TERRITORY_TASKS.pop(room_id, None)
+        if task is not None:
+            task.cancel()
         ROOMS.pop(room_id, None)
         ROOM_LOCKS.pop(room_id, None)
 
@@ -125,6 +135,8 @@ def _initial_game_state(game):
         }
     if game == "ludo":
         return {"phase": "lobby", "order": [], "turn": None, "dice": None, "tokens": {}, "last_message": "", "last_roll": None}
+    if game == "territory":
+        return {"phase": "lobby", "width": 48, "height": 28, "order": [], "cells": [], "heads": {}, "directions": {}, "trails": {}, "alive": {}, "tick": 0, "last_message": "Ожидаем второго игрока."}
     if game == "rps":
         return {"picks": {}}
     if game == "dice":
@@ -307,6 +319,10 @@ def _safe_state(room, player_id):
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
         if game == "blackwhite":
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
+        if game == "territory":
+            order = room["state"].get("order", [])
+            item["alive"] = bool(room["state"].get("alive", {}).get(p["id"], True))
+            item["territory"] = sum(1 for value in room["state"].get("cells", []) if value == order.index(p["id"]) + 1) if p["id"] in order else 0
         players.append(item)
 
     return {
@@ -338,6 +354,64 @@ async def _send(ws, payload):
 async def _broadcast(room):
     for player in list(room["players"]):
         await _send(player.get("ws"), _safe_state(room, player["id"]))
+
+
+def _start_territory(room):
+    player_ids = [player["id"] for player in room["players"]]
+    room["state"] = _create_territory_state(player_ids)
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+
+
+def _ensure_territory_loop(room_id):
+    task = TERRITORY_TASKS.get(room_id)
+    if task is None or task.done():
+        TERRITORY_TASKS[room_id] = asyncio.create_task(_territory_loop(room_id))
+
+
+async def _territory_loop(room_id):
+    try:
+        while True:
+            await asyncio.sleep(0.12)
+            room = ROOMS.get(room_id)
+            lock = ROOM_LOCKS.get(room_id)
+            if room is None or lock is None:
+                return
+
+            async with lock:
+                if room.get("game") != "territory" or not room.get("started") or room.get("finished"):
+                    return
+                participants = room.get("players", [])
+                if len(participants) != 2 or any(
+                    player.get("ws") is None or player["ws"].closed
+                    for player in participants
+                ):
+                    continue
+
+                outcome = _step_territory(room["state"])
+                room["last_active"] = _now()
+                if outcome.get("finished"):
+                    winner_id = outcome.get("winner")
+                    if winner_id:
+                        winner = _player(room, winner_id)
+                        winner_name = winner["name"] if winner else "Игрок"
+                        _set_result(
+                            room,
+                            winner_id,
+                            text=f"{winner_name} захватил арену и победил!",
+                        )
+                    else:
+                        _set_result(room, draw=True, text="Оба игрока выбыли. Ничья!")
+                await _broadcast(room)
+                if room.get("finished"):
+                    return
+    except asyncio.CancelledError:
+        raise
+    finally:
+        task = TERRITORY_TASKS.get(room_id)
+        if task is asyncio.current_task():
+            TERRITORY_TASKS.pop(room_id, None)
 
 
 def _winner_ttt(board):
@@ -1019,7 +1093,7 @@ async def _handle_create(ws, data, name):
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
     vs_ai = bool(data.get("vs_ai"))
-    if vs_ai and game in {"colorwheel", "ludo"}:
+    if vs_ai and game in {"colorwheel", "ludo", "territory"}:
         await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
         return None
 
@@ -1129,7 +1203,10 @@ async def _handle_join(ws, data, name):
         room["players"].append({"id": pid, "name": name[:32] or f"Игрок {len(room['players']) + 1}", "ws": ws})
         room["last_active"] = _now()
         if room["game"] in TWO_PLAYER_GAMES and len(room["players"]) == MAX_PLAYERS:
-            if room["game"] == "battleship":
+            if room["game"] == "territory":
+                _start_territory(room)
+                _ensure_territory_loop(room_id)
+            elif room["game"] == "battleship":
                 _start_battleship(room)
             elif room["game"] == "four":
                 room["state"]["turn"] = room["players"][0]["id"]
@@ -1177,6 +1254,9 @@ async def _handle_room_action(room, player_id, action, data):
                 room["started"] = True
             elif room["game"] == "ludo":
                 _start_ludo(room)
+            elif room["game"] == "territory":
+                _start_territory(room)
+                _ensure_territory_loop(room["id"])
             elif room["game"] == "crocodile":
                 room["state"] = _initial_game_state("crocodile")
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
@@ -1280,6 +1360,18 @@ async def _handle_room_action(room, player_id, action, data):
     players = room["players"]
     state = room["state"]
     role = next(i for i, p in enumerate(players) if p["id"] == player_id)
+
+    if room["game"] == "territory":
+        if action != "territory_turn":
+            return "Неизвестное действие."
+        try:
+            dx = int(data.get("dx"))
+            dy = int(data.get("dy"))
+            _set_territory_direction(state, player_id, dx, dy)
+        except (TypeError, ValueError, TerritoryRuleError) as error:
+            return str(error) or "Некорректное направление."
+        room["last_active"] = _now()
+        return None
 
     if room["game"] == "ludo":
         try:
