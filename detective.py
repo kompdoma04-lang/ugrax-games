@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import sqlite3
@@ -7,7 +8,7 @@ from pathlib import Path
 
 from aiogram import F
 from aiogram.filters import Command
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
 
 # Set DETECTIVE_DATABASE_URL to Render's Internal Database URL to use PostgreSQL.
 # SQLite remains a local fallback for development.
@@ -97,6 +98,18 @@ CASES = {
     },
 }
 
+
+
+def _cover_file():
+    source = Path(__file__).with_name("detective_cover.jpg.b64")
+    target = Path("/tmp/ugrax_games_detective_cover.jpg")
+    try:
+        if not target.exists():
+            target.write_bytes(base64.b64decode(source.read_text(encoding="ascii")))
+        return FSInputFile(str(target))
+    except Exception as error:
+        print(f"Detective cover unavailable: {error}")
+        return None
 
 def _connect():
     if DATABASE_URL:
@@ -397,13 +410,20 @@ def register_detective(dp, bot):
         if message.chat.type != "private":
             await message.answer("🕵️ Открой личный чат с @UGRAXGamesBot и напиши /detective.")
             return
-        await message.answer(
+        caption = (
             "🕵️ ДОБРО ПОЖАЛОВАТЬ В ДЕТЕКТИВНОЕ БЮРО\n\n"
-            "Выберите одно из трёх дел. Вы с напарником будете собирать улики по очереди, "
-            "а в конце оба подтвердите общую версию.\n\n"
-            "Каждое решение влияет на ход расследования.",
-            reply_markup=_case_keyboard(),
+            "Выберите одно из трёх дел. Собирайте улики по очереди, "
+            "обсуждайте версии и вместе подтверждайте разгадку."
         )
+        cover = _cover_file()
+        if cover:
+            await message.answer_photo(
+                photo=cover,
+                caption=caption,
+                reply_markup=_case_keyboard(),
+            )
+        else:
+            await message.answer(caption, reply_markup=_case_keyboard())
 
     @dp.callback_query(F.data.startswith("det:"))
     async def detective_callback(call: CallbackQuery):
