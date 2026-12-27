@@ -516,13 +516,13 @@ async def action_callback(call: CallbackQuery):
     if choice == "yes":
         if target:
             result_line = f"🎉 @{target} согласился!"
+            text = (
+                "✅ Запрос принят!\n\n"
+                f"😘 {sender_username} отправляет виртуальный поцелуй.\n"
+                f"{result_line}"
+            )
         else:
-            result_line = f"🎉 {responder} принял(а) запрос!"
-        text = (
-            "✅ Запрос принят!\n\n"
-            f"😘 {sender_username} отправляет виртуальный поцелуй.\n"
-            f"{result_line}"
-        )
+            text = f"😘 | {sender_username} поцеловал {responder}"
         await call.answer("Принято! 🎉")
     else:
         if target:
