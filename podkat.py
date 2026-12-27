@@ -778,7 +778,7 @@ async def get_inline_results(query: InlineQuery):
         action_emoji, action_label = "✨", ACTIONS[action_key]
     text = f"{action_emoji} | @{sender_username} хочет {action_label.lower()} → @{target}"
     return [_article(f"act_{gid}", action_emoji + " " + action_label,
-        f"@{sender_username} → @{target}", text, _keyboard(gid))]
+        f"@{sender_username} → @{target}", text, _keyboard(gid, sender.id, sender_username, target, ACTIONS[action_key]))]
 
 def _action_past_form(label):
     """Преобразует название действия в естественную форму прошедшего времени."""
