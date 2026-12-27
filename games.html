@@ -1154,7 +1154,7 @@ body:not([data-theme-mode="night"]) .share-invite{
     </div>
   </section>
 
-  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>18</b> игр <i>·</i> выбери и начни</span></div>
+  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>19</b> игр <i>·</i> выбери и начни</span></div>
   <div id="gameStage">
   <section class="panel hidden" id="gamePanel">
     <button class="game-close" type="button" onclick="closeGame()" aria-label="Закрыть игру" title="Закрыть игру">×</button>
@@ -1182,6 +1182,7 @@ body:not([data-theme-mode="night"]) .share-invite{
     <button class="card" onclick="openGame('colorwheel')"><span class="arrow">↗</span><span class="emoji">🎡</span><b>Барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
     <button class="card" onclick="openGame('blackwhite')"><span class="arrow">↗</span><span class="emoji">⚫⚪</span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
     <button class="card" onclick="openGame('ludo')"><span class="arrow">↗</span><span class="emoji">🎲</span><b>Лудо</b><small>2–4 игрока · Гонка четырёх фишек до финиша</small></button>
+    <button class="card" onclick="openGame('territory')"><span class="arrow">↗</span><span class="emoji">🗺️</span><b>Захват территории</b><small>2 игрока · Рисуй границы и захватывай поле</small></button>
   </section>
   </div>
   <footer class="footer">UGRAX Games · Играй честно и приглашай друзей</footer>
@@ -1300,7 +1301,7 @@ function applyProfileResultPoints(s){
   return change;
 }
 updateProfilePointsDisplay();
-const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],ludo:['🎲 Лудо','2–4 игрока. Выведи все четыре фишки из дома, пройди круг и первым доберись до финиша.']};
+const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],ludo:['🎲 Лудо','2–4 игрока. Выведи все четыре фишки из дома, пройди круг и первым доберись до финиша.'],territory:['🗺️ Захват территории','Собирай область, замыкай контур и перережь след соперника.']};
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
 let lastColorWheelAnimationKey=null;
 let blackWhiteAnimationKey=null,blackWhiteSpinDoneKey=null,blackWhiteSpinTimer=null;
@@ -1343,18 +1344,19 @@ async function startJoin(id){
   }catch(e){notify(e.message);$('gameArea').innerHTML='<div class="notice">'+escapeHtml(e.message)+'</div><button class="primary" onclick="startJoin(\''+id+'\')">Попробовать снова</button>';}
 }
 function showGamePanel(){$('gamePanel').classList.remove('hidden');$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});}
-const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','canvas','blackwhite','colorwheel','ludo'];
+const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','mafia','crocodile','spy','four','battleship','canvas','blackwhite','colorwheel','ludo','territory'];
 function openGame(game){
   stopMiniTimers();
+  if(game!=='territory')stopTerritoryUi();
   if(MULTIPLAYER_GAMES.includes(game)){
     currentGame=game;showGamePanel();
     $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
-    const aiAllowed=game!=='colorwheel'&&game!=='ludo';
+    const aiAllowed=game!=='colorwheel'&&game!=='ludo'&&game!=='territory';
     $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Позови компьютерного соперника или создай комнату для игры с другом.</p>'+ 
       '<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>'+ 
       '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'<button class="secondary" disabled>ИИ недоступен</button>')+ 
-      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">'+(game==='ludo'?'Лудо доступно в режиме игры с друзьями.':'Барабан оставлен в режиме игры с друзьями.')+'</div>')+'</div>';
+      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">'+(game==='ludo'?'Лудо доступно в режиме игры с друзьями.':game==='territory'?'Для арены нужны два игрока. Отправь другу ссылку на комнату.':'Барабан оставлен в режиме игры с друзьями.')+'</div>')+'</div>';
     return;
   }
   currentGame=game;showGamePanel();
@@ -1364,7 +1366,7 @@ function openGame(game){
   if(game==='magic')renderMagic();if(game==='memory')startMemory();if(game==='guess')renderGuess();
   if(game==='reaction')renderReaction();
 }
-function closeGame(){stopMiniTimers();if(blackWhiteSpinTimer){clearTimeout(blackWhiteSpinTimer);blackWhiteSpinTimer=null;}blackWhiteAnimationKey=null;blackWhiteSpinDoneKey=null;currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
+function closeGame(){stopMiniTimers();stopTerritoryUi();if(blackWhiteSpinTimer){clearTimeout(blackWhiteSpinTimer);blackWhiteSpinTimer=null;}blackWhiteAnimationKey=null;blackWhiteSpinDoneKey=null;currentGame=null;roomState=null;roomId=null;playerId=null;if(socket&&socket.readyState<2){socket.close()}socket=null;history.replaceState({},'',location.pathname);$('gamePanel').classList.add('hidden');$('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';$('catalog').scrollIntoView({behavior:'smooth',block:'start'})}
 function handleMessage(m){if(m.type==='error'){notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button></div>`;return}if(m.type==='state'){roomState=m;renderRoom();return}if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
 async function copyText(text){
   try{
@@ -1382,6 +1384,127 @@ async function copyText(text){
 function copyInvite(){if(!roomId){notify('Комната ещё создаётся. Подожди немного.');return;}copyText(roomLink(roomId));}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function action(data){send({action:data.action,...data})}
+
+// Territory capture — server-authoritative Paper.io-style arena.
+let territoryCanvasRoom=null,territoryLatestState=null,territoryAnimationFrame=null,territorySwipeStart=null;
+const TERRITORY_COLORS=['#4ed5ad','#ff6689'];
+function territoryTurn(dx,dy){
+  if(currentGame==='territory'&&roomState&&!roomState.finished)action({action:'territory_turn',dx,dy});
+}
+function territoryKeydown(event){
+  if(currentGame!=='territory'||!roomState||roomState.finished)return;
+  const target=event.target;
+  if(target&&(target.tagName==='INPUT'||target.tagName==='TEXTAREA'||target.isContentEditable))return;
+  const dirs={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
+  const dir=dirs[event.key];
+  if(!dir)return;
+  event.preventDefault();
+  territoryTurn(dir[0],dir[1]);
+}
+function stopTerritoryUi(){
+  if(territoryAnimationFrame!==null){cancelAnimationFrame(territoryAnimationFrame);territoryAnimationFrame=null;}
+  window.removeEventListener('keydown',territoryKeydown);
+  territoryCanvasRoom=null;territoryLatestState=null;territorySwipeStart=null;
+}
+function territoryDrawLoop(){
+  territoryAnimationFrame=requestAnimationFrame(territoryDrawLoop);
+  const canvas=$('territoryCanvas'),state=territoryLatestState;
+  if(!canvas||!state)return;
+  const rect=canvas.getBoundingClientRect();
+  if(!rect.width||!rect.height)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const pixelWidth=Math.max(1,Math.round(rect.width*dpr)),pixelHeight=Math.max(1,Math.round(rect.height*dpr));
+  if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){canvas.width=pixelWidth;canvas.height=pixelHeight;}
+  const ctx=canvas.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const width=Number(state.width)||48,height=Number(state.height)||28;
+  const cellW=rect.width/width,cellH=rect.height/height;
+  ctx.clearRect(0,0,rect.width,rect.height);
+  ctx.fillStyle='#09131f';ctx.fillRect(0,0,rect.width,rect.height);
+  ctx.strokeStyle='rgba(167,196,226,.075)';ctx.lineWidth=1;
+  for(let x=0;x<=width;x++){const px=x*cellW;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,rect.height);ctx.stroke();}
+  for(let y=0;y<=height;y++){const py=y*cellH;ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(rect.width,py);ctx.stroke();}
+  const cells=Array.isArray(state.cells)?state.cells:[];
+  for(let i=0;i<cells.length;i++){
+    const owner=Number(cells[i])||0;
+    if(!owner)continue;
+    const x=i%width,y=Math.floor(i/width);
+    ctx.fillStyle=TERRITORY_COLORS[owner-1]||'#fff';ctx.globalAlpha=.72;
+    ctx.fillRect(x*cellW+1,y*cellH+1,Math.max(1,cellW-2),Math.max(1,cellH-2));
+  }
+  ctx.globalAlpha=1;
+  const order=Array.isArray(state.order)?state.order:[];
+  order.forEach((pid,seat)=>{
+    const color=TERRITORY_COLORS[seat]||'#fff';
+    const trail=state.trails&&Array.isArray(state.trails[pid])?state.trails[pid]:[];
+    if(trail.length){
+      ctx.save();ctx.strokeStyle=color;ctx.lineWidth=Math.max(4,Math.min(cellW,cellH)*.58);
+      ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor=color;ctx.shadowBlur=10;
+      ctx.beginPath();
+      trail.forEach((index,i)=>{
+        const x=(index%width+.5)*cellW,y=(Math.floor(index/width)+.5)*cellH;
+        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+      });
+      ctx.stroke();ctx.restore();
+    }
+    const head=state.heads&&state.heads[pid];
+    if(!head||!state.alive||!state.alive[pid])return;
+    const cx=(head.x+.5)*cellW,cy=(head.y+.5)*cellH,r=Math.max(4,Math.min(cellW,cellH)*.42);
+    const direction=(state.directions&&state.directions[pid])||[1,0];
+    ctx.save();ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=13;
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+    ctx.strokeStyle='#f7fbff';ctx.lineWidth=Math.max(1.5,r*.18);ctx.stroke();
+    const eyeOffset=Math.max(1.5,r*.36),eyeForward=r*.23;
+    const ex=cx+direction[0]*eyeForward-direction[1]*eyeOffset;
+    const ey=cy+direction[1]*eyeForward+direction[0]*eyeOffset;
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex,ey,Math.max(1.1,r*.14),0,Math.PI*2);ctx.fill();
+    ctx.restore();
+  });
+}
+function renderTerritory(state){
+  if(roomState&&roomState.finished){
+    stopTerritoryUi();
+    $('gameArea').innerHTML=renderEnd(state);
+    return;
+  }
+  const existing=$('territoryCanvas');
+  if(!existing||territoryCanvasRoom!==roomId){
+    stopTerritoryUi();
+    $('gameArea').innerHTML='<section class="territory-panel"><div class="territory-heading"><div><div class="territory-kicker">UGRAX ARENA · 2 PLAYERS</div><h3>Захват территории</h3><p>Выезжай за границы своей земли, замыкай след и расширяй владения.</p></div><span class="territory-live"><i></i> LIVE</span></div><div class="territory-scoreboard" id="territoryScoreboard"></div><div class="territory-board-wrap"><canvas id="territoryCanvas" class="territory-canvas" width="960" height="560" aria-label="Арена захвата территории"></canvas></div><div class="territory-controls-row"><div class="territory-hint" id="territoryHint">Управление: WASD или стрелки. На телефоне — кнопки или свайп по полю.</div><div class="territory-dpad" aria-label="Управление направлением"><span></span><button type="button" onclick="territoryTurn(0,-1)" aria-label="Вверх">↑</button><span></span><button type="button" onclick="territoryTurn(-1,0)" aria-label="Влево">←</button><span class="territory-dpad-center">●</span><button type="button" onclick="territoryTurn(1,0)" aria-label="Вправо">→</button><span></span><button type="button" onclick="territoryTurn(0,1)" aria-label="Вниз">↓</button><span></span></div></div><div class="territory-rules"><span>Цветная зона — твоя территория</span><span>Яркий след — уязвим</span><span>Замкни след на своей земле, чтобы захватить область</span></div></section>';
+    territoryCanvasRoom=roomId;
+    const canvas=$('territoryCanvas');
+    canvas.addEventListener('pointerdown',event=>{territorySwipeStart={x:event.clientX,y:event.clientY};});
+    canvas.addEventListener('pointerup',event=>{
+      if(!territorySwipeStart)return;
+      const dx=event.clientX-territorySwipeStart.x,dy=event.clientY-territorySwipeStart.y;
+      territorySwipeStart=null;
+      if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
+      if(Math.abs(dx)>Math.abs(dy))territoryTurn(dx>0?1:-1,0);
+      else territoryTurn(0,dy>0?1:-1);
+    });
+    window.addEventListener('keydown',territoryKeydown);
+    territoryAnimationFrame=requestAnimationFrame(territoryDrawLoop);
+  }
+  territoryLatestState=state;
+  const players=Array.isArray(roomState.players)?roomState.players:[];
+  const order=Array.isArray(state.order)?state.order:players.map(player=>player.id);
+  const cells=Array.isArray(state.cells)?state.cells:[];
+  const total=Math.max(1,cells.length);
+  const scoreboard=players.map(player=>{
+    const seat=order.indexOf(player.id),color=TERRITORY_COLORS[seat]||'#fff';
+    const area=Number(player.territory)||cells.reduce((sum,value)=>sum+(Number(value)===seat+1?1:0),0);
+    const percent=Math.round(area/total*100),alive=player.alive!==false;
+    return '<div class="territory-player '+(player.id===roomState.you?'is-you':'')+'"><i style="background:'+color+'"></i><div><b>'+escapeHtml(player.name)+(player.id===roomState.you?' · ты':'')+'</b><small>'+(alive?'В игре':'Выбыл')+'</small></div><strong>'+percent+'%</strong></div>';
+  }).join('');
+  const boardStats=$('territoryScoreboard');
+  if(boardStats)boardStats.innerHTML=scoreboard;
+  const hint=$('territoryHint');
+  if(hint){
+    const mine=state.trails&&state.trails[roomState.you]?state.trails[roomState.you].length:0;
+    hint.textContent=mine?'Вернись на свою территорию, чтобы замкнуть контур. След уязвим!':'Управление: WASD или стрелки. На телефоне — кнопки или свайп по полю.';
+  }
+}
+
 function renderRoom(){
   if(!roomState)return;
   const s=roomState.state||{},players=roomState.players||[];
@@ -1401,6 +1524,7 @@ function renderRoom(){
   if(currentGame==='colorwheel')renderColorWheel(s);
   if(currentGame==='blackwhite')renderBlackWhite(s);
   if(currentGame==='ludo')renderLudo(s);
+  if(currentGame==='territory')renderTerritory(s);
   if(currentGame==='canvas')renderSharedCanvas(s);
 }
 function renderPartyLobby(){
@@ -2241,5 +2365,48 @@ window.addEventListener('load',()=>{const room=params.get('room')||localStorage.
   .shell .hero-actions button:hover { transform: none; filter: none; }
 }
 </style>
+
+<style id="ugrax-territory-arena">
+.territory-panel{max-width:980px;margin:12px auto;padding:clamp(12px,2.4vw,22px);border:1px solid #33435a;border-radius:22px;background:linear-gradient(145deg,#141f2d,#0c1420 72%);box-shadow:0 16px 42px #0005;color:#edf4ff}
+.territory-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}
+.territory-kicker{font-size:10px;font-weight:900;letter-spacing:.16em;color:#8da7c3}
+.territory-heading h3{margin:5px 0 4px;font-size:clamp(20px,3vw,27px);letter-spacing:-.03em}
+.territory-heading p{margin:0;color:#9eafc4;font-size:12px;line-height:1.5}
+.territory-live{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;padding:7px 10px;border:1px solid #4ed5ad44;border-radius:99px;background:#4ed5ad12;color:#8ce5c8;font-size:10px;font-weight:900;letter-spacing:.1em}
+.territory-live i{width:7px;height:7px;border-radius:50%;background:#4ed5ad;box-shadow:0 0 10px #4ed5ad;animation:territory-pulse 1.5s ease-in-out infinite}
+.territory-scoreboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.territory-player{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border:1px solid #ffffff15;border-radius:13px;background:#ffffff08}
+.territory-player.is-you{border-color:#9bb2d333;background:#ffffff0d}
+.territory-player>i{width:11px;height:11px;flex:0 0 11px;border-radius:50%;box-shadow:0 0 10px currentColor}
+.territory-player div{display:grid;min-width:0;gap:2px;flex:1}
+.territory-player b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.territory-player small{color:#8e9fb5;font-size:10px}
+.territory-player strong{font-size:18px;font-variant-numeric:tabular-nums}
+.territory-board-wrap{overflow:hidden;border:1px solid #3c526a;border-radius:15px;background:#09131f;box-shadow:inset 0 0 28px #0008}
+.territory-canvas{display:block;width:100%;height:auto;aspect-ratio:12/7;touch-action:none;cursor:crosshair}
+.territory-controls-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:13px}
+.territory-hint{color:#b4c3d6;font-size:12px;line-height:1.5}
+.territory-dpad{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,34px);gap:3px;flex:0 0 auto}
+.territory-dpad button{border:1px solid #4c6078;border-radius:9px;background:#202e40;color:#ecf4ff;font-size:17px;font-weight:850;box-shadow:0 3px 8px #0003}
+.territory-dpad button:active{background:#405b73;transform:scale(.94)}
+.territory-dpad-center{display:grid;place-items:center;color:#71849a;font-size:12px}
+.territory-rules{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 16px;margin-top:13px;color:#8599b0;font-size:10px}
+.territory-rules span:before{content:"•";margin-right:5px;color:#4ed5ad}
+@keyframes territory-pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@media(max-width:620px){
+ .territory-panel{padding:11px;border-radius:16px}
+ .territory-heading{margin-bottom:10px}
+ .territory-heading p{max-width:270px;font-size:11px}
+ .territory-scoreboard{gap:6px}
+ .territory-player{padding:8px;gap:7px}
+ .territory-player b{font-size:10px}
+ .territory-player strong{font-size:15px}
+ .territory-controls-row{align-items:center}
+ .territory-hint{max-width:calc(100% - 126px);font-size:10px}
+ .territory-dpad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,31px)}
+ .territory-rules{justify-content:flex-start;gap:5px 12px;font-size:9px}
+}
+</style>
+
 </body>
 </html>
