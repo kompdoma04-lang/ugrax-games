@@ -1301,7 +1301,7 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
     <button class="card" onclick="openGame('battleship')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-ship"></use></svg></span><b>Морской бой</b><small>2 игрока · Найди корабли соперника</small></button>
     <button class="card" onclick="openGame('colorwheel')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-palette"></use></svg></span><b>Барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
     <button class="card" onclick="openGame('blackwhite')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-contrast"></use></svg></span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
-    <button class="card" onclick="openGame('ludo')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-dice"></use></svg></span><b>Лудо</b><small>2–4 игрока · Гонка четырёх фишек до финиша</small></button>
+    <button class="card" onclick="openGame('monopoly')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Монополия</b><small>2–6 игроков · Покупай участки и собирай аренду</small></button>
     <button class="card" onclick="openGame('territory')"><span class="arrow">↗</span><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-map"></use></svg></span><b>Захват территории</b><small>2 игрока · Рисуй границы и захватывай поле</small></button>
   </section>
   </div>
@@ -1344,7 +1344,7 @@ function refillProfilePoints(){
 }
 const PROFILE_WIN_REWARD=10;
 const PROFILE_LOSS_PENALTY=10;
-const PROFILE_RESULT_GAMES=new Set(['ttt','rps','dice','coin','animal','four','battleship','mafia','spy','colorwheel','blackwhite','ludo']);
+const PROFILE_RESULT_GAMES=new Set(['ttt','rps','dice','coin','animal','four','battleship','mafia','spy','colorwheel','blackwhite','monopoly']);
 const processedProfileResults=new Map();
 function applyProfileResultPoints(s){
   if(!roomState?.finished||!PROFILE_RESULT_GAMES.has(currentGame)||!roomId||!roomState.you)return null;
@@ -1402,8 +1402,8 @@ function applyProfileResultPoints(s){
   return change;
 }
 updateProfilePointsDisplay();
-const labels={lobby:['Лобби','Пригласи друзей, а затем выбери игру из каталога.'],ttt:['Крестики-нолики','Собери три символа в ряд.'],rps:['Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['Орёл или решка','Выбери сторону и узнай результат.'],animal:['Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['Магический шар','Задай вопрос и получи случайный ответ.'],memory:['Память','Открывай карточки и находи одинаковые пары.'],reaction:['Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['Мафия','Соберите компанию от 4 до 8 игроков.'],skribbl:['Skribbl.io','2–20 игроков. По очереди выбирайте слово, рисуйте и угадывайте его в чате.'],canvas:['Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['Морской бой','Найди все три корабля соперника.'],colorwheel:['Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],ludo:['Лудо','2–4 игрока. Выведи все четыре фишки из дома, пройди круг и первым доберись до финиша.'],territory:['Захват территории','Собирай область, замыкай контур и перережь след соперника.']};
-const gameIconIds={lobby:'users',ttt:'grid',rps:'hand',dice:'dice',coin:'coins',animal:'paw',magic:'sparkles',memory:'brain',reaction:'zap',mafia:'user-search',skribbl:'pencil',canvas:'brush',four:'four',battleship:'ship',colorwheel:'palette',blackwhite:'contrast',ludo:'dice',territory:'map'};
+const labels={lobby:['Лобби','Пригласи друзей, а затем выбери игру из каталога.'],ttt:['Крестики-нолики','Собери три символа в ряд.'],rps:['Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['Орёл или решка','Выбери сторону и узнай результат.'],animal:['Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['Магический шар','Задай вопрос и получи случайный ответ.'],memory:['Память','Открывай карточки и находи одинаковые пары.'],reaction:['Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['Мафия','Соберите компанию от 4 до 8 игроков.'],skribbl:['Skribbl.io','2–20 игроков. По очереди выбирайте слово, рисуйте и угадывайте его в чате.'],canvas:['Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['Морской бой','Найди все три корабля соперника.'],colorwheel:['Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],monopoly:['Монополия','2–6 игроков. Покупай участки, строй дома, собирай аренду и управляй городом.'],territory:['Захват территории','Собирай область, замыкай контур и перережь след соперника.']};
+const gameIconIds={lobby:'users',ttt:'grid',rps:'hand',dice:'dice',coin:'coins',animal:'paw',magic:'sparkles',memory:'brain',reaction:'zap',mafia:'user-search',skribbl:'pencil',canvas:'brush',four:'four',battleship:'ship',colorwheel:'palette',blackwhite:'contrast',monopoly:'grid',territory:'map'};
 function svgIcon(name,cls='ui-vector'){
   return '<svg class="'+cls+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-'+name+'"></use></svg>';
 }
@@ -1544,7 +1544,7 @@ function showGamePanel(){
   $('gamePanel').classList.remove('hidden');
   $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
-const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','memory','mafia','skribbl','four','battleship','canvas','blackwhite','colorwheel','ludo','territory'];
+const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','memory','mafia','skribbl','four','battleship','canvas','blackwhite','colorwheel','monopoly','territory'];
 function startLobbyGame(game){
   if(!roomId||!playerId||!roomState||roomState.ai_mode){notify('Сначала создай лобби с другом.');return;}
   if(roomState.you!==roomState.host){notify('Выбрать следующую игру может создатель лобби.');return;}
@@ -1582,11 +1582,11 @@ function openGame(game){
     currentGame=game;showGamePanel();
     setGameTitle(game);$('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
-    const aiAllowed=game!=='colorwheel'&&game!=='ludo'&&game!=='territory'&&game!=='skribbl';
+    const aiAllowed=game!=='colorwheel'&&game!=='monopoly'&&game!=='territory'&&game!=='skribbl';
     $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Позови компьютерного соперника или создай комнату для игры с другом.</p>'+ 
       '<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>'+ 
       '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'<button class="secondary" disabled>ИИ недоступен</button>')+ 
-      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">'+(game==='ludo'?'Лудо можно пройти одному или с друзьями.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':'В Skribbl можно начать одному и рисовать для тренировки.')+'</div>')+'</div>';
+      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">'+(game==='monopoly'?'Для «Монополии» пригласи от одного до пяти друзей. Нужны минимум два игрока.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':'В Skribbl можно начать одному и рисовать для тренировки.')+'</div>')+'</div>';
     return;
   }
   const preserveLobby=!!(roomId&&playerId&&roomState&&!roomState.ai_mode);
@@ -1913,7 +1913,7 @@ function renderRoom(){
   if(currentGame==='battleship')renderBattleship(s);
   if(currentGame==='colorwheel')renderColorWheel(s);
   if(currentGame==='blackwhite')renderBlackWhite(s);
-  if(currentGame==='ludo')renderLudo(s);
+  if(currentGame==='monopoly')renderMonopoly(s);
   if(currentGame==='territory')renderTerritory(s);
   if(currentGame==='canvas')renderSharedCanvas(s);
 }
@@ -1921,11 +1921,14 @@ function renderPartyLobby(){
   const count=(roomState.players||[]).length,min=roomState.min_players||2,max=roomState.max_players||8,isHost=roomState.you===roomState.host;
   if(currentGame==='skribbl'){renderSkribblLobby();return;}
   const manualStart=MULTIPLAYER_GAMES.includes(currentGame);
-  let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков. Для старта достаточно одного.</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
+  const needsTwo=currentGame==='monopoly'||currentGame==='memory';
+  const canStart=count>=(needsTwo?2:min);
+  let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков.${currentGame==='monopoly'?' Для старта нужно минимум 2 игрока.':''}</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
   const memoryNeedsOpponent=currentGame==='memory'&&count<2;
-  if(manualStart&&isHost&&!memoryNeedsOpponent){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})">▶ ${count===1?'Начать одному':'Начать игру'}</button></div>`;}
-  if(memoryNeedsOpponent){html+='<div class="notice">Для игры «Память» нужен второй игрок. Отправь другу ссылку на комнату — партия начнётся автоматически.</div>';}
-  else if(count===1){html+='<div class="notice">Можно запускать одному. В режимах с соперником подключится UGRAX ИИ, а остальные откроются как одиночная тренировка.</div>';}
+  if(manualStart&&isHost&&canStart&&!memoryNeedsOpponent){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})">▶ Начать игру</button></div>`;}
+  if(memoryNeedsOpponent){html+='<div class="notice">Для игры «Память» нужен второй игрок. Отправь другу ссылку на комнату.</div>';}
+  else if(currentGame==='monopoly'&&count<2){html+='<div class="notice">Пригласи хотя бы одного друга по ссылке, чтобы начать партию.</div>';}
+  else if(count===1&&currentGame!=='monopoly'){html+='<div class="notice">Можно запускать одному. В режимах с соперником подключится UGRAX ИИ, а остальные откроются как одиночная тренировка.</div>';}
   else if(count>1&&!isHost){html+='<div class="notice">Ожидаем, пока ведущий запустит игру.</div>';}
   $('gameArea').innerHTML=html;
 }
@@ -2229,6 +2232,149 @@ function renderLudo(state){
   if(roomState.finished)html+=renderEnd(state);
   $('gameArea').innerHTML=html;
 }
+
+function monopolyCellPosition(index){
+  if(index===0)return {r:11,c:11,rs:3,cs:3,side:'corner'};
+  if(index>=1&&index<=9)return {r:11,c:11-index,rs:3,cs:1,side:'vertical'};
+  if(index===10)return {r:11,c:1,rs:3,cs:3,side:'corner'};
+  if(index>=11&&index<=19)return {r:21-index,c:1,rs:1,cs:3,side:'horizontal'};
+  if(index===20)return {r:1,c:1,rs:3,cs:3,side:'corner'};
+  if(index>=21&&index<=29)return {r:1,c:index-19,rs:3,cs:1,side:'vertical'};
+  if(index===30)return {r:1,c:11,rs:3,cs:3,side:'corner'};
+  return {r:index-29,c:11,rs:1,cs:3,side:'horizontal'};
+}
+const MONOPOLY_PLAYER_COLORS=['#e0525e','#39b9a2','#e7b94c','#668ee8','#bf86e0','#ea8c4a'];
+function updateMonopolyTradeProperties(){
+  const target=$('mpTradeTarget')?.value||'';
+  const select=$('mpTradeRequestProperty');
+  if(!select)return;
+  const deeds=roomState?.state?.properties||{};
+  const spaces=roomState?.state?.spaces||[];
+  const items=Object.keys(deeds).map(Number).filter(index=>{
+    const deed=deeds[String(index)];
+    return deed.owner===target&&!deed.mortgaged;
+  });
+  select.innerHTML='<option value="">Без участка</option>'+items.map(index=>'<option value="'+index+'">'+escapeHtml(spaces[index]?.name||'Участок')+'</option>').join('');
+}
+function sendMonopolyTrade(){
+  const target=$('mpTradeTarget')?.value||'';
+  if(!target){notify('Выбери игрока для сделки.');return;}
+  const giveProperty=$('mpTradeGiveProperty')?.value||'';
+  const requestProperty=$('mpTradeRequestProperty')?.value||'';
+  const giveCash=Math.max(0,Number($('mpTradeGiveCash')?.value)||0);
+  const requestCash=Math.max(0,Number($('mpTradeRequestCash')?.value)||0);
+  action({action:'monopoly_trade_offer',to:target,give_property:giveProperty,give_cash:giveCash,request_property:requestProperty,request_cash:requestCash});
+}
+function renderMonopoly(state){
+  const players=Array.isArray(roomState.players)?roomState.players:[];
+  const order=Array.isArray(state.order)?state.order:players.map(p=>p.id);
+  const accounts=state.accounts||{},deeds=state.properties||{},spaces=state.spaces||[];
+  const me=roomState.you,account=accounts[me]||{cash:0,position:0,jail_turns:0};
+  const myTurn=state.turn===me&&!roomState.finished;
+  const current=players.find(p=>p.id===state.turn);
+  const currentName=current?escapeHtml(current.name):'—';
+  const colorById=new Map(order.map((id,i)=>[id,MONOPOLY_PLAYER_COLORS[i%MONOPOLY_PLAYER_COLORS.length]]));
+
+  const tokenMarkup=(index)=>players.filter(p=>!accounts[p.id]?.bankrupt&&Number(accounts[p.id]?.position)===index).map(p=>{
+    const col=colorById.get(p.id)||'#fff';
+    const initial=escapeHtml((p.name||'?').trim().slice(0,1).toUpperCase());
+    return '<i class="mp-token" style="--token-color:'+col+'" title="'+escapeHtml(p.name)+'">'+initial+'</i>';
+  }).join('');
+
+  const board=spaces.map((space,index)=>{
+    const pos=monopolyCellPosition(index);
+    const deed=deeds[String(index)]||{};
+    const groupColor=space.group?({brown:'#9b6845',cyan:'#72c9d6',pink:'#d985b8',orange:'#ed9a4c',red:'#df6262',yellow:'#e6c45b',green:'#63a981',blue:'#718fd6'}[space.group]):'transparent';
+    const kind=space.kind;
+    const owner=players.find(p=>p.id===deed.owner);
+    const ownerLabel=owner?'<span class="mp-owner" style="--owner-color:'+(colorById.get(owner.id)||'#fff')+'">'+escapeHtml(owner.name.slice(0,9))+'</span>':'';
+    const homes=Number(deed.houses)||0;
+    const homeText=homes===5?'ОТЕЛЬ':homes?'⌂ ×'+homes:'';
+    const price=space.price?'<small class="mp-price">'+Number(space.price).toLocaleString('ru-RU')+' ₽</small>':'';
+    const band=space.group?'<i class="mp-band" style="--band-color:'+groupColor+'"></i>':'';
+    const marker=kind==='station'?'▤':kind==='utility'?'⚡':kind==='card'?'✦':kind==='tax'?'₽':kind==='start'?'➜':kind==='jail'||kind==='go_jail'?'▣':kind==='parking'?'P':'';
+    const label=escapeHtml(space.short||space.name);
+    const cellClass='mp-space '+pos.side+' kind-'+kind+(deed.mortgaged?' mortgaged':'')+(state.pending?.space===index?' selected':'');
+    const info='<span class="mp-marker">'+marker+'</span><b class="mp-name">'+label+'</b>'+price+ownerLabel+(homeText?'<small class="mp-homes">'+homeText+'</small>':'')+tokenMarkup(index);
+    return '<div class="'+cellClass+'" style="grid-row:'+pos.r+' / span '+pos.rs+';grid-column:'+pos.c+' / span '+pos.cs+'">'+band+'<div class="mp-space-info">'+info+'</div></div>';
+  }).join('');
+
+  const playerCards=players.map(p=>{
+    const acc=accounts[p.id]||{};
+    const col=colorById.get(p.id)||'#fff';
+    const isActive=p.id===state.turn&&!roomState.finished;
+    const place=spaces[Number(acc.position)]?.short||'—';
+    const assets=Object.entries(deeds).filter(([_,d])=>d.owner===p.id).length;
+    return '<div class="mp-player-card '+(isActive?'active':'')+(acc.bankrupt?' bankrupt':'')+'" style="--owner-color:'+col+'"><div class="mp-player-head"><i></i><b>'+escapeHtml(p.name)+'</b><small>'+(p.id===me?'ТЫ':isActive?'ХОДИТ':acc.bankrupt?'БАНКРОТ':'')+'</small></div><strong>'+Number(acc.cash||0).toLocaleString('ru-RU')+' ₽</strong><small>Участки: '+assets+' · '+escapeHtml(place)+(acc.jail_turns?' · Изолятор ('+acc.jail_turns+')':'')+'</small></div>';
+  }).join('');
+
+  const pending=state.pending;
+  let controls='';
+  if(roomState.finished){
+    controls='<div class="mp-status">Партия завершена.</div>';
+  }else if(state.auction){
+    const a=state.auction;
+    const bidder=players.find(p=>p.id===a.high_bidder);
+    const activeBid=players.find(p=>p.id===a.current);
+    controls='<div class="mp-action-title">Аукцион: '+escapeHtml(spaces[a.space]?.name||'участок')+'</div><p>Текущая ставка: <b>'+Number(a.high_bid||0).toLocaleString('ru-RU')+' ₽</b>'+(bidder?' · '+escapeHtml(bidder.name):'')+'</p>'+
+      (a.current===me?'<div class="mp-action-buttons"><button onclick="action({action:\'monopoly_bid\',increment:10})">+10 ₽</button><button onclick="action({action:\'monopoly_bid\',increment:50})">+50 ₽</button><button onclick="action({action:\'monopoly_bid\',increment:100})">+100 ₽</button><button class="secondary" onclick="action({action:\'monopoly_auction_pass\'})">Пас</button></div>':'<div class="mp-status">Ход торгов: '+escapeHtml(activeBid?.name||'игрок')+'</div>');
+  }else if(pending?.type==='buy'&&pending.player===me){
+    controls='<div class="mp-action-title">Свободный участок</div><p>Купить «'+escapeHtml(spaces[pending.space]?.name||'участок')+'» за <b>'+Number(pending.price).toLocaleString('ru-RU')+' ₽</b>?</p><div class="mp-action-buttons"><button onclick="action({action:\'monopoly_buy\'})">Купить</button><button class="secondary" onclick="action({action:\'monopoly_pass_buy\'})">Отказаться · аукцион</button></div>';
+  }else if(pending?.type==='debt'&&pending.payer===me){
+    const canMortgage=Object.entries(deeds).some(([_,d])=>d.owner===me&&!d.mortgaged);
+    controls='<div class="mp-action-title">Нужно оплатить '+Number(pending.amount).toLocaleString('ru-RU')+' ₽</div><p>'+escapeHtml(pending.reason||'Долг')+'. Заложи свободный участок или объяви банкротство.</p><div class="mp-action-buttons">'+(canMortgage?'<button class="secondary" onclick="document.getElementById(\'mp-assets\')?.scrollIntoView({behavior:\'smooth\'})">К залогу участков</button>':'')+'<button class="danger" onclick="action({action:\'monopoly_bankrupt\'})">Объявить банкротство</button></div>';
+  }else if(myTurn){
+    if(account.jail_turns>0){
+      controls='<div class="mp-action-title">Ты в изоляторе</div><p>Попробуй выбросить дубль или заплати 50 ₽ за выход.</p><div class="mp-action-buttons"><button onclick="action({action:\'monopoly_roll\'})">Бросить кубики</button><button class="secondary" onclick="action({action:\'monopoly_jail_pay\'})">Оплатить 50 ₽</button></div>';
+    }else if(!state.rolled){
+      controls='<div class="mp-action-title">'+(state.extra_roll?'Дубль! Дополнительный бросок':'Твой ход')+'</div><p>Брось два кубика и перемести фишку по кругу.</p><div class="mp-action-buttons"><button onclick="action({action:\'monopoly_roll\'})">🎲 Бросить кубики</button></div>';
+    }else if(state.can_end_turn||state.extra_roll){
+      controls='<div class="mp-action-title">Ход почти завершён</div><p>'+(state.extra_roll?'Выпал дубль — получи ещё один ход.':'Когда закончишь с участками, передай ход дальше.')+'</p><div class="mp-action-buttons"><button onclick="action({action:\'monopoly_end_turn\'})">'+(state.extra_roll?'🎲 Бросить ещё раз':'Завершить ход')+'</button></div>';
+    }else{
+      controls='<div class="mp-status">Заверши текущую операцию, чтобы продолжить.</div>';
+    }
+  }else{
+    controls='<div class="mp-status">Сейчас ходит <b>'+currentName+'</b>. Твои деньги и участки остаются видны.</div>';
+  }
+
+  const ownedIndexes=Object.keys(deeds).map(Number).filter(i=>deeds[String(i)]?.owner===me);
+  const assetMarkup=ownedIndexes.length?ownedIndexes.map(index=>{
+    const space=spaces[index],deed=deeds[String(index)];
+    const buildButton=space.kind==='property'&&myTurn&&!pending&&!roomState.finished&&deed.houses<5
+      ?'<button class="tiny" onclick="action({action:\'monopoly_build\',space:'+index+'})">⌂ Построить</button>':'';
+    const canFinance=myTurn&&!roomState.finished&&(!pending||(pending.type==='debt'&&pending.payer===me));
+    const financeButton=canFinance
+      ?(deed.mortgaged?'<button class="tiny" onclick="action({action:\'monopoly_unmortgage\',space:'+index+'})">Выкупить</button>':'<button class="tiny secondary" onclick="action({action:\'monopoly_mortgage\',space:'+index+'})">Заложить</button>'):'';
+    return '<div class="mp-asset"><span><b>'+escapeHtml(space.name)+'</b><small>'+(deed.mortgaged?'ЗАЛОЖЕН':deed.houses===5?'Отель':deed.houses?'Домов: '+deed.houses:'Без построек')+'</small></span><span>'+buildButton+financeButton+'</span></div>';
+  }).join(''):'<div class="mp-status">Пока нет своих участков. Покупай свободные клетки, на которые попадаешь.</div>';
+
+  const tradeTargets=players.filter(p=>p.id!==me&&!accounts[p.id]?.bankrupt);
+  const ownTradeIndexes=Object.keys(deeds).map(Number).filter(index=>deeds[String(index)]?.owner===me&&!deeds[String(index)]?.mortgaged);
+  const tradeEditor=myTurn&&!roomState.finished&&!pending&&!state.auction&&!state.trade_offer&&tradeTargets.length
+    ? '<section class="mp-trade"><div class="mp-section-title">ПРЕДЛОЖИТЬ СДЕЛКУ</div><form onsubmit="sendMonopolyTrade();return false"><label>Игрок<select class="field" id="mpTradeTarget" onchange="updateMonopolyTradeProperties()">'+tradeTargets.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+'</option>').join('')+'</select></label><div class="mp-trade-grid"><label>Отдаёшь участок<select class="field" id="mpTradeGiveProperty"><option value="">Без участка</option>'+ownTradeIndexes.map(index=>'<option value="'+index+'">'+escapeHtml(spaces[index]?.name||'Участок')+'</option>').join('')+'</select></label><label>Просишь участок<select class="field" id="mpTradeRequestProperty"><option value="">Без участка</option></select></label><label>Доплата от тебя ₽<input class="field" id="mpTradeGiveCash" type="number" min="0" max="1000000" value="0"></label><label>Доплата тебе ₽<input class="field" id="mpTradeRequestCash" type="number" min="0" max="1000000" value="0"></label></div><button class="secondary" type="submit">Отправить предложение</button></form></section>'
+    : '';
+  let tradeOfferMarkup='';
+  if(state.trade_offer){
+    const offer=state.trade_offer;
+    const fromPlayer=players.find(p=>p.id===offer.from);
+    const toPlayer=players.find(p=>p.id===offer.to);
+    const giveName=offer.give_property!==null&&offer.give_property!==undefined?spaces[offer.give_property]?.name:'без участка';
+    const wantName=offer.request_property!==null&&offer.request_property!==undefined?spaces[offer.request_property]?.name:'без участка';
+    const tradeText='<b>'+escapeHtml(fromPlayer?.name||'Игрок')+' предлагает сделку '+escapeHtml(toPlayer?.name||'игроку')+'</b><span>Отдаёт: '+escapeHtml(giveName||'без участка')+' и '+Number(offer.give_cash||0).toLocaleString('ru-RU')+' ₽</span><span>Получает: '+escapeHtml(wantName||'без участка')+' и '+Number(offer.request_cash||0).toLocaleString('ru-RU')+' ₽</span>';
+    const tradeButtons=offer.to===me?'<div class="mp-action-buttons"><button onclick="action({action:\'monopoly_trade_accept\'})">Принять сделку</button><button class="secondary" onclick="action({action:\'monopoly_trade_reject\'})">Отклонить</button></div>':offer.from===me?'<div class="mp-status">Ожидаем решения игрока. <button class="secondary" onclick="action({action:\'monopoly_trade_reject\'})">Отменить</button></div>':'<div class="mp-status">Ожидаем решения участников.</div>';
+    tradeOfferMarkup='<section class="mp-trade mp-trade-offer">'+tradeText+tradeButtons+'</section>';
+  }
+
+  const dice=Array.isArray(state.dice)?state.dice:[0,0];
+  const diceLabel=dice.some(Boolean)?dice.join(' + ')+' = '+(dice[0]+dice[1]):'—';
+  const center='<div class="mp-center"><div class="mp-center-mark">UGRAX / PROPERTY GAME</div><h2>ГОРОДСКОЙ<br>КАПИТАЛ</h2><p>Собирай районы. Строй. Получай аренду.</p><div class="mp-bank-pill">БАНК · СТАРТ 200 ₽</div><div class="mp-center-dice"><span>🎲</span><b>'+diceLabel+'</b></div><div class="mp-center-turn">'+(roomState.finished?'ПАРТИЯ ЗАВЕРШЕНА':myTurn?'ТВОЙ ХОД':'ХОД ИГРОКА')+'</div></div>';
+  const lastCard=state.last_card?'<div class="mp-last-card"><b>Карточка события</b><span>'+escapeHtml(state.last_card)+'</span></div>':'';
+  const message=state.last_message?'<div class="mp-message">'+escapeHtml(state.last_message)+'</div>':'';
+  $('gameArea').innerHTML='<div class="monopoly-wrap"><div class="monopoly-board-scroll"><div class="monopoly-board">'+board+center+'</div></div><div class="mp-turn-panel"><div class="mp-turn-top"><div><small>ХОД / '+(Number(order.indexOf(state.turn))+1)+' ИЗ '+order.length+'</small><h3>'+(roomState.finished?'Игра завершена':myTurn?'Твоя очередь':'Ход: '+currentName)+'</h3></div><div class="mp-cash">'+Number(account.cash||0).toLocaleString('ru-RU')+' ₽</div></div><div class="mp-controls">'+controls+'</div>'+message+lastCard+'</div><div class="mp-player-list">'+playerCards+'</div><section class="mp-assets" id="mp-assets"><div class="mp-section-title">ТВОЯ НЕДВИЖИМОСТЬ</div>'+assetMarkup+'</section>'+tradeEditor+tradeOfferMarkup+'<div class="mp-rules"><b>Как играть</b><span>Бросай два кубика · покупай свободные участки · плати аренду · собирай полный цветовой набор · строй дома и отели. Если денег не хватает — заложи недвижимость. Последний игрок, который не обанкротился, побеждает.</span></div></div>';
+  updateMonopolyTradeProperties();
+  if(roomState.finished)$('gameArea').innerHTML+='<div class="mp-end">'+renderEnd(state)+'</div>';
+}
+
 function renderFour(s){
   const board=s.board||Array.from({length:6},()=>Array(7).fill(null));
   const isTurn=s.turn===roomState.you;
@@ -3968,5 +4114,88 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 }
 </style>
 
+<style id="ugrax-monopoly-ui">
+.monopoly-wrap{display:flex;flex-direction:column;gap:14px;max-width:1180px;margin:0 auto}
+.monopoly-board-scroll{width:100%;overflow-x:auto;padding:2px 0 8px;overscroll-behavior-x:contain}
+.monopoly-board{width:min(94vw,900px);min-width:720px;aspect-ratio:1;margin:0 auto;display:grid;grid-template-columns:repeat(13,minmax(0,1fr));grid-template-rows:repeat(13,minmax(0,1fr));gap:2px;padding:7px;background:#15191f;border:1px solid #444b55;border-radius:12px;box-shadow:0 12px 36px #0005}
+.mp-space{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;overflow:hidden;padding:5px 3px;background:#e7e4dc;color:#20242a;border:1px solid #8a8b87;text-align:center;gap:2px}
+.mp-space.corner{border-radius:3px;justify-content:center;background:#d9ded6}
+.mp-space.kind-start{background:#d8e9dc}.mp-space.kind-jail,.mp-space.kind-go_jail{background:#ecd6d2}.mp-space.kind-parking{background:#e2e4e6}
+.mp-space.kind-card{background:#e5e3d8}.mp-space.kind-tax{background:#e6ded2}
+.mp-space.selected{outline:3px solid #252b34;outline-offset:-3px}
+.mp-band{display:block;flex:0 0 9px;width:100%;background:var(--band-color)}
+.mp-space.horizontal{flex-direction:row;justify-content:flex-start;padding:3px 6px}
+.mp-space.horizontal .mp-band{height:100%;width:9px;flex:0 0 9px}
+.mp-space-info{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;height:100%;min-width:0;min-height:0}
+.mp-space.horizontal .mp-space-info{flex-direction:row;justify-content:space-around;gap:7px}
+.mp-space.corner .mp-space-info{gap:7px}
+.mp-marker{font-size:clamp(10px,1.6vw,19px);font-weight:900;color:#4b5056}
+.mp-name{font-size:clamp(7px,.92vw,11px);font-weight:850;line-height:1.08;overflow-wrap:anywhere}
+.mp-space.corner .mp-name{font-size:clamp(11px,1.55vw,18px)}
+.mp-price{font-size:clamp(7px,.82vw,10px);color:#4d5359}
+.mp-owner{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:1px solid var(--owner-color);border-radius:5px;padding:1px 3px;font-size:clamp(6px,.72vw,9px);font-weight:800}
+.mp-homes{font-size:clamp(6px,.7vw,9px);font-weight:900;color:#244f38}
+.mp-token{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--token-color);border:2px solid #fff;color:#1b2025;font-size:9px;font-weight:950;box-shadow:0 1px 3px #0007;font-style:normal}
+.mp-center{grid-row:4 / span 7;grid-column:4 / span 7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:clamp(8px,2vw,24px);background:#e4e2d9;color:#24292e;border:1px solid #81847f;gap:clamp(7px,1.4vw,16px)}
+.mp-center-mark{font-size:clamp(8px,1vw,12px);font-weight:850;letter-spacing:.22em;color:#58615b}
+.mp-center h2{font-size:clamp(20px,4vw,43px);line-height:.96;letter-spacing:.07em;margin:0;font-weight:950}
+.mp-center p{font-size:clamp(9px,1.2vw,14px);margin:0;color:#505750}
+.mp-bank-pill{padding:7px 12px;border:1px solid #8b948b;border-radius:999px;font-size:clamp(8px,1vw,11px);font-weight:850;letter-spacing:.08em}
+.mp-center-dice{display:flex;align-items:center;gap:10px;font-size:clamp(15px,2.4vw,26px)}
+.mp-center-dice span{font-size:clamp(25px,4vw,42px)}
+.mp-center-turn{font-size:clamp(8px,1vw,12px);font-weight:900;letter-spacing:.2em;color:#59685d}
+.mp-turn-panel,.mp-assets,.mp-rules{background:var(--panel,#151b25);border:1px solid var(--stroke,#303b4d);border-radius:15px;padding:14px}
+.mp-turn-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mp-turn-top small,.mp-section-title{font-size:10px;letter-spacing:.18em;color:var(--muted);font-weight:900}
+.mp-turn-top h3{margin:4px 0 0;font-size:20px}
+.mp-cash{font-size:clamp(20px,3vw,30px);font-weight:950;font-variant-numeric:tabular-nums}
+.mp-controls{margin-top:12px}
+.mp-action-title{font-size:18px;font-weight:900}
+.mp-action-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.mp-action-buttons button,.mp-asset button{min-height:38px;border-radius:10px;padding:8px 13px;border:1px solid var(--stroke);background:var(--accent);color:#fff;font-weight:800}
+.mp-action-buttons button.secondary,.mp-asset button.secondary{background:transparent;color:var(--text)}
+.mp-action-buttons button.danger{background:#8c343b;border-color:#c55b61}
+.mp-status,.mp-message,.mp-last-card{padding:11px 12px;margin-top:9px;border-radius:10px;background:#232c38;color:var(--text);font-size:13px}
+.mp-last-card{display:flex;gap:8px;flex-direction:column;background:#2c2937}
+.mp-player-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.mp-player-card{min-width:0;padding:11px;border:1px solid var(--stroke);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;gap:5px}
+.mp-player-card.active{border-color:var(--owner-color);box-shadow:inset 0 0 0 1px var(--owner-color)}
+.mp-player-card.bankrupt{opacity:.45}
+.mp-player-head{display:flex;align-items:center;gap:7px;min-width:0}
+.mp-player-head i{width:10px;height:10px;flex:0 0 10px;background:var(--owner-color);border-radius:50%}
+.mp-player-head b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.mp-player-head small{margin-left:auto;font-size:9px;color:var(--muted);font-weight:900}
+.mp-player-card strong{font-size:20px;font-variant-numeric:tabular-nums}
+.mp-player-card>small{font-size:11px;color:var(--muted);line-height:1.4}
+.mp-assets{display:flex;flex-direction:column;gap:8px}
+.mp-section-title{margin-bottom:3px}
+.mp-asset{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--stroke)}
+.mp-asset>span:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mp-asset b{font-size:13px}.mp-asset small{font-size:10px;color:var(--muted)}
+.mp-asset>span:last-child{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.mp-asset button{min-height:30px;padding:5px 8px;font-size:10px}
+.mp-asset button.tiny{background:transparent;color:var(--text)}
+.mp-rules{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:12px;line-height:1.5}
+.mp-rules b{color:var(--text)}
+.mp-end{margin-top:4px}
+@media(max-width:600px){
+  .monopoly-board{min-width:700px}
+  .mp-turn-panel,.mp-assets,.mp-rules{padding:11px}
+  .mp-turn-top h3{font-size:17px}
+  .mp-asset{align-items:flex-start}
+  .mp-asset>span:last-child{max-width:48%}
+  .mp-action-buttons button{flex:1}
+}
+
+.mp-trade{display:flex;flex-direction:column;gap:10px;margin-top:12px;padding:13px;border:1px solid var(--stroke);border-radius:13px;background:var(--panel,#151b25)}
+.mp-trade form{display:flex;flex-direction:column;gap:9px}
+.mp-trade label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--muted);font-weight:750}
+.mp-trade-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mp-trade .field{min-width:0;padding:9px 10px}
+.mp-trade-offer>span{font-size:12px;color:var(--muted)}
+.mp-trade-offer>span b{color:var(--text);font-size:14px}
+@media(max-width:520px){.mp-trade-grid{grid-template-columns:1fr}}
+.mp-space.mortgaged .mp-band{filter:grayscale(1);opacity:.45}
+</style>
 </body>
 </html>

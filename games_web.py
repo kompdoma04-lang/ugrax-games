@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from aiohttp import WSMsgType, web
+from monopoly_engine import create_state as _create_monopoly_state, handle_action as _handle_monopoly_action
 from ludo_engine import (
     LudoRuleError,
     create_state as _create_ludo_state,
@@ -29,7 +30,9 @@ MAX_PLAYERS = 2
 PARTY_MAX_PLAYERS = 8
 PARTY_GAMES = {"mafia"}
 THREE_PLAYER_GAMES = {"colorwheel", "blackwhite"}
-LUDO_GAMES = {"ludo"}
+LUDO_GAMES = set()  # Ludo has been replaced in the catalogue.
+MONOPOLY_GAMES = {"monopoly"}
+MONOPOLY_MAX_PLAYERS = 6
 COLLAB_GAMES = {"canvas"}
 LOBBY_GAMES = {"lobby"}
 SKRIBBL_GAMES = {"skribbl"}
@@ -179,6 +182,8 @@ def _initial_game_state(game):
             "picks": {}, "scores": {}, "result_color": None,
             "round_picks": {},
         }
+    if game in MONOPOLY_GAMES:
+        return {"phase": "lobby"}
     if game == "ludo":
         return {"phase": "lobby", "order": [], "turn": None, "dice": None, "tokens": {}, "last_message": "", "last_roll": None}
     if game == "territory":
@@ -238,6 +243,7 @@ def _new_room(game):
         "max_players": (
             SKRIBBL_DEFAULT_SETTINGS["players"] if game in SKRIBBL_GAMES
             else PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES)
+            else MONOPOLY_MAX_PLAYERS if game in MONOPOLY_GAMES
             else 4 if game in LUDO_GAMES else (3 if game in THREE_PLAYER_GAMES else MAX_PLAYERS)
         ),
         "started": False,
@@ -254,7 +260,7 @@ def _new_room(game):
 
 def _switch_room_game(room, game):
     """Restart the current room as another game without changing its players or invite code."""
-    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES | LOBBY_GAMES | SKRIBBL_GAMES
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | MONOPOLY_GAMES | COLLAB_GAMES | LOBBY_GAMES | SKRIBBL_GAMES
     if game not in allowed:
         return "Неизвестная игра."
     if room.get("ai_mode"):
@@ -270,6 +276,7 @@ def _switch_room_game(room, game):
     capacity = (
         SKRIBBL_DEFAULT_SETTINGS["players"] if game in SKRIBBL_GAMES
         else PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES)
+        else MONOPOLY_MAX_PLAYERS if game in MONOPOLY_GAMES
         else 4 if game in LUDO_GAMES
         else 3 if game in THREE_PLAYER_GAMES
         else MAX_PLAYERS
@@ -496,7 +503,7 @@ def _safe_state(room, player_id):
         "finished": room["finished"],
         "ai_mode": bool(room.get("ai_mode")),
         "solo_ai_mode": bool(room.get("solo_ai_mode")),
-        "min_players": 2 if game == "memory" else 1,
+        "min_players": 2 if game in ({"memory"} | MONOPOLY_GAMES) else 1,
         "max_players": room.get("max_players", MAX_PLAYERS),
         "rematch_ready": list(room.get("rematch_ready", [])),
         "state": state,
@@ -1552,14 +1559,23 @@ def _advance_ai(room):
     room["last_active"] = _now()
 
 
+def _start_monopoly(room):
+    if not 2 <= len(room["players"]) <= MONOPOLY_MAX_PLAYERS:
+        return "Для Монополии нужно от 2 до 6 игроков."
+    room["state"] = _create_monopoly_state(room["players"])
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+
+
 async def _handle_create(ws, data, name):
     game = str(data.get("game", ""))
-    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES | LOBBY_GAMES | SKRIBBL_GAMES
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | MONOPOLY_GAMES | COLLAB_GAMES | LOBBY_GAMES | SKRIBBL_GAMES
     if game not in allowed:
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
     vs_ai = bool(data.get("vs_ai"))
-    if vs_ai and game in {"colorwheel", "ludo", "territory", "lobby", "skribbl"}:
+    if vs_ai and game in {"colorwheel", "ludo", "monopoly", "territory", "lobby", "skribbl"}:
         await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
         return None
 
@@ -1656,7 +1672,7 @@ async def _handle_join(ws, data, name):
             await _send(ws, {"type": "error", "message": "Это закрытая комната для игры с ИИ."})
             return None
 
-        if room["game"] in (TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) and room["started"]:
+        if room["game"] in (TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | MONOPOLY_GAMES | SKRIBBL_GAMES) and room["started"]:
             await _send(ws, {"type": "error", "message": "Эта игра уже началась. Новые игроки могут войти до старта партии."})
             return None
 
@@ -1841,6 +1857,8 @@ async def _handle_room_action(room, player_id, action, data):
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
                 room["finished"] = False
                 room["started"] = True
+            elif room["game"] in MONOPOLY_GAMES:
+                _start_monopoly(room)
             elif room["game"] == "ludo":
                 _start_ludo(room)
             elif room["game"] == "territory":
@@ -1881,7 +1899,7 @@ async def _handle_room_action(room, player_id, action, data):
         room["last_active"] = _now()
         return None
 
-    if room["game"] in (TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) and action == "start_party":
+    if room["game"] in (TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | MONOPOLY_GAMES | SKRIBBL_GAMES) and action == "start_party":
         if room.get("host") != player_id:
             return "Начать игру может только создатель комнаты."
         if room["started"]:
@@ -1889,6 +1907,8 @@ async def _handle_room_action(room, player_id, action, data):
         humans = [p for p in room["players"] if not p.get("bot")]
         if room["game"] == "memory" and len(humans) < 2:
             return "Для игры «Память» нужен второй игрок. Пригласи друга по ссылке."
+        if room["game"] in MONOPOLY_GAMES and len(humans) < 2:
+            return "Для «Монополии» нужно минимум 2 игрока. Пригласи друга по ссылке."
         solo_bot_counts = {
             "ttt": 1, "rps": 1, "dice": 1, "coin": 1, "animal": 1,
             "mafia": 3, "crocodile": 1, "spy": 2, "four": 1,
@@ -1923,6 +1943,10 @@ async def _handle_room_action(room, player_id, action, data):
             room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
             room["started"] = True
             room["finished"] = False
+        elif game in MONOPOLY_GAMES:
+            error = _start_monopoly(room)
+            if error:
+                return error
         elif game == "ludo":
             _start_ludo(room)
         elif game == "memory":
@@ -2054,6 +2078,19 @@ async def _handle_room_action(room, player_id, action, data):
     players = room["players"]
     state = room["state"]
     role = next(i for i, p in enumerate(players) if p["id"] == player_id)
+
+    if room["game"] in MONOPOLY_GAMES:
+        outcome = _handle_monopoly_action(state, player_id, action, data)
+        if isinstance(outcome, str):
+            return outcome
+        if isinstance(outcome, dict) and outcome.get("result"):
+            result = outcome["result"]
+            if result.get("winner"):
+                _set_result(room, result["winner"], text=result.get("text", "Партия завершена."))
+            else:
+                _set_result(room, draw=True, text=result.get("text", "Партия завершена."))
+        room["last_active"] = _now()
+        return None
 
     if room["game"] in SKRIBBL_GAMES:
         if action == "skribbl_choose":
