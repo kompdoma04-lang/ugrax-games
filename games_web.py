@@ -2755,10 +2755,15 @@ async def games_websocket(request):
                         # Drawing is rendered locally immediately. Send compact batches
                         # to peers without blocking the room lock on network writes.
                         lines = outcome.get("draw_lines") or [outcome.get("draw_line")]
-                        payload = {"type": "draw_lines", "lines": lines}
+                        payload = {
+                            "type": "draw_lines",
+                            "lines": lines,
+                            "from": current_player,
+                        }
                         for participant in tuple(room["players"]):
-                            if participant.get("id") != current_player:
-                                _schedule_send(participant.get("ws"), payload)
+                            if room.get("game") != "canvas" and participant.get("id") == current_player:
+                                continue
+                            _schedule_send(participant.get("ws"), payload)
                         if room.get("game") == "crocodile":
                             croc_state = room["state"]
                             croc_visible_after_ai = (

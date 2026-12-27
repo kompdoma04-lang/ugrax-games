@@ -44,8 +44,8 @@
 @media(max-width:620px){.sea-battle-layout{grid-template-columns:1fr;max-width:390px;gap:10px}.sea-board-card{padding:12px}.sea-board-card .sea-grid{width:min(100%,300px)}.sea-placement-card{padding:13px}.sea-board-top h3{font-size:15px}}.score-chip{border:1px solid var(--stroke);border-radius:999px;padding:7px 11px;color:#d9def0;background:#171e2b}
 .memory-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;max-width:460px;margin:18px auto}.memory-tile{aspect-ratio:1;border:1px solid #3b4660;background:#1a2231;border-radius:14px;color:#fff;font-size:clamp(22px,5vw,36px)}.memory-tile:disabled{opacity:1;cursor:default}.mini-stat{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0;color:#cbd4e6}.mini-stat span{background:#1b2333;border:1px solid var(--stroke);border-radius:11px;padding:8px 12px}.big-number{font-size:clamp(42px,8vw,72px);font-weight:900;text-align:center;color:#b9aaff;margin:18px 0}.party-box{border:1px solid var(--stroke);background:#151d2b;border-radius:16px;padding:14px;margin:12px 0}.party-roster{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}.role-card{border:1px solid #6e61bd;background:#211e3b;border-radius:16px;padding:18px;text-align:center;margin:14px 0}.role-card b{display:block;font-size:25px;margin:6px 0}.alive-list{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.alive-pill{padding:7px 10px;border:1px solid var(--stroke);border-radius:999px;background:#1a2231}.alive-pill.dead{opacity:.45;text-decoration:line-through}.draw-canvas{display:block;width:100%;max-width:900px;aspect-ratio:16/9;background:#f4f4f4;border-radius:14px;touch-action:none;border:1px solid #48536a;margin:12px auto}.draw-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:10px 0}.color-dot{width:30px;height:30px;border-radius:50%;border:2px solid #77839b}.color-dot.active{outline:2px solid white;outline-offset:2px}
 .shared-canvas-wrap{position:relative;width:100%;max-width:900px;aspect-ratio:16/9;margin:12px auto;overflow:hidden;border:1px solid #48536a;border-radius:14px;background:#f4f4f4;box-shadow:0 12px 30px #0003;touch-action:none}
-.shared-canvas-wrap .draw-canvas{position:absolute;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;margin:0;border:0;border-radius:0;background:transparent;touch-action:none}
-.shared-preview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.shared-canvas-wrap .draw-canvas{position:absolute;z-index:1;inset:0;width:100%;height:100%;max-width:none;aspect-ratio:auto;margin:0;border:0;border-radius:0;background:transparent;touch-action:none!important;pointer-events:auto!important;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.shared-preview{position:absolute;z-index:2;inset:0;width:100%;height:100%;pointer-events:none!important}
 .shared-toolbar{max-width:950px;margin:12px auto;padding:13px;border:1px solid #35445e;border-radius:16px;background:linear-gradient(145deg,#172235,#101827);box-shadow:0 10px 25px #0003}
 .shared-tool-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
 .shared-tool{border:1px solid #465574;border-radius:11px;padding:9px 12px;background:#202b40;color:#eaf0ff;font-weight:750}
@@ -1648,12 +1648,14 @@ function handleMessage(m){
       renderRoom();
     }else if(currentGame==='skribbl'&&previousState&&previousState.state?.phase==='drawing'&&m.state?.phase==='drawing'&&previousState.state?.drawer===m.state?.drawer&&previousState.state?.round===m.state?.round){
       updateSkribblLiveState(m.state,previousState.state);
+    }else if(currentGame==='canvas'&&previousState&&m.state){
+      updateSharedCanvasLiveState(m.state,previousState.state||{});
     }else if(!currentGame||MULTIPLAYER_GAMES.includes(currentGame)){
       currentGame=m.game||currentGame;
       if(!$('gamePanel').classList.contains('hidden'))renderRoom();
     }
     return;
-  }if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else if(currentGame==='skribbl'){trackSkribblLines([m.line]);drawSkribblLine(m.line)}else drawCrocLine(m.line);return}if(m.type==='draw_lines'){const lines=Array.isArray(m.lines)?m.lines:[];if(currentGame==='skribbl')trackSkribblLines(lines);for(const line of lines){if(currentGame==='canvas')drawSharedLine(line);else if(currentGame==='skribbl')drawSkribblLine(line);else drawCrocLine(line);}return}if(m.type==='clear_canvas'){if(currentGame==='skribbl'&&roomState?.state){roomState.state.strokes=[];redrawSkribblCanvas(roomState.state)}else{['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}})}return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;$('magicAskButton')?.removeAttribute('disabled');return}}
+  }if(m.type==='draw_line'){if(currentGame==='canvas'){if(roomState?.state){roomState.state.strokes=roomState.state.strokes||[];roomState.state.strokes.push(m.line)}if(m.from!==playerId)drawSharedLine(m.line)}else if(currentGame==='skribbl'){trackSkribblLines([m.line]);drawSkribblLine(m.line)}else drawCrocLine(m.line);return}if(m.type==='draw_lines'){const lines=Array.isArray(m.lines)?m.lines:[];if(currentGame==='canvas'){if(roomState?.state){roomState.state.strokes=roomState.state.strokes||[];roomState.state.strokes.push(...lines)}if(m.from!==playerId)for(const line of lines)drawSharedLine(line)}else{if(currentGame==='skribbl')trackSkribblLines(lines);for(const line of lines){if(currentGame==='skribbl')drawSkribblLine(line);else drawCrocLine(line);}}return}if(m.type==='clear_canvas'){if(currentGame==='canvas'&&roomState?.state){roomState.state.strokes=[];redrawSharedCanvas(roomState.state)}else if(currentGame==='skribbl'&&roomState?.state){roomState.state.strokes=[];redrawSkribblCanvas(roomState.state)}else{['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}})}return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;$('magicAskButton')?.removeAttribute('disabled');return}}
 async function copyText(text){
   try{
     if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}
@@ -2477,10 +2479,19 @@ function renderSharedCanvas(s){
   if(!c||!preview)return;
   const ctx=preview.getContext('2d');
   if(!ctx)return;
-  c.style.touchAction='none';
-  c.style.pointerEvents='auto';
+  c.style.setProperty('touch-action','none','important');
+  c.style.setProperty('pointer-events','auto','important');
+  c.style.setProperty('user-select','none','important');
+  c.style.setProperty('-webkit-user-select','none','important');
+  c.style.zIndex='1';
   const wrap=c.closest('.shared-canvas-wrap');
-  if(wrap)wrap.style.touchAction='none';
+  if(wrap){
+    wrap.style.touchAction='none';
+    wrap.style.setProperty('touch-action','none','important');
+    wrap.style.userSelect='none';
+  }
+  preview.style.pointerEvents='none';
+  preview.style.zIndex='2';
   (s.strokes||[]).forEach(drawSharedLine);
 
   const lineBatcher=createLineBatcher();
@@ -2578,15 +2589,21 @@ function renderSharedCanvas(s){
   function onMouseUp(e){if(!drawing)return;e.preventDefault();finishAt(pointFrom(e.clientX,e.clientY));}
   function onTouchMove(e){
     if(!drawing||!e.touches||!e.touches.length)return;
-    e.preventDefault();const t=e.touches[0];applyMove(pointFrom(t.clientX,t.clientY));
+    const touch=Array.from(e.touches).find(item=>item.identifier===activePointerId);
+    if(!touch)return;
+    e.preventDefault();applyMove(pointFrom(touch.clientX,touch.clientY));
   }
   function onTouchEnd(e){
     if(!drawing)return;
+    const touch=Array.from(e.changedTouches||[]).find(item=>item.identifier===activePointerId);
+    if(!touch&&e.type!=='touchcancel')return;
     e.preventDefault();
-    const t=e.changedTouches&&e.changedTouches[0];
-    finishAt(t?pointFrom(t.clientX,t.clientY):lastPoint);
+    finishAt(touch?pointFrom(touch.clientX,touch.clientY):lastPoint);
   }
   const onPointerDown=e=>{
+    // On touchscreens use native Touch Events below. Some Android WebViews expose
+    // PointerEvent but fail to deliver a complete pointermove sequence.
+    if(e.pointerType==='touch')return;
     if(e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;
     e.preventDefault();
     const point=pointFrom(e.clientX,e.clientY);
@@ -2597,14 +2614,14 @@ function renderSharedCanvas(s){
     if(e.button!==0)return;e.preventDefault();begin(pointFrom(e.clientX,e.clientY),'mouse','mouse');
   };
   const onTouchStart=e=>{
-    if(!e.touches||e.touches.length!==1)return;e.preventDefault();
-    const t=e.touches[0];begin(pointFrom(t.clientX,t.clientY),'touch','touch');
+    if(drawing||!e.changedTouches||!e.changedTouches.length)return;
+    const t=e.changedTouches[0];e.preventDefault();
+    begin(pointFrom(t.clientX,t.clientY),t.identifier,'touch');
   };
   if('PointerEvent' in window)c.addEventListener('pointerdown',onPointerDown,{passive:false});
-  else{
-    c.addEventListener('mousedown',onMouseDown,{passive:false});
-    c.addEventListener('touchstart',onTouchStart,{passive:false});
-  }
+  else c.addEventListener('mousedown',onMouseDown,{passive:false});
+  c.addEventListener('touchstart',onTouchStart,{passive:false});
+  // Native Touch Events are registered even when PointerEvent exists.
   sharedCanvasCleanup=()=>{
     finishAt(lastPoint);
     c.removeEventListener('pointerdown',onPointerDown);
@@ -2612,6 +2629,23 @@ function renderSharedCanvas(s){
     c.removeEventListener('touchstart',onTouchStart);
     removeWindowTracking();
   };
+}
+function redrawSharedCanvas(state){
+  const canvas=$('sharedCanvas');if(!canvas)return;
+  const ctx=canvas.getContext('2d');if(!ctx)return;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  (state?.strokes||[]).forEach(drawSharedLine);
+}
+function updateSharedCanvasLiveState(next,previous){
+  const oldStrokes=Array.isArray(previous?.strokes)?previous.strokes:[];
+  const newStrokes=Array.isArray(next?.strokes)?next.strokes:[];
+  const playersMarkup=(roomState.players||[]).map(p=>'<span class="player '+(p.id===roomState.you?'me':'')+'">'+escapeHtml(p.name)+(p.bot?' · 🤖 ИИ':'')+(p.id===roomState.you?' · ты':'')+(p.alive===false?' · выбыл':'')+(p.online?'':' · не в сети')+'</span>').join('');
+  if(playersMarkup!==lastPlayersMarkup){$('players').innerHTML=playersMarkup;lastPlayersMarkup=playersMarkup;}
+  if(newStrokes.length>=oldStrokes.length){
+    for(let i=oldStrokes.length;i<newStrokes.length;i++)drawSharedLine(newStrokes[i]);
+  }else{
+    redrawSharedCanvas(next);
+  }
 }
 function setSharedColor(color){
   sharedColor=color;if(sharedTool==='eraser')setSharedTool('pen');
