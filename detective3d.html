@@ -19,7 +19,9 @@
 #panel h2{margin:0 30px 8px 0;font-size:18px}#panel p{margin:0;color:#c3cedd;line-height:1.5;font-size:13px}#close{position:absolute;right:10px;top:9px;border:0;background:#ffffff14;color:#fff;border-radius:10px;width:32px;height:32px;font-size:20px}
 #notice{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);z-index:20;padding:10px 15px;max-width:90vw;text-align:center;display:none}
 #loading{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 35%,#242044,#080b12 70%);text-align:center;padding:28px}
-#crosshair{position:fixed;z-index:4;left:50%;top:50%;width:7px;height:7px;margin:-3px;border:1px solid #fff9;border-radius:50%;box-shadow:0 0 8px #000;pointer-events:none}\n#lookHelp{position:fixed;right:15px;bottom:calc(env(safe-area-inset-bottom) + 34px);z-index:4;color:#e1e8f4a8;font-size:10px;pointer-events:none}\n#loading h1{font-size:25px;margin:0 0 9px;letter-spacing:.05em}#loading p{color:var(--muted);max-width:320px;line-height:1.5}
+#crosshair{position:fixed;z-index:4;left:50%;top:50%;width:7px;height:7px;margin:-3px;border:1px solid #fff9;border-radius:50%;box-shadow:0 0 8px #000;pointer-events:none}
+#lookHelp{position:fixed;right:15px;bottom:calc(env(safe-area-inset-bottom) + 34px);z-index:4;color:#e1e8f4a8;font-size:10px;pointer-events:none}
+#loading h1{font-size:25px;margin:0 0 9px;letter-spacing:.05em}#loading p{color:var(--muted);max-width:320px;line-height:1.5}
 #loading button{border:1px solid var(--line);border-radius:13px;padding:12px 18px;background:#1b2435;color:white;font-weight:750}
 @media(min-width:760px){#stick{left:35px;bottom:30px}#interact{right:35px;bottom:35px}#panel{left:auto;right:24px;bottom:100px;width:360px}}
 </style>
@@ -27,7 +29,9 @@
 <body>
 <div id="scene"></div>
 <div id="top"><div class="glass brand">UGRAX <span style="color:#a99aff">/ DETECTIVE</span></div><div class="glass progress">УЛИКИ <b id="count">0 / 4</b></div></div>
-<div id="hint" class="glass">Двигайся джойстиком. Свайп справа — обзор.</div>\n<div id="crosshair"></div>\n<div id="lookHelp">СВАЙП — ОБЗОР</div>
+<div id="hint" class="glass">Двигайся джойстиком. Свайп справа — обзор.</div>
+<div id="crosshair"></div>
+<div id="lookHelp">СВАЙП — ОБЗОР</div>
 <div id="stick"><div id="nub"></div></div>
 <button id="interact">Осмотреть</button>
 <div id="panel" class="glass"><button id="close">×</button><h2 id="clueTitle">Улика</h2><p id="clueText"></p></div>
@@ -47,8 +51,10 @@
  const votePanel=document.getElementById("votePanel"),voteText=document.getElementById("voteText"),voteChoices=document.getElementById("voteChoices"),resultPanel=document.getElementById("resultPanel"),resultTitle=document.getElementById("resultTitle"),resultText=document.getElementById("resultText");
  let suspects=[],proposal=null;
  let ws,scene,camera,renderer,clock,localId=null,clues=[],found=new Set(),players=new Map(),objects=[],nearest=-1,opened=false;
- let moveX=0,moveY=0,lastSend=0,toastTimer=null,stickPointer=null,lookPointer=null,mouseLocked=false,yaw=0,pitch=0;\n const self={x:0,z:6};
- const positions=[[-4.2,-2.4],[3.8,-3.2],[-3.6,3.4],[4,3.0]];\n const obstacles=[{x:-4.2,z:-2.4,w:2.55,d:2.0},{x:-3.6,z:3.4,w:2.55,d:1.35},{x:4,z:3,w:2.45,d:.95},{x:0,z:5.9,w:3.25,d:.9}];
+ let moveX=0,moveY=0,lastSend=0,toastTimer=null,stickPointer=null,lookPointer=null,mouseLocked=false,yaw=0,pitch=0;
+ const self={x:0,z:6};
+ const positions=[[-4.2,-2.4],[3.8,-3.2],[-3.6,3.4],[4,3.0]];
+ const obstacles=[{x:-4.2,z:-2.4,w:2.55,d:2.0},{x:-3.6,z:3.4,w:2.55,d:1.35},{x:4,z:3,w:2.45,d:.95},{x:0,z:5.9,w:3.25,d:.9}];
  const keys={};
  function toast(s){notice.textContent=s;notice.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>notice.style.display="none",2100);}
  function fail(s){loadingText.textContent=s;retry.style.display="inline-block";}
