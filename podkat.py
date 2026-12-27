@@ -678,6 +678,55 @@ async def get_inline_results(query: InlineQuery):
     return [_article(f"act_{gid}", action_emoji + " " + action_label,
         f"@{sender_username} → @{target}", text, _keyboard(gid))]
 
+def _action_past_form(label):
+    """Преобразует название действия в естественную форму прошедшего времени."""
+    phrase = (label or "").strip()
+    if not phrase:
+        return "выполнил(а) действие"
+
+    irregular = {
+        "дать пять": "дал(а) пять",
+        "пожать руку": "пожал(а) руку",
+        "обнять": "обнял(а)",
+        "поцеловать": "поцеловал(а)",
+        "поклониться": "поклонился(ась)",
+        "признаться в симпатии": "признался(ась) в симпатии",
+        "улыбнуться": "улыбнулся(ась)",
+        "рассмеяться": "рассмеялся(ась)",
+        "спеть песню": "спел(а) песню",
+        "прочитать стих": "прочитал(а) стих",
+        "сделать комплимент": "сделал(а) комплимент",
+    }
+    normalized = phrase.lower()
+    if normalized in irregular:
+        return irregular[normalized]
+
+    words = phrase.split()
+    verb = words[0]
+    rest = " ".join(words[1:])
+    lower_verb = verb.lower()
+
+    # Частые модели русских глаголов в прошедшем времени.
+    if lower_verb.endswith("овать"):
+        past = verb[:-4] + "овал(а)"
+    elif lower_verb.endswith("евать"):
+        past = verb[:-4] + "евал(а)"
+    elif lower_verb.endswith("ить"):
+        past = verb[:-2] + "ил(а)"
+    elif lower_verb.endswith("ать"):
+        past = verb[:-2] + "ал(а)"
+    elif lower_verb.endswith("ять"):
+        past = verb[:-2] + "ял(а)"
+    elif lower_verb.endswith("еть"):
+        past = verb[:-2] + "ел(а)"
+    elif lower_verb.endswith("нуть"):
+        past = verb[:-3] + "нул(а)"
+    else:
+        return f"выполнил(а) действие «{phrase.lower()}»"
+
+    return f"{past} {rest}".strip()
+
+
 async def action_callback(call: CallbackQuery):
     parts = (call.data or "").split(":")
     if len(parts) != 3 or parts[1] not in ("yes", "no"):
@@ -722,20 +771,19 @@ async def action_callback(call: CallbackQuery):
     responder = call.from_user.full_name or call.from_user.username or "Пользователь"
     if choice == "yes":
         if target:
-            # Короткий единый формат для всех адресных действий:
-            # эмодзи | отправитель: действие → получатель
             action_parts = action.split(" ", 1)
             if len(action_parts) == 2 and action_parts[0]:
                 action_emoji, action_label = action_parts
             else:
                 action_emoji, action_label = "✨", action
-            text = f"{action_emoji} | {sender_username}: {action_label} → @{target}"
+            past_action = _action_past_form(action_label)
+            text = f"{action_emoji} | {sender_username} {past_action} → @{target}"
         else:
             action_lower = action.lower()
             if "объятие" in action_lower:
-                text = f"🫂 | {sender_username} обнял {responder}"
+                text = f"🫂 | {sender_username} обнял(а) {responder}"
             else:
-                text = f"😘 | {sender_username} поцеловал {responder}"
+                text = f"😘 | {sender_username} поцеловал(а) {responder}"
         await call.answer("Принято! 🎉")
     else:
         if target:
