@@ -3270,17 +3270,20 @@ let reactionPhase='ready',reactionStarted=0,reactionAiMs=0;
 function setReactionStage(go,message){
   const area=$('gameArea'),box=$('reactionBox');
   if(!area||!box)return;
-  area.style.background=go?'#176b43':'#8f2638';
-  area.style.borderRadius='18px';
-  area.style.padding='18px';
-  area.style.transition='background .15s ease';
-  box.style.background='transparent';
+  area.style.background='transparent';
+  area.style.padding='0';
+  area.style.borderRadius='';
+  box.style.background=go?'#176b43':'#8f2638';
   box.style.color='#fff';
+  box.style.padding='42px 12px';
   box.style.minHeight='150px';
+  box.style.boxSizing='border-box';
   box.style.display='grid';
   box.style.placeItems='center';
   box.style.textAlign='center';
   box.style.fontWeight='700';
+  box.style.borderRadius='18px';
+  box.style.transition='background .15s ease';
   box.textContent=message;
 }
 function renderReaction(){
