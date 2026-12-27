@@ -165,34 +165,86 @@
  function makePlayer(p,isLocal){
   if(isLocal)return null;
   const group=new THREE.Group();
-  const cloth=new THREE.MeshStandardMaterial({color:0x344c68,roughness:.82});
-  const coat=new THREE.MeshStandardMaterial({color:0x273b55,roughness:.78});
-  const skin=new THREE.MeshStandardMaterial({color:0xc99d7d,roughness:.9});
-  const hair=new THREE.MeshStandardMaterial({color:0x29252a,roughness:.95});
-  const shoe=new THREE.MeshStandardMaterial({color:0x171b23,roughness:.9});
-  function part(geo,material,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;}
-  // Human silhouette: head, neck, shaped torso, jacket, arms, hands, legs and shoes.
-  part(new THREE.SphereGeometry(.205,20,16),skin,0,1.52,0,1,1.12,.94);
-  part(new THREE.SphereGeometry(.213,18,12,0,Math.PI*2,0,Math.PI*.62),hair,0,1.61,-.012,1.02,1.0,1.0);
-  part(new THREE.BoxGeometry(.105,.18,.12),skin,0,1.30,0);
-  part(new THREE.CapsuleGeometry(.245,.43,5,12),coat,0,.91,0,1.12,1.05,.82);
-  part(new THREE.BoxGeometry(.12,.43,.035),new THREE.MeshStandardMaterial({color:0x9aacc0,roughness:.8}),0,.94,.205);
-  const leftArm=new THREE.Group();leftArm.position.set(-.29,1.12,0);group.add(leftArm);
-  const rightArm=new THREE.Group();rightArm.position.set(.29,1.12,0);group.add(rightArm);
-  for(const [pivot,side] of [[leftArm,-1],[rightArm,1]]){
-   const upper=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.29,4,8),coat);upper.position.set(side*.025,-.22,0);upper.rotation.z=side*-.12;upper.castShadow=true;pivot.add(upper);
-   const fore=new THREE.Mesh(new THREE.CapsuleGeometry(.072,.25,4,8),cloth);fore.position.set(side*.045,-.49,.015);fore.rotation.z=side*-.08;fore.castShadow=true;pivot.add(fore);
-   const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),skin);hand.position.set(side*.05,-.65,.02);hand.castShadow=true;pivot.add(hand);
+  // Distinct detective outfits are selected deterministically from the Telegram player id.
+  const seed=String(p.id||p.name||"guest").split("").reduce((a,c)=>((a*31+c.charCodeAt(0))>>>0),7);
+  const palettes=[
+   {coat:0x263b55,shirt:0xd9e0e8,pants:0x202a38,tie:0x9c7658,hair:0x29252a},
+   {coat:0x554039,shirt:0xe4d8c6,pants:0x343039,tie:0x78628f,hair:0x30251e},
+   {coat:0x354c45,shirt:0xd9e2d9,pants:0x26312d,tie:0x9b694c,hair:0x49362c},
+   {coat:0x454451,shirt:0xe0dce8,pants:0x292936,tie:0x66849a,hair:0x24232a}
+  ];
+  const palette=palettes[seed%palettes.length];
+  const mat=(color,rough=.82,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+  const coatMat=mat(palette.coat,.86),shirtMat=mat(palette.shirt,.9),pantsMat=mat(palette.pants,.9),tieMat=mat(palette.tie,.65),skinMat=mat(seed%3===0?0xd4a887:seed%3===1?0xb98262:0xe0b99a,.92),hairMat=mat(palette.hair,.96),shoeMat=mat(0x171a20,.68,.05);
+  const metalMat=mat(0xb7a078,.32,.72),eyeMat=mat(0xeee9df,.45),irisMat=mat(0x3d4a52,.38);
+  function mesh(parent,geo,material,x,y,z,sx=1,sy=1,sz=1){
+   const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
   }
+  // Shoes and articulated legs.
   const legs=[];
   for(const side of [-1,1]){
-   const leg=new THREE.Group();leg.position.set(side*.13,.68,0);group.add(leg);legs.push(leg);
-   const thigh=new THREE.Mesh(new THREE.CapsuleGeometry(.105,.28,4,8),cloth);thigh.position.y=-.19;thigh.castShadow=true;leg.add(thigh);
-   const lower=new THREE.Mesh(new THREE.CapsuleGeometry(.083,.24,4,8),cloth);lower.position.set(0,-.43,0);lower.castShadow=true;leg.add(lower);
-   const boot=new THREE.Mesh(new THREE.BoxGeometry(.17,.11,.29),shoe);boot.position.set(0,-.59,.07);boot.castShadow=true;leg.add(boot);
+   const hip=new THREE.Group();hip.position.set(side*.135,.78,0);group.add(hip);legs.push(hip);
+   mesh(hip,new THREE.CapsuleGeometry(.105,.31,4,9),pantsMat,0,-.19,0,1,1,.95);
+   const knee=new THREE.Group();knee.position.set(0,-.39,0);hip.add(knee);
+   mesh(knee,new THREE.CapsuleGeometry(.083,.29,4,9),pantsMat,0,-.15,0);
+   mesh(knee,new THREE.SphereGeometry(.055,12,10),skinMat,0,-.32,0,.8,.65,.8);
+   mesh(knee,new THREE.BoxGeometry(.19,.12,.34),shoeMat,0,-.43,.075);
+   mesh(knee,new THREE.BoxGeometry(.195,.035,.32),mat(0x343942,.72),0,-.495,.075);
+   hip.userData.knee=knee;
   }
-  group.userData.limbs={leftArm,rightArm,legs};
-  const tag=makeLabel(p.name||"Напарник");tag.scale.set(1.9,.47,1);tag.position.y=2.02;group.add(tag);
+  // Tailored jacket and visible shirt front.
+  mesh(group,new THREE.CapsuleGeometry(.255,.47,6,14),coatMat,0,1.12,0,1.13,1.0,.83);
+  mesh(group,new THREE.BoxGeometry(.205,.48,.035),shirtMat,0,1.13,.218);
+  mesh(group,new THREE.BoxGeometry(.045,.44,.018),tieMat,0,1.14,.244,.9,1,.8);
+  const lapelMat=mat(palette.coat===0x263b55?0x405773:palette.coat===0x554039?0x73594c:palette.coat===0x354c45?0x4d685e:0x5c5b6e,.88);
+  for(const side of [-1,1]){
+   const lapel=mesh(group,new THREE.BoxGeometry(.105,.29,.035),lapelMat,side*.105,1.27,.232,1,.72,1);
+   lapel.rotation.z=side*-.22;
+   for(let j=0;j<3;j++)mesh(group,new THREE.SphereGeometry(.018,8,8),metalMat,side*.17,.98-j*.105,.213);
+  }
+  // Neck, ears, head, facial features and hairstyle.
+  mesh(group,new THREE.CylinderGeometry(.075,.09,.16,12),skinMat,0,1.53,0);
+  mesh(group,new THREE.SphereGeometry(.19,22,18),skinMat,0,1.72,.012,1,1.15,.94);
+  for(const side of [-1,1]){
+   mesh(group,new THREE.SphereGeometry(.047,12,10),skinMat,side*.185,1.72,0,.7,1,.65);
+   mesh(group,new THREE.SphereGeometry(.036,12,10),eyeMat,side*.073,1.755,.174,1,.78,.42);
+   mesh(group,new THREE.SphereGeometry(.019,10,8),irisMat,side*.073,1.755,.19,1,1,.5);
+   const brow=mesh(group,new THREE.BoxGeometry(.075,.018,.018),hairMat,side*.073,1.802,.178);
+   brow.rotation.z=side*-.08;
+  }
+  mesh(group,new THREE.ConeGeometry(.035,.105,8),skinMat,0,1.705,.205,1,1,.8).rotation.x=Math.PI/2;
+  mesh(group,new THREE.BoxGeometry(.075,.012,.018),mat(0x80584f,.9),0,1.635,.174);
+  // Hair cap and side locks, with a different silhouette for each player.
+  const hairStyle=seed%3;
+  mesh(group,new THREE.SphereGeometry(.197,20,12,0,Math.PI*2,0,Math.PI*.56),hairMat,0,1.82,-.012,1.04,1.02,1.02);
+  if(hairStyle===0){
+   mesh(group,new THREE.BoxGeometry(.22,.055,.16),hairMat,0,1.86,.075,1,.7,1);
+  }else if(hairStyle===1){
+   mesh(group,new THREE.SphereGeometry(.115,14,10),hairMat,0,1.88,-.105,1.25,.65,1.1);
+   mesh(group,new THREE.BoxGeometry(.075,.17,.12),hairMat,-.16,1.73,-.005);
+  }else{
+   mesh(group,new THREE.SphereGeometry(.12,14,10),hairMat,0,1.89,-.06,1.2,.7,1.15);
+   mesh(group,new THREE.BoxGeometry(.08,.14,.12),hairMat,.16,1.75,-.015);
+  }
+  // Arms are separate shoulder pivots so they swing naturally while walking.
+  const arms=[];
+  for(const side of [-1,1]){
+   const arm=new THREE.Group();arm.position.set(side*.29,1.36,0);group.add(arm);arms.push(arm);
+   mesh(arm,new THREE.SphereGeometry(.105,12,10),coatMat,0,-.04,0,1,1,.95);
+   mesh(arm,new THREE.CapsuleGeometry(.083,.29,4,9),coatMat,side*.018,-.245,0,1,1,.95).rotation.z=side*-.06;
+   const elbow=new THREE.Group();elbow.position.set(side*.025,-.43,0);arm.add(elbow);
+   mesh(elbow,new THREE.CapsuleGeometry(.071,.25,4,9),coatMat,side*.012,-.13,0);
+   mesh(elbow,new THREE.CylinderGeometry(.073,.073,.035,12),shirtMat,side*.012,-.27,0);
+   mesh(elbow,new THREE.SphereGeometry(.073,12,10),skinMat,side*.012,-.34,.005);
+   // Thumb gives the hand a readable silhouette at game distance.
+   mesh(elbow,new THREE.CapsuleGeometry(.022,.055,3,6),skinMat,side*-.045,-.33,.045,1,1,.8).rotation.z=side*.65;
+   arm.userData.elbow=elbow;
+  }
+  // Small detective badge on the chest.
+  const badge=mesh(group,new THREE.CylinderGeometry(.045,.045,.012,20),metalMat,-.16,1.22,.255);
+  badge.rotation.x=Math.PI/2;
+  const tag=makeLabel(p.name||"Напарник");tag.scale.set(1.75,.44,1);tag.position.y=2.12;group.add(tag);
+  group.userData.rig={legs,arms};
   group.position.set(p.x||0,0,p.z||0);scene.add(group);return group;
  }
  function upsertPlayer(p){
@@ -230,7 +282,7 @@
    if(len>.04){const speed=3.25,dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*speed*dt,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*speed*dt;const nx=self.x+dx,nz=self.z+dz;if(!blocked(nx,self.z))self.x=nx;if(!blocked(self.x,nz))self.z=nz;}
   }
   camera.position.set(self.x,1.68,self.z);camera.rotation.order="YXZ";camera.rotation.y=yaw;camera.rotation.x=pitch;
-  players.forEach(v=>{const ox=v.mesh.position.x,oz=v.mesh.position.z;v.mesh.position.x+=(v.tx-v.mesh.position.x)*Math.min(1,dt*9);v.mesh.position.z+=(v.tz-v.mesh.position.z)*Math.min(1,dt*9);const moving=Math.hypot(v.mesh.position.x-ox,v.mesh.position.z-oz)>.001;const t=performance.now()*.009;if(v.mesh.userData.limbs){const l=v.mesh.userData.limbs;l.leftArm.rotation.x=moving?Math.sin(t)*.32:0;l.rightArm.rotation.x=moving?-Math.sin(t)*.32:0;l.legs[0].rotation.x=moving?Math.sin(t)*.48:0;l.legs[1].rotation.x=moving?-Math.sin(t)*.48:0;}});
+  players.forEach(v=>{const ox=v.mesh.position.x,oz=v.mesh.position.z;v.mesh.position.x+=(v.tx-v.mesh.position.x)*Math.min(1,dt*9);v.mesh.position.z+=(v.tz-v.mesh.position.z)*Math.min(1,dt*9);const moving=Math.hypot(v.mesh.position.x-ox,v.mesh.position.z-oz)>.001;const t=performance.now()*.009;if(v.mesh.userData.rig){const rig=v.mesh.userData.rig,step=moving?Math.sin(t*1.7):0;rig.legs[0].rotation.x=step*.48;rig.legs[1].rotation.x=-step*.48;rig.legs.forEach((leg,i)=>{if(leg.userData.knee)leg.userData.knee.rotation.x=moving?Math.max(0,Math.sin(t*1.7+(i?Math.PI:0)))*.5:0;});rig.arms[0].rotation.x=-step*.38;rig.arms[1].rotation.x=step*.38;rig.arms.forEach((arm,i)=>{if(arm.userData.elbow)arm.userData.elbow.rotation.x=moving?-.12:0;});v.mesh.position.y=moving?Math.abs(Math.sin(t*1.7))*.025:Math.sin(t*.8)*.008;}});
   const n=nearestClue();if(n!==nearest){nearest=n;interact.style.display=n>=0&&!opened?"block":"none";hint.textContent=n>=0?"Рядом улика · нажми «Осмотреть»":"Движение: джойстик / WASD · обзор: свайп справа";}
   if(performance.now()-lastSend>100&&ws&&ws.readyState===1){lastSend=performance.now();ws.send(JSON.stringify({type:"move",x:self.x,z:self.z,rotation:yaw}));}
   renderer.render(scene,camera);
