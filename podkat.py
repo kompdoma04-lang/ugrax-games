@@ -247,6 +247,31 @@ ACTIONS = {
     "объявить день без забот": "🌤️ Объявить день без забот",
 }
 
+
+# Безопасные быстрые действия: формат без @username и без кнопок согласия.
+QUICK_ACTIONS = {
+    "обнять": "{sender} отправил(а) виртуальное объятие {target}",
+    "дать пять": "{sender} дал(а) пять {target}",
+    "подарить цветок": "{sender} подарил(а) цветок {target}",
+    "отправить сердечко": "{sender} отправил(а) сердечко {target}",
+    "похвалить": "{sender} похвалил(а) {target}",
+    "сказать спасибо": "{sender} сказал(а) спасибо {target}",
+    "рассмешить": "{sender} рассмешил(а) {target}",
+    "передать привет": "{sender} передал(а) привет {target}",
+    "пожать руку": "{sender} пожал(а) руку {target}",
+    "похлопать по плечу": "{sender} похлопал(а) {target} по плечу",
+    "поддержать морально": "{sender} поддержал(а) {target}",
+    "подарить шоколадку": "{sender} подарил(а) шоколадку {target}",
+    "подарить виртуальный букет": "{sender} подарил(а) виртуальный букет {target}",
+    "пригласить на прогулку": "{sender} пригласил(а) {target} на прогулку",
+    "пригласить в кино": "{sender} пригласил(а) {target} в кино",
+    "пожелать спокойной ночи": "{sender} пожелал(а) {target} спокойной ночи",
+    "пожелать доброго утра": "{sender} пожелал(а) {target} доброго утра",
+    "отправить мем": "{sender} отправил(а) мем для {target}",
+    "подарить корону": "{sender} вручил(а) корону {target}",
+    "выдать ачивку": "{sender} выдал(а) ачивку игроку {target}",
+}
+
 def _connect():
     return sqlite3.connect(DB_PATH, timeout=30)
 
@@ -300,6 +325,25 @@ async def get_inline_results(query: InlineQuery):
     raw = query.query.strip()
     if not raw:
         return None
+
+    # Новый короткий формат: действие (я | имя получателя).
+    # Имя отправителя берётся из Telegram-профиля, @username не требуется.
+    quick_match = re.fullmatch(r"(.+?)\\s*\\(\\s*я\\s*\\|\\s*(.+?)\\s*\\)", raw, re.IGNORECASE)
+    if quick_match:
+        action_key = quick_match.group(1).strip().lower()
+        target_name = quick_match.group(2).strip()
+        if action_key not in QUICK_ACTIONS:
+            suggestion = "Попробуй: обнять, дать пять, подарить цветок, отправить сердечко, похвалить."
+            return [_article("act_quick_unknown", "❓ Нет такого быстрого действия", "Проверь название действия",
+                "Это действие не поддерживается в коротком формате. " + suggestion)]
+        sender_name = (query.from_user.full_name or query.from_user.username or "Игрок").strip()
+        if len(target_name) > 80:
+            return [_article("act_quick_name_long", "⚠️ Слишком длинное имя", "Сократи имя получателя",
+                "Имя получателя должно быть не длиннее 80 символов.")]
+        message = QUICK_ACTIONS[action_key].format(sender=sender_name, target=target_name)
+        return [_article("act_quick_" + uuid.uuid4().hex[:12], "✨ " + action_key.capitalize(),
+            f"{sender_name} → {target_name}", message)]
+
     parsed = _parse_query(raw)
     if not parsed:
         return None
@@ -332,7 +376,7 @@ async def get_inline_results(query: InlineQuery):
                 f"act_help_{index}",
                 f"🎭 Список действий {index}/{len(chunks)}",
                 f"{len(chunk)} действий · примеры: обнять, дать пять, рассмешить",
-                "Формат: @UGRAXGamesBot действие @username название действия\\n\\n"
+                "Старый формат: @UGRAXGamesBot действие @username название действия\\nНовый формат: @UGRAXGamesBot действие (я | имя получателя)\\n\\n"
                 "Действия: " + ", ".join(chunk),
             )
             for index, chunk in enumerate(chunks, start=1)
