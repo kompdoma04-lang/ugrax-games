@@ -1098,6 +1098,31 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
 .lobby-actions .invite-copy,.lobby-actions .lobby-switch,.lobby-actions .lobby-leave{flex:1 1 190px;width:auto;max-width:430px;min-height:44px}
 .lobby-note{width:100%;text-align:center;color:var(--muted);font-size:12px;padding-top:3px}
 .invite-copy{width:100%;max-width:430px;min-height:46px;font-weight:800;letter-spacing:.01em}
+.catalog-head-actions{display:flex;align-items:center;gap:12px}
+.lobby-create-button{white-space:nowrap;min-height:40px;padding:9px 16px}
+.lobby-dock{margin:0 0 24px;padding:18px 20px;border:1px solid var(--stroke);border-radius:20px;background:var(--panel);box-shadow:var(--shadow)}
+.lobby-dock-main{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.lobby-dock-info{min-width:0;flex:1}
+.lobby-dock-kicker{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px;font-weight:850;letter-spacing:.14em}
+.lobby-live-dot{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 14%,transparent)}
+.lobby-room-code{margin-left:7px;padding:3px 8px;border:1px solid var(--stroke);border-radius:7px;letter-spacing:.04em}
+.lobby-dock h3{margin:7px 0 8px;font-size:20px;line-height:1.2}
+.lobby-members{display:flex;flex-wrap:wrap;gap:7px}
+.lobby-member{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--stroke);border-radius:9px;background:var(--panel2);color:var(--text);font-size:12px}
+.lobby-member i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.lobby-member i.online{background:var(--good)}
+.lobby-member i.offline{background:var(--danger)}
+.lobby-member.is-me{border-color:var(--accent)}
+.lobby-dock-hint{margin:9px 0 0;color:var(--muted);font-size:12px}
+.lobby-dock-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:440px}
+.lobby-dock-actions button{min-height:40px;padding:9px 13px}
+@media(max-width:720px){
+  .catalog-head-actions{align-items:flex-end;flex-direction:column;gap:8px}
+  .lobby-dock{padding:15px}
+  .lobby-dock-main{align-items:stretch;flex-direction:column}
+  .lobby-dock-actions{max-width:none}
+  .lobby-dock-actions button{flex:1 1 130px}
+}
 </style>
 </head>
 <body>
@@ -1135,7 +1160,14 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
     </div>
   </section>
 
-  <div class="section-head" id="games"><div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div><span class="game-count"><b>19</b> игр <i>·</i> выбери и начни</span></div>
+  <section class="lobby-dock hidden" id="lobbyDock" aria-live="polite"></section>
+  <div class="section-head" id="games">
+    <div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div>
+    <div class="catalog-head-actions">
+      <button class="primary lobby-create-button" type="button" onclick="createLobby()">+ Создать лобби</button>
+      <span class="game-count"><b>19</b> игр <i>·</i> выбери и начни</span>
+    </div>
+  </div>
   <div id="gameStage">
   <section class="panel hidden" id="gamePanel">
     <button class="game-close" type="button" onclick="closeGame()" aria-label="Закрыть игру" title="Закрыть игру">×</button>
@@ -1282,7 +1314,7 @@ function applyProfileResultPoints(s){
   return change;
 }
 updateProfilePointsDisplay();
-const labels={ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],ludo:['🎲 Лудо','2–4 игрока. Выведи все четыре фишки из дома, пройди круг и первым доберись до финиша.'],territory:['🗺️ Захват территории','Собирай область, замыкай контур и перережь след соперника.']};
+const labels={lobby:['👥 Лобби','Пригласи друзей, а затем выбери игру из каталога.'],ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],ludo:['🎲 Лудо','2–4 игрока. Выведи все четыре фишки из дома, пройди круг и первым доберись до финиша.'],territory:['🗺️ Захват территории','Собирай область, замыкай контур и перережь след соперника.']};
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
 let lastColorWheelAnimationKey=null;
 let blackWhiteAnimationKey=null,blackWhiteSpinDoneKey=null,blackWhiteSpinTimer=null;
@@ -1309,6 +1341,7 @@ function connect(){
 }
 function send(data){if(socket&&socket.readyState===1)socket.send(JSON.stringify(data));else notify('Нет соединения с сервером. Обнови страницу.')}
 function roomLink(id){return location.origin+location.pathname+'?room='+encodeURIComponent(id)}
+function createLobby(){startCreate('lobby',false)}
 async function startCreate(game,versusAi=false){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=$('aiDifficulty')?.value||'medium';send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});showGamePanel();$('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
 async function startJoin(id){
   id=String(id||'').trim().toUpperCase();
@@ -1323,6 +1356,41 @@ async function startJoin(id){
     localStorage.setItem('ugrax:name',name);
     send({action:'join',room:id,pid,name});
   }catch(e){notify(e.message);$('gameArea').innerHTML='<div class="notice">'+escapeHtml(e.message)+'</div><button class="primary" onclick="startJoin(\''+id+'\')">Попробовать снова</button>';}
+}
+function renderLobbyDock(){
+  const dock=$('lobbyDock');
+  if(!dock)return;
+  if(!roomId||!playerId||!roomState||roomState.ai_mode){
+    dock.classList.add('hidden');
+    dock.innerHTML='';
+    return;
+  }
+  const players=roomState.players||[];
+  const host=roomState.host===roomState.you;
+  const gameName=roomState.game==='lobby'?'Выбираем игру':(labels[roomState.game]?.[0]||'Игра');
+  const roster=players.map(p=>`<span class="lobby-member ${p.id===roomState.you?'is-me':''}"><i class="${p.online?'online':'offline'}"></i>${escapeHtml(p.name)}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}</span>`).join('');
+  const canReturn=host&&roomState.game!=='lobby';
+  dock.innerHTML=`
+    <div class="lobby-dock-main">
+      <div class="lobby-dock-info">
+        <div class="lobby-dock-kicker"><span class="lobby-live-dot"></span> ТВОЁ ЛОББИ <span class="lobby-room-code">Код: ${escapeHtml(roomId)}</span></div>
+        <h3>${escapeHtml(gameName)}</h3>
+        <div class="lobby-members">${roster}</div>
+        <p class="lobby-dock-hint">${host?'Выбирай любую игру в каталоге — все участники перейдут вместе с тобой.':'Ведущий выбирает игру. Когда он её запустит, она откроется у тебя автоматически.'}</p>
+      </div>
+      <div class="lobby-dock-actions">
+        <button class="primary" type="button" onclick="copyInvite()">↗ Пригласить друга</button>
+        <button class="secondary" type="button" onclick="$('games').scrollIntoView({behavior:'smooth',block:'start'})">Выбрать игру</button>
+        ${canReturn?'<button class="secondary" type="button" onclick="returnToLobby()">В лобби</button>':''}
+        <button class="ghost" type="button" onclick="leaveLobby()">Выйти</button>
+      </div>
+    </div>`;
+  dock.classList.remove('hidden');
+}
+function returnToLobby(){
+  if(!roomId||!playerId||!roomState)return;
+  if(roomState.you!==roomState.host){notify('Вернуться в лобби может ведущий.');return;}
+  startLobbyGame('lobby');
 }
 function showGamePanel(){
   const stage=$('gameStage');
@@ -1398,13 +1466,23 @@ function handleMessage(m){
     if(leftRoom){localStorage.removeItem('ugrax:'+leftRoom);sessionStorage.removeItem('ugrax:'+leftRoom);}
     if(localStorage.getItem('ugrax:lastRoom')===leftRoom){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame');}
     roomId=null;playerId=null;roomState=null;currentGame=null;
+    renderLobbyDock();
     history.replaceState({},'',location.pathname);
     $('shareArea').innerHTML='';
     showGameCatalog();notify('Ты вышел из лобби.');return;
   }
-  if(m.type==='error'){if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><div class="lobby-actions"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button><button class="secondary lobby-switch" onclick="showGameCatalog()">🎮 Выбрать другую игру</button><button class="secondary lobby-leave" onclick="leaveLobby()">Выйти из лобби</button></div><div class="lobby-note">Состав лобби и ссылка сохраняются при смене игры.</div></div>`;return}if(m.type==='state'){
+  if(m.type==='error'){if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button></div>`;
+    if(currentGame==='lobby')showGameCatalog();
+    renderLobbyDock();
+    return}if(m.type==='state'){
     const gameWasChanged=!!roomState&&m.game_revision!==roomState.game_revision;
     roomState=m;
+    renderLobbyDock();
+    if(m.game==='lobby'){
+      currentGame=null;
+      showGameCatalog();
+      return;
+    }
     if(gameWasChanged){
       currentGame=m.game;
       if($('gamePanel').classList.contains('hidden'))showGamePanel();
