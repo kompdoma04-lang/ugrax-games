@@ -470,19 +470,17 @@ def _article(gid, title, description, text, keyboard=None):
     )
 
 def _parse_query(raw):
-    parts = raw.strip().split()
-    if not parts:
+    # Извлекаем @username независимо от позиции и убираем его из текста действия.
+    match = re.search(r"(?<![A-Za-z0-9_])@([A-Za-z0-9_]{5,32})(?![A-Za-z0-9_])", raw)
+    if not match:
         return None
-    target = next((p[1:] for p in parts if p.startswith("@") and len(p) > 1), None)
-    if not target:
-        return None
-    target = target.lower()
-    if not re.fullmatch(r"[a-z0-9_]{5,32}", target):
-        return None
-    action_words = [p for p in parts if not p.startswith("@")]
+    target = match.group(1).lower()
+    action_text = (raw[:match.start()] + " " + raw[match.end():]).strip()
+    action_words = action_text.split()
     if action_words and action_words[0].lower() in ("действие", "действия"):
         action_words = action_words[1:]
-    return target, " ".join(action_words).lower().strip()
+    action_key = " ".join(action_words).lower().strip()
+    return (target, action_key) if action_key else (target, "")
 
 async def get_inline_results(query: InlineQuery):
     raw = query.query.strip()
