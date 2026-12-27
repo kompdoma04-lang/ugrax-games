@@ -2832,5 +2832,102 @@ window.addEventListener('load',()=>{const room=params.get('room')||localStorage.
   margin:0;
 }
 </style>
+<style id="ugrax-game-theme-parity">
+/* Match game UI surfaces to the normal grey theme used by the catalogue.
+   Keep the actual game boards, tokens, wheel sectors and drawing canvases colourful. */
+body:not([data-theme-mode="night"]) #gamePanel{color:#303847}
+body:not([data-theme-mode="night"]) #gamePanel .party-box,
+body:not([data-theme-mode="night"]) #gamePanel .role-card,
+body:not([data-theme-mode="night"]) #gamePanel .score-chip,
+body:not([data-theme-mode="night"]) #gamePanel .alive-pill,
+body:not([data-theme-mode="night"]) #gamePanel .party-action,
+body:not([data-theme-mode="night"]) #gamePanel .shared-toolbar,
+body:not([data-theme-mode="night"]) #gamePanel .territory-panel,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-panel,
+body:not([data-theme-mode="night"]) #gamePanel .blackwhite-panel,
+body:not([data-theme-mode="night"]) #gamePanel .sea-placement-card,
+body:not([data-theme-mode="night"]) #gamePanel .sea-board-card,
+body:not([data-theme-mode="night"]) #gamePanel .sea-turn-banner,
+body:not([data-theme-mode="night"]) #gamePanel .sea-finished-banner,
+body:not([data-theme-mode="night"]) #gamePanel .color-game-felt{
+  color:#303847;
+  border-color:rgba(67,77,96,.20);
+  background:rgba(183,188,199,.78);
+  box-shadow:0 12px 28px rgba(48,57,73,.075),inset 0 1px 0 rgba(255,255,255,.28);
+}
+body:not([data-theme-mode="night"]) #gamePanel .party-box,
+body:not([data-theme-mode="night"]) #gamePanel .role-card,
+body:not([data-theme-mode="night"]) #gamePanel .score-chip,
+body:not([data-theme-mode="night"]) #gamePanel .alive-pill,
+body:not([data-theme-mode="night"]) #gamePanel .party-action,
+body:not([data-theme-mode="night"]) #gamePanel .shared-toolbar{background:rgba(151,158,173,.34)}
+body:not([data-theme-mode="night"]) #gamePanel .role-card b,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-title b,
+body:not([data-theme-mode="night"]) #gamePanel .sea-placement-head h3,
+body:not([data-theme-mode="night"]) #gamePanel .sea-board-top h3,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-dice-info b,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-player-name{color:#303847}
+body:not([data-theme-mode="night"]) #gamePanel .role-card small,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-eyebrow,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-title small,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-turn-copy small,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-dice-info small,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-player-state,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-player-meta,
+body:not([data-theme-mode="night"]) #gamePanel .territory-heading p,
+body:not([data-theme-mode="night"]) #gamePanel .territory-hint,
+body:not([data-theme-mode="night"]) #gamePanel .territory-rules,
+body:not([data-theme-mode="night"]) #gamePanel .sea-placement-copy,
+body:not([data-theme-mode="night"]) #gamePanel .sea-legend,
+body:not([data-theme-mode="night"]) #gamePanel .sea-board-foot,
+body:not([data-theme-mode="night"]) #gamePanel .color-wheel-hint,
+body:not([data-theme-mode="night"]) #gamePanel .color-choice-title,
+body:not([data-theme-mode="night"]) #gamePanel .shared-size,
+body:not([data-theme-mode="night"]) #gamePanel .mini-stat{color:#626d80}
+body:not([data-theme-mode="night"]) #gamePanel .ludo-heading-badge,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-turnbar,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-dice-widget,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-player-card,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-rules .ludo-rule,
+body:not([data-theme-mode="night"]) #gamePanel .territory-player,
+body:not([data-theme-mode="night"]) #gamePanel .territory-board-top,
+body:not([data-theme-mode="night"]) #gamePanel .sea-phase-pill,
+body:not([data-theme-mode="night"]) #gamePanel .sea-board-tag,
+body:not([data-theme-mode="night"]) #gamePanel .sea-orientation{
+  color:#354052;
+  border-color:rgba(67,77,96,.20);
+  background:rgba(151,158,173,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 5px 14px rgba(48,57,73,.045);
+}
+body:not([data-theme-mode="night"]) #gamePanel .ludo-turnbar.my-turn{border-color:rgba(49,155,114,.38);background:rgba(79,170,135,.16)}
+body:not([data-theme-mode="night"]) #gamePanel .ludo-turnbar.finished{border-color:rgba(120,107,224,.34);background:rgba(120,107,224,.12)}
+body:not([data-theme-mode="night"]) #gamePanel .ludo-dice-face,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-mark{
+  color:#354052;
+  border-color:rgba(67,77,96,.20);
+  background:linear-gradient(145deg,rgba(239,241,246,.9),rgba(176,182,195,.72));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 5px 12px rgba(48,57,73,.06);
+}
+body:not([data-theme-mode="night"]) #gamePanel .ludo-rules .ludo-rule b{color:#354052;background:rgba(255,255,255,.42)}
+body:not([data-theme-mode="night"]) #gamePanel .territory-meta{
+  color:#354052;border-color:rgba(67,77,96,.20);background:rgba(151,158,173,.28)
+}
+body:not([data-theme-mode="night"]) #gamePanel .territory-player-name,
+body:not([data-theme-mode="night"]) #gamePanel .territory-player-top strong,
+body:not([data-theme-mode="night"]) #gamePanel .territory-player-state{color:#354052}
+body:not([data-theme-mode="night"]) #gamePanel .territory-meter{background:rgba(67,77,96,.16)}
+body:not([data-theme-mode="night"]) #gamePanel .territory-board-wrap,
+body:not([data-theme-mode="night"]) #gamePanel .ludo-board-wrap{border-color:rgba(67,77,96,.24)}
+body:not([data-theme-mode="night"]) #gamePanel .sea-turn-banner,
+body:not([data-theme-mode="night"]) #gamePanel .sea-finished-banner{color:#354052}
+body:not([data-theme-mode="night"]) #gamePanel .sea-turn-banner small{color:#626d80}
+body:not([data-theme-mode="night"]) #gamePanel .sea-orientation{color:#354052}
+body:not([data-theme-mode="night"]) #gamePanel .sea-orientation.active{
+  color:#51469c;border-color:rgba(120,107,224,.45);background:rgba(120,107,224,.14)
+}
+body:not([data-theme-mode="night"]) #gamePanel .draw-timer,
+body:not([data-theme-mode="night"]) #gamePanel .big-number{color:#7868d8}
+body:not([data-theme-mode="night"]) #gamePanel .game-progress{background:rgba(67,77,96,.16)}
+</style>
 </body>
 </html>
