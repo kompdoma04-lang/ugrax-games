@@ -304,7 +304,49 @@ def init_podkat_db():
                 sender_username TEXT NOT NULL,
                 target_username TEXT NOT NULL,
                 action TEXT NOT NULL,
-        # Формат: действие (я | Имя отправителя она Имя получателя).
+                status TEXT NOT NULL DEFAULT 'pending',
+                created REAL NOT NULL
+            )
+        """)
+        db.execute("DELETE FROM action_requests WHERE created < ?", (time.time() - TTL,))
+        db.commit()
+
+def _keyboard(gid):
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="✅ Принять", callback_data=f"act:yes:{gid}"),
+        InlineKeyboardButton(text="❌ Отказать", callback_data=f"act:no:{gid}"),
+    ]])
+
+def _article(gid, title, description, text, keyboard=None):
+    return InlineQueryResultArticle(
+        id=gid,
+        title=title,
+        description=description,
+        input_message_content=InputTextMessageContent(message_text=text),
+        reply_markup=keyboard,
+    )
+
+def _parse_query(raw):
+    parts = raw.strip().split()
+    if not parts:
+        return None
+    target = next((p[1:] for p in parts if p.startswith("@") and len(p) > 1), None)
+    if not target:
+        return None
+    target = target.lower()
+    if not re.fullmatch(r"[a-z0-9_]{5,32}", target):
+        return None
+    action_words = [p for p in parts if not p.startswith("@")]
+    if action_words and action_words[0].lower() in ("действие", "действия"):
+        action_words = action_words[1:]
+    return target, " ".join(action_words).lower().strip()
+
+async def get_inline_results(query: InlineQuery):
+    raw = query.query.strip()
+    if not raw:
+        return None
+
+    # Формат: действие (я | Имя отправителя она Имя получателя).
     quick_match = re.fullmatch(
         r"(.+?)\s*\(\s*я\s*\|\s*(.+?)\s+она\s+(.+?)\s*\)",
         raw,
@@ -334,31 +376,6 @@ def init_podkat_db():
         if action_key not in QUICK_ACTIONS:
             return [_article("act_quick_unknown", "❓ Нет такого быстрого действия", "Проверь название действия",
                 "Используй формат: действие (я | Emalilk она Имя получателя).")]
-        message = QUICK_ACTIONS[action_key].format(sender=sender_name, target=target_name)
-        return [_article("act_quick_" + uuid.uuid4().hex[:12], "✨ " + action_key.capitalize(),
-            f"{sender_name} → {target_name}", message)]
-
- return target, " ".join(action_words).lower().strip()
-
-async def get_inline_results(query: InlineQuery):
-    raw = query.query.strip()
-    if not raw:
-        return None
-
-    # Новый короткий формат: действие (я | имя получателя).
-    # Имя отправителя берётся из Telegram-профиля, @username не требуется.
-    quick_match = re.fullmatch(r"(.+?)\s*\(\s*я\s*\|\s*(.+?)\s*\)", raw, re.IGNORECASE)
-    if quick_match:
-        action_key = quick_match.group(1).strip().lower()
-        target_name = quick_match.group(2).strip()
-        if action_key not in QUICK_ACTIONS:
-            suggestion = "Попробуй: обнять, дать пять, подарить цветок, отправить сердечко, похвалить."
-            return [_article("act_quick_unknown", "❓ Нет такого быстрого действия", "Проверь название действия",
-                "Это действие не поддерживается в коротком формате. " + suggestion)]
-        sender_name = (query.from_user.full_name or query.from_user.username or "Игрок").strip()
-        if len(target_name) > 80:
-            return [_article("act_quick_name_long", "⚠️ Слишком длинное имя", "Сократи имя получателя",
-                "Имя получателя должно быть не длиннее 80 символов.")]
         message = QUICK_ACTIONS[action_key].format(sender=sender_name, target=target_name)
         return [_article("act_quick_" + uuid.uuid4().hex[:12], "✨ " + action_key.capitalize(),
             f"{sender_name} → {target_name}", message)]
