@@ -58,6 +58,9 @@ register_daily_prediction(dp)
 from daily_joke import register_daily_joke
 register_daily_joke(dp)
 
+from podkat import get_inline_results, register_podkat
+register_podkat(dp)
+
 games = {}
 game_locks = {}
 heart_tasks = {}
@@ -1037,6 +1040,11 @@ def magic_ball_keyboard(gid):
 
 @dp.inline_query()
 async def inline_games(query: InlineQuery):
+    action_results = await get_inline_results(query)
+    if action_results is not None:
+        await query.answer(action_results, cache_time=0, is_personal=True)
+        return
+
     search = query.query.strip().lower()
     results = []
 
