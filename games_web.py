@@ -2717,7 +2717,10 @@ async def games_websocket(request):
 async def games_page(request):
     if not INDEX_FILE.exists():
         raise web.HTTPInternalServerError(text="games.html is missing next to bot.py")
-    return web.FileResponse(INDEX_FILE)
+    response = web.FileResponse(INDEX_FILE)
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return response
 
 
 async def games_health(request):
