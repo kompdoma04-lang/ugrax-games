@@ -156,6 +156,7 @@ def _initial_game_state(game):
         return {
             "phase": "lobby", "round": 0, "turn_index": -1,
             "drawer": None, "word": "", "choices": [], "strokes": [],
+            "redo_strokes": [], "background": "#ffffff",
             "scores": {}, "guessed": [], "chat": [], "revealed_positions": [],
             "deadline": None, "started_at": None, "round_result": "",
             "settings": dict(SKRIBBL_DEFAULT_SETTINGS),
@@ -967,7 +968,8 @@ def _skribbl_open_turn(room, round_number, turn_index):
     state.update({
         "phase": "choosing", "round": round_number,
         "turn_index": turn_index, "drawer": drawer["id"],
-        "word": "", "choices": choices, "strokes": [], "guessed": [],
+        "word": "", "choices": choices, "strokes": [], "redo_strokes": [],
+        "background": "#ffffff", "guessed": [],
         "revealed_positions": [], "started_at": None,
         "deadline": _now() + 15, "round_result": "",
         "last_turn_points": {},
@@ -982,7 +984,8 @@ def _skribbl_begin_drawing(room, word):
     settings = state.get("settings", SKRIBBL_DEFAULT_SETTINGS)
     state.update({
         "phase": "drawing", "word": str(word), "choices": [],
-        "strokes": [], "guessed": [], "revealed_positions": [],
+        "strokes": [], "redo_strokes": [], "background": "#ffffff",
+        "guessed": [], "revealed_positions": [],
         "started_at": _now(),
         "deadline": _now() + int(settings.get("draw_time", 80)),
         "round_result": "",
@@ -1933,12 +1936,24 @@ async def _handle_room_action(room, player_id, action, data):
     if room["game"] == "canvas" or room["game"] in SKRIBBL_GAMES:
         state = room["state"]
         if room["game"] in SKRIBBL_GAMES and action in {
-            "draw_line", "draw_lines", "clear_canvas", "canvas_undo", "skribbl_undo"
+            "draw_line", "draw_lines", "clear_canvas", "canvas_undo",
+            "skribbl_undo", "skribbl_redo", "skribbl_background"
         }:
             if state.get("phase") != "drawing":
                 return "Сейчас рисовать нельзя."
             if state.get("drawer") != player_id:
                 return "Рисует только выбранный игрок."
+        if action == "skribbl_background":
+            color = str(data.get("color", "#ffffff"))
+            valid_hex = (
+                len(color) == 7 and color.startswith("#")
+                and all(ch in "0123456789abcdefABCDEF" for ch in color[1:])
+            )
+            if not valid_hex:
+                return "Некорректный цвет фона."
+            state["background"] = color.lower()
+            room["last_active"] = _now()
+            return {"canvas_background": state["background"]}
         if action in {"draw_line", "draw_lines"}:
             raw_lines = data.get("lines") if action == "draw_lines" else [data.get("line") or {}]
             if not isinstance(raw_lines, list) or not raw_lines or len(raw_lines) > 48:
@@ -1958,6 +1973,8 @@ async def _handle_room_action(room, player_id, action, data):
                         "y2": max(0.0, min(1.0, float(raw.get("y2")))),
                         "color": str(raw.get("color", "#111111")),
                         "width": max(0.001, min(0.05, float(raw.get("width", 0.007)))),
+                        "opacity": max(0.08, min(1.0, float(raw.get("opacity", 1.0)))),
+                        "group": str(raw.get("group", ""))[:48],
                     }
                 except (TypeError, ValueError):
                     return "Не удалось прочитать линию рисунка."
@@ -1972,12 +1989,16 @@ async def _handle_room_action(room, player_id, action, data):
                     line["color"] = "#111111"
                 lines.append(line)
             strokes.extend(lines)
+            if room["game"] in SKRIBBL_GAMES:
+                state["redo_strokes"] = []
             room["last_active"] = _now()
             return {"draw_lines": lines} if action == "draw_lines" else {"draw_line": lines[0]}
         if action == "clear_canvas":
             if room["game"] in SKRIBBL_GAMES and state.get("drawer") != player_id:
                 return "Очистить холст может только рисующий игрок."
             state["strokes"] = []
+            if room["game"] in SKRIBBL_GAMES:
+                state["redo_strokes"] = []
             room["last_active"] = _now()
             return {"clear_canvas": True}
         if action in {"canvas_undo", "skribbl_undo"}:
@@ -1986,7 +2007,29 @@ async def _handle_room_action(room, player_id, action, data):
                 return "Отменять линии может только рисующий игрок."
             if not strokes:
                 return "На холсте пока нечего отменять."
-            strokes.pop()
+            if room["game"] in SKRIBBL_GAMES:
+                last_group = strokes[-1].get("group", "")
+                removed = []
+                while strokes and (not last_group or strokes[-1].get("group", "") == last_group):
+                    removed.insert(0, strokes.pop())
+                    if not last_group:
+                        break
+                state.setdefault("redo_strokes", []).append(removed)
+                state["redo_strokes"] = state["redo_strokes"][-80:]
+            else:
+                strokes.pop()
+            room["last_active"] = _now()
+            return None
+        if action == "skribbl_redo":
+            if room["game"] not in SKRIBBL_GAMES or state.get("drawer") != player_id:
+                return "Повторить действие может только рисующий игрок."
+            redo = state.setdefault("redo_strokes", [])
+            if not redo:
+                return "Пока нечего повторять."
+            restored = redo.pop()
+            if len(strokes) + len(restored) > 5000:
+                return "На холсте слишком много линий."
+            strokes.extend(restored)
             room["last_active"] = _now()
             return None
 
@@ -2704,6 +2747,8 @@ async def games_websocket(request):
                         # Direction is consumed by the next 50 ms input poll.
                         # Avoid serializing and broadcasting the full 72×42 board per key.
                         pass
+                    elif isinstance(outcome, dict) and "canvas_background" in outcome:
+                        await _broadcast(room)
                     elif isinstance(outcome, dict) and (
                         "draw_line" in outcome or "draw_lines" in outcome
                     ):

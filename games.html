@@ -1161,6 +1161,21 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
 .skribbl-board{width:100%;overflow:hidden;border:1px solid var(--stroke);border-radius:13px;background:#fff;touch-action:none}
 .skribbl-canvas{display:block;width:100%;height:auto;aspect-ratio:1000/562;touch-action:none;cursor:crosshair;background:#fff}
 .skribbl-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.skribbl-toolbar{display:grid;gap:10px;padding:12px;border:1px solid var(--stroke);border-radius:13px;background:var(--panel)}
+.skribbl-tool-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.skribbl-tool{border:1px solid var(--stroke);border-radius:9px;padding:8px 11px;background:var(--panel2);color:var(--text);font-size:12px;font-weight:750}
+.skribbl-tool.active{border-color:var(--accent);background:#292544;box-shadow:0 0 0 2px #8d79ff25}
+.skribbl-tool-settings{padding-top:2px}
+.skribbl-colors{display:flex;gap:7px;flex-wrap:wrap}
+.skribbl-color{width:24px;height:24px;border-radius:50%;border:2px solid #8892a4;cursor:pointer;padding:0}
+.skribbl-color.active{outline:2px solid var(--accent);outline-offset:2px}
+.skribbl-color-picker,.skribbl-width{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid var(--stroke);border-radius:9px;background:var(--panel2);font-size:12px;color:var(--muted)}
+.skribbl-color-picker input{width:30px;height:25px;padding:0;border:0;background:transparent;cursor:pointer}
+.skribbl-width input{width:112px;accent-color:var(--accent)}
+.skribbl-width b{min-width:34px;color:var(--text);font-variant-numeric:tabular-nums}
+.skribbl-tool-actions{display:flex;gap:8px;flex-wrap:wrap}
+.skribbl-tool-actions button{min-height:36px;padding:8px 12px}
+
 .skribbl-colors{display:flex;gap:6px;flex-wrap:wrap}
 .skribbl-color{width:24px;height:24px;border-radius:50%;border:2px solid #8892a4;cursor:pointer;padding:0}
 .skribbl-color.active{outline:2px solid var(--accent);outline-offset:2px}
@@ -1631,12 +1646,14 @@ function handleMessage(m){
       currentGame=m.game;
       if($('gamePanel').classList.contains('hidden'))showGamePanel();
       renderRoom();
+    }else if(currentGame==='skribbl'&&previousState&&previousState.state?.phase==='drawing'&&m.state?.phase==='drawing'&&previousState.state?.drawer===m.state?.drawer&&previousState.state?.round===m.state?.round){
+      updateSkribblLiveState(m.state,previousState.state);
     }else if(!currentGame||MULTIPLAYER_GAMES.includes(currentGame)){
       currentGame=m.game||currentGame;
       if(!$('gamePanel').classList.contains('hidden'))renderRoom();
     }
     return;
-  }if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else if(currentGame==='skribbl')drawSkribblLine(m.line);else drawCrocLine(m.line);return}if(m.type==='draw_lines'){const lines=Array.isArray(m.lines)?m.lines:[];for(const line of lines){if(currentGame==='canvas')drawSharedLine(line);else if(currentGame==='skribbl')drawSkribblLine(line);else drawCrocLine(line);}return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;$('magicAskButton')?.removeAttribute('disabled');return}}
+  }if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else if(currentGame==='skribbl'){trackSkribblLines([m.line]);drawSkribblLine(m.line)}else drawCrocLine(m.line);return}if(m.type==='draw_lines'){const lines=Array.isArray(m.lines)?m.lines:[];if(currentGame==='skribbl')trackSkribblLines(lines);for(const line of lines){if(currentGame==='canvas')drawSharedLine(line);else if(currentGame==='skribbl')drawSkribblLine(line);else drawCrocLine(line);}return}if(m.type==='clear_canvas'){if(currentGame==='skribbl'&&roomState?.state){roomState.state.strokes=[];redrawSkribblCanvas(roomState.state)}else{['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}})}return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;$('magicAskButton')?.removeAttribute('disabled');return}}
 async function copyText(text){
   try{
     if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}
@@ -1657,7 +1674,13 @@ function leaveLobby(){
   send({action:'leave_room'});
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function action(data){send({action:data.action,...data})}
+function action(data){
+  send({action:data.action,...data});
+  if(currentGame==='skribbl'&&roomState?.state){
+    if(data.action==='draw_line'&&data.line)trackSkribblLines([data.line]);
+    if(data.action==='draw_lines'&&Array.isArray(data.lines))trackSkribblLines(data.lines);
+  }
+}
 function createLineBatcher(){
   let pending=[],timer=null;
   const flush=()=>{
@@ -2649,89 +2672,210 @@ function renderCrocodile(s){
   if(!isEnd){setupCrocCanvas(s,drawer);if(s.deadline){const timer=$('crocTimer');const update=()=>{const left=Math.max(0,Math.ceil(s.deadline-Date.now()/1000));if(timer)timer.textContent=left+' сек.';};update();crocInterval=setInterval(update,500);}}
 }
 
-let skribblColor="#111111",skribblWidth=0.008;
-const SKRIBBL_PALETTE=["#111111","#ffffff","#888888","#e53935","#ff8a00","#fdd835","#7cb342","#00897b","#00acc1","#1e88e5","#3949ab","#8e24aa","#d81b60","#795548","#a1887f","#c0ca33","#43a047","#546e7a"];
+let skribblColor="#111111",skribblWidth=0.008,skribblBackground="#ffffff";
+let skribblTool="brush",skribblCanvasCleanup=null,skribblStrokeId=0;
+const SKRIBBL_PALETTE=["#111111","#ffffff","#888888","#d32f2f","#f4511e","#ff9800","#fdd835","#9e9d24","#7cb342","#43a047","#00897b","#00acc1","#039be5","#1e88e5","#3949ab","#5e35b1","#8e24aa","#d81b60","#ad1457","#795548","#a1887f","#607d8b","#90a4ae","#263238"];
+const SKRIBBL_TOOLS=[
+  ["brush","Кисть"],["marker","Маркер"],["eraser","Ластик"],
+  ["line","Линия"],["rect","Прямоугольник"],["filledRect","Залитый прямоугольник"],
+  ["ellipse","Круг / овал"],["filledEllipse","Залитый круг"],["spray","Спрей"],["eyedropper","Пипетка"]
+];
 function skribblSelectOptions(start,end,current,suffix){
   let html="";
   for(let n=start;n<=end;n++)html+='<option value="'+n+'" '+(Number(current)===n?'selected':'')+'>'+n+(suffix||'')+'</option>';
   return html;
 }
-function renderSkribblLobby(){
-  const s=roomState?.state||{},settings=s.settings||{};
-  const host=roomState?.you===roomState?.host,count=(roomState?.players||[]).length;
-  const roster=(roomState?.players||[]).map(p=>'<span class="player '+(p.id===roomState.you?'me':'')+'">'+escapeHtml(p.name)+(p.id===roomState.host?' · ведущий':'')+(p.id===roomState.you?' · ты':'')+(p.online?'':' · не в сети')+'</span>').join('');
-  const mode=String(settings.mode||"normal");
-  const modeOptions=[["normal","Обычный"],["hidden","Скрытый"]].map(item=>'<option value="'+item[0]+'" '+(mode===item[0]?'selected':'')+'>'+item[1]+'</option>').join('');
-  const customWords=Array.isArray(settings.custom_words)?settings.custom_words.join(", "):"";
-  const disabled=host?'':'disabled';
-  let html='<div class="skribbl-shell">';
-  html+='<div class="notice">Skribbl.io · '+count+'/'+(roomState.max_players||8)+' игроков · Выбирайте слово, рисуйте по очереди и угадывайте в чате.</div>';
-  html+='<div class="party-roster">'+roster+'</div>';
-  html+='<section class="role-card"><b>Настройки комнаты</b><small>'+(host?'Их может менять только создатель до начала игры.':'Настройки комнаты задаёт ведущий.')+'</small></section>';
-  html+='<div class="skribbl-settings-grid">';
-  html+='<div class="skribbl-setting"><label for="skribblPlayers">Игроков</label><select class="field" id="skribblPlayers" '+disabled+'>'+skribblSelectOptions(2,20,settings.players||8,'')+'</select></div>';
-  html+='<div class="skribbl-setting"><label for="skribblRounds">Раундов</label><select class="field" id="skribblRounds" '+disabled+'>'+skribblSelectOptions(2,10,settings.rounds||3,' раунда')+'</select></div>';
-  const timeOptions=[15,20,30,40,50,60,70,80,90,100,120,150,180,210,240];
-  html+='<div class="skribbl-setting"><label for="skribblTime">Время рисования</label><select class="field" id="skribblTime" '+disabled+'>'+timeOptions.map(n=>'<option value="'+n+'" '+(Number(settings.draw_time||80)===n?'selected':'')+'>'+n+' сек.</option>').join('')+'</select></div>';
-  html+='<div class="skribbl-setting"><label for="skribblWordCount">Вариантов слова</label><select class="field" id="skribblWordCount" '+disabled+'>'+skribblSelectOptions(1,5,settings.word_count||3,'')+'</select></div>';
-  html+='<div class="skribbl-setting"><label for="skribblHints">Подсказок</label><select class="field" id="skribblHints" '+disabled+'>'+skribblSelectOptions(0,5,settings.hints??2,'')+'</select></div>';
-  html+='<div class="skribbl-setting"><label for="skribblMode">Режим слов</label><select class="field" id="skribblMode" '+disabled+'>'+modeOptions+'</select></div>';
-  html+='<div class="skribbl-setting skribbl-full"><label for="skribblCustomWords">Свои слова через запятую (до 100)</label><textarea class="field" id="skribblCustomWords" rows="3" maxlength="4000" placeholder="Например: маяк, космос, велосипед" '+disabled+'>'+escapeHtml(customWords)+'</textarea></div>';
-  html+='<label class="skribbl-full"><input type="checkbox" id="skribblCustomOnly" '+(settings.custom_only?'checked':'')+' '+disabled+'> Использовать только свои слова (нужно минимум 10)</label>';
-  html+='</div><div class="skribbl-lobby-actions">';
-  if(host)html+='<button class="secondary" onclick="saveSkribblSettings()">Сохранить настройки</button><button class="primary" onclick="action({action:\'start_party\'})">▶ '+(count===1?'Начать одному':'Начать игру')+'</button>';
-  else html+='<div class="notice">Ожидаем ведущего. Когда он начнёт игру, она откроется у всех участников.</div>';
-  if(count===1)html+='<div class="notice">Одиночная тренировка: рисуй по заданным словам без угадывающих игроков.</div>';
-  html+='<button class="secondary" onclick="copyInvite()">↗ Пригласить друзей</button></div>';
-  html+='<div class="notice">По умолчанию: 8 игроков, 3 раунда, 80 секунд на рисунок, 3 слова на выбор и 2 подсказки.</div></div>';
-  $('gameArea').innerHTML=html;
+function skribblNewGroup(){skribblStrokeId=(skribblStrokeId+1)%1000000000;return "sk"+Date.now().toString(36)+skribblStrokeId.toString(36);}
+function setSkribblTool(tool){
+  if(!SKRIBBL_TOOLS.some(item=>item[0]===tool))return;
+  skribblTool=tool;
+  document.querySelectorAll("#skribblTools [data-tool]").forEach(button=>button.classList.toggle("active",button.dataset.tool===tool));
 }
-function saveSkribblSettings(){
-  const value=id=>$(id)?.value;
-  action({action:'skribbl_settings',settings:{
-    players:value('skribblPlayers'),rounds:value('skribblRounds'),draw_time:value('skribblTime'),
-    word_count:value('skribblWordCount'),hints:value('skribblHints'),mode:value('skribblMode'),
-    custom_words:value('skribblCustomWords')||'',custom_only:!!$('skribblCustomOnly')?.checked
-  }});
-  notify('Настройки отправлены.');
+function setSkribblColor(color){
+  if(!/^#[0-9a-f]{6}$/i.test(String(color)))return;
+  skribblColor=String(color).toLowerCase();
+  document.querySelectorAll("#skribblTools .skribbl-color").forEach(button=>button.classList.toggle("active",button.dataset.color===skribblColor));
+  const picker=$("skribblCustomColor");if(picker)picker.value=skribblColor;
+}
+function setSkribblBackground(color){
+  if(!/^#[0-9a-f]{6}$/i.test(String(color)))return;
+  skribblBackground=String(color).toLowerCase();
+  const picker=$("skribblBackgroundColor");if(picker)picker.value=skribblBackground;
+  if(roomState?.state)redrawSkribblCanvas(roomState.state);
+  action({action:"skribbl_background",color:skribblBackground});
+}
+function setSkribblWidth(value){
+  const px=Math.max(2,Math.min(50,Number(value)||8));
+  skribblWidth=px/1000;
+  const label=$("skribblWidthValue");if(label)label.textContent=px+" px";
 }
 function skribblDrawOnCanvas(line){
-  const canvas=$('skribblCanvas');if(!canvas||!line)return;
-  const ctx=canvas.getContext('2d');
+  const canvas=$("skribblCanvas");if(!canvas||!line)return;
+  const ctx=canvas.getContext("2d");
+  ctx.save();
+  ctx.globalAlpha=Math.max(.08,Math.min(1,Number(line.opacity??1)));
   ctx.strokeStyle=line.color||"#111111";
-  ctx.lineWidth=Math.max(2,(Number(line.width)||0.008)*canvas.width);
+  ctx.lineWidth=Math.max(2,(Number(line.width)||.008)*canvas.width);
   ctx.lineCap="round";ctx.lineJoin="round";
   ctx.beginPath();ctx.moveTo(line.x1*canvas.width,line.y1*canvas.height);
   ctx.lineTo(line.x2*canvas.width,line.y2*canvas.height);ctx.stroke();
+  ctx.restore();
 }
 function drawSkribblLine(line){skribblDrawOnCanvas(line);}
 function skribblPoint(event,canvas){
   const rect=canvas.getBoundingClientRect();
   return {x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
 }
-function setSkribblColor(color){
-  skribblColor=color;
-  document.querySelectorAll('#skribblTools .skribbl-color').forEach(button=>button.classList.toggle('active',button.dataset.color===color));
+function skribblMakeLine(a,b,group,options={}){
+  return {
+    x1:a.x,y1:a.y,x2:b.x,y2:b.y,
+    color:options.color||((skribblTool==="eraser")?skribblBackground:skribblColor),
+    width:options.width||skribblWidth,opacity:options.opacity??1,group
+  };
 }
-function setSkribblWidth(value){skribblWidth=Math.max(0.002,Math.min(0.04,Number(value)||0.008));}
+function skribblBuildShapeLines(start,end,group){
+  const left=Math.min(start.x,end.x),right=Math.max(start.x,end.x);
+  const top=Math.min(start.y,end.y),bottom=Math.max(start.y,end.y);
+  const width=skribblWidth,lines=[];
+  const add=(a,b,opacity=1)=>lines.push(skribblMakeLine(a,b,group,{opacity,width}));
+  if(skribblTool==="line"){add(start,end);return lines;}
+  if(skribblTool==="rect"||skribblTool==="filledRect"){
+    if(skribblTool==="filledRect"){
+      const steps=Math.max(2,Math.min(42,Math.ceil((bottom-top)*100)));
+      for(let i=0;i<=steps;i++){const y=top+(bottom-top)*(i/steps);add({x:left,y},{x:right,y});}
+    }else{
+      add({x:left,y:top},{x:right,y:top});add({x:right,y:top},{x:right,y:bottom});
+      add({x:right,y:bottom},{x:left,y:bottom});add({x:left,y:bottom},{x:left,y:top});
+    }
+    return lines;
+  }
+  if(skribblTool==="ellipse"||skribblTool==="filledEllipse"){
+    const cx=(left+right)/2,cy=(top+bottom)/2,rx=Math.max(.001,(right-left)/2),ry=Math.max(.001,(bottom-top)/2);
+    if(skribblTool==="filledEllipse"){
+      const steps=Math.max(3,Math.min(42,Math.ceil((bottom-top)*100)));
+      for(let i=-steps;i<=steps;i++){
+        const dy=i/steps,dx=rx*Math.sqrt(Math.max(0,1-dy*dy)),y=cy+ry*dy;
+        add({x:cx-dx,y},{x:cx+dx,y});
+      }
+    }else{
+      const count=64;let previous={x:cx+rx,y:cy};
+      for(let i=1;i<=count;i++){
+        const angle=i*Math.PI*2/count,next={x:cx+Math.cos(angle)*rx,y:cy+Math.sin(angle)*ry};
+        add(previous,next);previous=next;
+      }
+    }
+    return lines;
+  }
+  return lines;
+}
+function skribblSpray(point,group){
+  const lines=[],radius=.018;
+  for(let i=0;i<16;i++){
+    const angle=Math.random()*Math.PI*2,dist=Math.sqrt(Math.random())*radius;
+    const dot={x:Math.max(0,Math.min(1,point.x+Math.cos(angle)*dist)),y:Math.max(0,Math.min(1,point.y+Math.sin(angle)*dist))};
+    lines.push(skribblMakeLine(dot,dot,group,{width:Math.max(.002,skribblWidth*.42)}));
+  }
+  return lines;
+}
+function redrawSkribblCanvas(state){
+  const canvas=$("skribblCanvas");if(!canvas)return;
+  const ctx=canvas.getContext("2d"),background=state?.background||skribblBackground||"#ffffff";
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle=background;ctx.fillRect(0,0,canvas.width,canvas.height);
+  canvas.style.background=background;
+  (state?.strokes||[]).forEach(skribblDrawOnCanvas);
+}
+function trackSkribblLines(lines){
+  if(currentGame!=="skribbl"||!roomState?.state||!Array.isArray(lines))return;
+  if(!Array.isArray(roomState.state.strokes))roomState.state.strokes=[];
+  roomState.state.strokes.push(...lines.map(line=>({...line})));
+}
 function setupSkribblCanvas(state,isDrawer){
-  const canvas=$('skribblCanvas');if(!canvas)return;
-  (state.strokes||[]).forEach(skribblDrawOnCanvas);
+  const canvas=$("skribblCanvas");if(!canvas)return;
+  if(skribblCanvasCleanup){skribblCanvasCleanup();skribblCanvasCleanup=null;}
+  skribblBackground=state.background||"#ffffff";
+  redrawSkribblCanvas(state);
   if(!isDrawer)return;
   const lineBatcher=createLineBatcher();
-  let drawing=false,last=null;
-  canvas.addEventListener('pointerdown',event=>{
-    event.preventDefault();drawing=true;last=skribblPoint(event,canvas);
+  let drawing=false,last=null,start=null,group=null,pointerId=null;
+  const addLines=lines=>{
+    for(const line of lines){skribblDrawOnCanvas(line);lineBatcher.push(line);}
+  };
+  const onDown=event=>{
+    if(event.button!==undefined&&event.button!==0)return;
+    event.preventDefault();drawing=true;pointerId=event.pointerId;last=skribblPoint(event,canvas);start=last;group=skribblNewGroup();
     try{canvas.setPointerCapture(event.pointerId)}catch{}
-  });
-  canvas.addEventListener('pointermove',event=>{
-    if(!drawing||!last)return;
+    if(skribblTool==="eyedropper"){
+      const ctx=canvas.getContext("2d"),pixel=ctx.getImageData(Math.round(last.x*canvas.width),Math.round(last.y*canvas.height),1,1).data;
+      setSkribblColor("#"+[pixel[0],pixel[1],pixel[2]].map(n=>n.toString(16).padStart(2,"0")).join(""));
+      drawing=false;pointerId=null;return;
+    }
+    if(["brush","marker","eraser"].includes(skribblTool)){
+      const color=skribblTool==="eraser"?skribblBackground:skribblColor;
+      const width=skribblTool==="marker"?Math.min(.05,skribblWidth*2.7):skribblWidth;
+      const line=skribblMakeLine(last,last,group,{color,width,opacity:skribblTool==="marker"?.38:1});
+      addLines([line]);
+    }else if(skribblTool==="spray"){
+      addLines(skribblSpray(last,group));
+    }
+  };
+  const onMove=event=>{
+    if(!drawing||!last||event.pointerId!==pointerId)return;
     event.preventDefault();const next=skribblPoint(event,canvas);
-    const line={x1:last.x,y1:last.y,x2:next.x,y2:next.y,color:skribblColor,width:skribblWidth};
-    skribblDrawOnCanvas(line);lineBatcher.push(line);last=next;
-  });
-  const stop=()=>{drawing=false;last=null;lineBatcher.flush();};
-  canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',stop);
+    if(["brush","marker","eraser"].includes(skribblTool)){
+      const color=skribblTool==="eraser"?skribblBackground:skribblColor;
+      const width=skribblTool==="marker"?Math.min(.05,skribblWidth*2.7):skribblWidth;
+      const line=skribblMakeLine(last,next,group,{color,width,opacity:skribblTool==="marker"?.38:1});
+      addLines([line]);
+    }else if(skribblTool==="spray"){
+      addLines(skribblSpray(next,group));
+    }else{
+      redrawSkribblCanvas(roomState?.state||state);
+      skribblBuildShapeLines(start,next,group).forEach(skribblDrawOnCanvas);
+    }
+    last=next;
+  };
+  const finish=event=>{
+    if(!drawing||(event&&event.pointerId!==pointerId))return;
+    if(["line","rect","filledRect","ellipse","filledEllipse"].includes(skribblTool)){
+      const end=last||start;
+      addLines(skribblBuildShapeLines(start,end,group));
+    }
+    drawing=false;last=null;start=null;group=null;pointerId=null;lineBatcher.flush();
+  };
+  const onCancel=event=>finish(event);
+  canvas.addEventListener("pointerdown",onDown);
+  window.addEventListener("pointermove",onMove);
+  window.addEventListener("pointerup",finish);
+  window.addEventListener("pointercancel",onCancel);
+  skribblCanvasCleanup=()=>{
+    canvas.removeEventListener("pointerdown",onDown);
+    window.removeEventListener("pointermove",onMove);
+    window.removeEventListener("pointerup",finish);
+    window.removeEventListener("pointercancel",onCancel);
+    lineBatcher.flush();
+  };
+}
+function updateSkribblLiveState(next,previous){
+  const state=next||{},old=previous||{};
+  const players=(roomState?.players||[]).slice().sort((a,b)=>(b.score||0)-(a.score||0));
+  const scoreboard=$("skribblScoreboard");
+  if(scoreboard)scoreboard.innerHTML=players.map(p=>'<span class="score-chip">'+escapeHtml(p.name)+(p.id===state.drawer?' ✎':'')+': '+(p.score||0)+'</span>').join('');
+  const word=$("skribblWordDisplay");
+  if(word)word.innerHTML=(state.drawer===roomState?.you?'Твоё слово:':'Угадай слово:')+' <span class="skribbl-word">'+escapeHtml(state.drawer===roomState?.you?(state.my_word||''):(state.word_mask||''))+'</span>';
+  const log=$("skribblChatLog");
+  if(log){
+    log.innerHTML=(state.chat||[]).map(item=>'<div class="skribbl-chat-line '+(item.kind==="correct"?"correct":"")+'"><b>'+escapeHtml(item.name||"Игрок")+':</b> '+escapeHtml(item.text||"")+'</div>').join('');
+    log.scrollTop=log.scrollHeight;
+  }
+  const form=$("skribblChatForm");
+  if(form&&state.my_guessed&&!old.my_guessed&&state.drawer!==roomState?.you){
+    form.innerHTML='<div class="muted">✓ Ответ принят — ждём остальных игроков.</div>';
+  }
+  if((state.background||"#ffffff")!==(old.background||"#ffffff")||(state.strokes||[]).length<(old.strokes||[]).length){
+    skribblBackground=state.background||"#ffffff";
+    redrawSkribblCanvas(state);
+  }
 }
 function sendSkribblChat(){
   const input=$('skribblChatInput');if(!input)return;
@@ -2739,13 +2883,14 @@ function sendSkribblChat(){
   action({action:'skribbl_chat',message});input.value='';
 }
 function renderSkribbl(state){
+  if(skribblCanvasCleanup){skribblCanvasCleanup();skribblCanvasCleanup=null;}
   if(crocInterval){clearInterval(crocInterval);crocInterval=null;}
   const players=(roomState.players||[]).slice().sort((a,b)=>(b.score||0)-(a.score||0));
   const settings=state.settings||{},maxRounds=Number(settings.rounds)||3;
   const drawer=(roomState.players||[]).find(p=>p.id===state.drawer),isDrawer=state.drawer===roomState.you;
   const phase=state.phase||'lobby';
   let html='<div class="skribbl-shell">';
-  html+='<div class="scoreboard">'+players.map(p=>'<span class="score-chip">'+escapeHtml(p.name)+(p.id===state.drawer?' ✎':'')+': '+(p.score||0)+'</span>').join('')+'</div>';
+  html+='<div class="scoreboard" id="skribblScoreboard">'+players.map(p=>'<span class="score-chip">'+escapeHtml(p.name)+(p.id===state.drawer?' ✎':'')+': '+(p.score||0)+'</span>').join('')+'</div>';
   if(phase==='finished'){
     html+='<div class="role-card"><b>Игра окончена</b><small>'+escapeHtml(state.round_result||state.result?.text||'Результаты')+'</small></div>';
     html+='<div class="skribbl-player-board">'+players.map((p,i)=>'<div class="skribbl-player-score"><span>'+(i+1)+'. '+escapeHtml(p.name)+'</span><b>'+(p.score||0)+'</b></div>').join('')+'</div>';
@@ -2761,13 +2906,20 @@ function renderSkribbl(state){
     html+='<div class="role-card"><b>Слово: '+escapeHtml(state.word||'')+'</b><small>'+escapeHtml(state.round_result||'Раунд завершён')+'</small></div>';
   }else{
     html+='<div class="skribbl-topline"><span class="skribbl-round">РАУНД '+(state.round||1)+'/'+maxRounds+' · РИСУЕТ '+escapeHtml(drawer?.name||'ИГРОК')+'</span><span class="skribbl-timer" id="skribblTimer">--</span></div>';
-    html+='<div class="notice">'+(isDrawer?'Твоё слово:':'Угадай слово:')+' <span class="skribbl-word">'+escapeHtml(isDrawer?(state.my_word||''):(state.word_mask||''))+'</span></div>';
+    html+='<div class="notice" id="skribblWordDisplay">'+(isDrawer?'Твоё слово:':'Угадай слово:')+' <span class="skribbl-word">'+escapeHtml(isDrawer?(state.my_word||''):(state.word_mask||''))+'</span></div>';
     html+='<div class="skribbl-board"><canvas id="skribblCanvas" class="skribbl-canvas" width="1000" height="562" aria-label="Поле рисования"></canvas></div>';
     if(isDrawer){
-      html+='<div class="skribbl-tools" id="skribblTools"><div class="skribbl-colors">'+SKRIBBL_PALETTE.map(color=>'<button type="button" class="skribbl-color '+(color===skribblColor?'active':'')+'" data-color="'+color+'" style="background:'+color+'" onclick="setSkribblColor(\''+color+'\')" aria-label="Цвет '+color+'"></button>').join('')+'</div>';
-      html+='<label class="field-label">Толщина <select class="field" style="width:auto;min-width:90px" onchange="setSkribblWidth(this.value)"><option value="0.004">Тонкая</option><option value="0.008" selected>Средняя</option><option value="0.016">Толстая</option><option value="0.028">Очень толстая</option></select></label>';
-      html+='<button class="secondary" onclick="action({action:\'skribbl_undo\'})">↶ Отменить</button><button class="secondary" onclick="action({action:\'clear_canvas\'})">Очистить</button></div>';
-    }else if(state.my_guessed){
+      html+='<div class="skribbl-toolbar" id="skribblTools">';
+      html+='<div class="skribbl-tool-row">'+SKRIBBL_TOOLS.map(item=>'<button type="button" class="skribbl-tool '+(skribblTool===item[0]?'active':'')+'" data-tool="'+item[0]+'" onclick="setSkribblTool(\''+item[0]+'\')">'+item[1]+'</button>').join('')+'</div>';
+      html+='<div class="skribbl-tool-row skribbl-tool-settings">';
+      html+='<div class="skribbl-colors">'+SKRIBBL_PALETTE.map(color=>'<button type="button" class="skribbl-color '+(color===skribblColor?'active':'')+'" data-color="'+color+'" style="background:'+color+'" onclick="setSkribblColor(\''+color+'\')" aria-label="Цвет '+color+'"></button>').join('')+'</div>';
+      html+='<label class="skribbl-color-picker">Свой цвет <input id="skribblCustomColor" type="color" value="'+skribblColor+'" onchange="setSkribblColor(this.value)"></label>';
+      html+='<label class="skribbl-color-picker">Фон <input id="skribblBackgroundColor" type="color" value="'+(state.background||"#ffffff")+'" onchange="setSkribblBackground(this.value)"></label>';
+      html+='<label class="skribbl-width">Размер <input type="range" min="2" max="50" value="'+Math.round(skribblWidth*1000)+'" oninput="setSkribblWidth(this.value)"><b id="skribblWidthValue">'+Math.round(skribblWidth*1000)+' px</b></label>';
+      html+='</div><div class="skribbl-tool-actions">';
+      html+='<button class="secondary" onclick="action({action:\'skribbl_undo\'})">↶ Отменить</button><button class="secondary" onclick="action({action:\'skribbl_redo\'})">↷ Повторить</button><button class="secondary" onclick="action({action:\'clear_canvas\'})">Очистить холст</button>';
+      html+='</div></div>';
+        }else if(state.my_guessed){
       html+='<div class="notice">✓ Ты уже угадал слово. Дождись следующего раунда.</div>';
     }else{
       html+='<div class="notice">Первый, кто угадает слово, получит больше очков.</div>';
@@ -2775,11 +2927,11 @@ function renderSkribbl(state){
     const chat=(state.chat||[]).map(item=>'<div class="skribbl-chat-line '+(item.kind==='correct'?'correct':'')+'"><b>'+escapeHtml(item.name||'Игрок')+':</b> '+escapeHtml(item.text||'')+'</div>').join('');
     html+='<div class="skribbl-chat"><div class="skribbl-chat-log" id="skribblChatLog">'+chat+'</div>';
     if(!isDrawer&&!state.my_guessed){
-      html+='<div class="skribbl-chat-form"><input class="field" id="skribblChatInput" maxlength="80" placeholder="Напиши ответ или сообщение…" onkeydown="if(event.key===\'Enter\')sendSkribblChat()"><button class="primary" onclick="sendSkribblChat()">Отправить</button></div>';
+      html+='<div class="skribbl-chat-form" id="skribblChatForm"><input class="field" id="skribblChatInput" maxlength="80" placeholder="Напиши ответ или сообщение…" onkeydown="if(event.key===\'Enter\')sendSkribblChat()"><button class="primary" onclick="sendSkribblChat()">Отправить</button></div>';
     }else if(isDrawer){
-      html+='<div class="skribbl-chat-form"><input class="field" id="skribblChatInput" maxlength="80" placeholder="Сообщение в чат…" onkeydown="if(event.key===\'Enter\')sendSkribblChat()"><button class="primary" onclick="sendSkribblChat()">Отправить</button></div>';
+      html+='<div class="skribbl-chat-form" id="skribblChatForm"><input class="field" id="skribblChatInput" maxlength="80" placeholder="Сообщение в чат…" onkeydown="if(event.key===\'Enter\')sendSkribblChat()"><button class="primary" onclick="sendSkribblChat()">Отправить</button></div>';
     }else{
-      html+='<div class="skribbl-chat-form"><div class="muted">Ответ принят — ждём остальных.</div></div>';
+      html+='<div class="skribbl-chat-form" id="skribblChatForm"><div class="muted">Ответ принят — ждём остальных.</div></div>';
     }
     html+='</div>';
   }
