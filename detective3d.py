@@ -16,6 +16,107 @@ ROOMS = {}
 ROOM_LOCKS = {}
 CLUE_POSITIONS = [(-4.2, -2.4), (3.8, -3.2), (-3.6, 3.4), (4.0, 3.0)]
 
+SOLO_ROOMS = {}
+SOLO_CASE_ID = "museum"
+
+
+def _solo_state(guest_id):
+    room = SOLO_ROOMS.get(guest_id)
+    if room is None:
+        import detective
+        case = detective.CASES[SOLO_CASE_ID]
+        room = {
+            "guest": guest_id,
+            "name": "Детектив",
+            "x": 0.0, "z": 6.0, "rotation": 0.0,
+            "found": set(),
+            "wrong_guesses": 0,
+            "finished": False,
+            "last_active": time.time(),
+            "players": {},
+            "case": case,
+        }
+        SOLO_ROOMS[guest_id] = room
+    room["last_active"] = time.time()
+    return room
+
+
+async def _solo_websocket(request):
+    guest_id = request.query.get("guest", "")
+    if len(guest_id) != 32 or any(c not in "0123456789abcdef" for c in guest_id):
+        raise web.HTTPBadRequest(text="Некорректный гостевой идентификатор.")
+    room = _solo_state(guest_id)
+    ws = web.WebSocketResponse(heartbeat=25, max_msg_size=4096)
+    await ws.prepare(request)
+    room["players"][guest_id] = {"ws": ws, "name": "Детектив"}
+    case = room["case"]
+    await _send(ws, {
+        "type": "welcome", "self": guest_id,
+        "title": case["title"],
+        "clues": [{"label": item[0], "description": item[1]} for item in case["clues"]],
+        "found": sorted(room["found"]),
+        "players": [{"id": guest_id, "name": "Детектив", "x": room["x"], "z": room["z"], "rotation": room["rotation"]}],
+        "solo": True,
+    })
+    if len(room["found"]) >= len(case["clues"]):
+        await _send(ws, {"type": "case_ready", "suspects": [{"id": item[0], "label": item[1]} for item in case["suspects"]]})
+    try:
+        async for msg in ws:
+            if msg.type != WSMsgType.TEXT:
+                if msg.type in (WSMsgType.CLOSE, WSMsgType.ERROR):
+                    break
+                continue
+            try:
+                data = json.loads(msg.data)
+            except (ValueError, TypeError):
+                continue
+            action = data.get("type")
+            if action == "move":
+                try:
+                    room["x"] = max(-8.0, min(8.0, float(data.get("x", room["x"]))))
+                    room["z"] = max(-8.0, min(8.0, float(data.get("z", room["z"]))))
+                    room["rotation"] = float(data.get("rotation", 0.0)) % 6.2832
+                except (ValueError, TypeError):
+                    continue
+            elif action == "clue":
+                try:
+                    index = int(data.get("index", -1))
+                except (ValueError, TypeError):
+                    continue
+                if not 0 <= index < len(case["clues"]) or index >= len(CLUE_POSITIONS):
+                    continue
+                cx, cz = CLUE_POSITIONS[index]
+                if (room["x"] - cx) ** 2 + (room["z"] - cz) ** 2 > 8.0:
+                    await _send(ws, {"type": "notice", "text": "Подойди ближе к предмету."})
+                    continue
+                if index in room["found"]:
+                    await _send(ws, {"type": "notice", "text": "Эта улика уже изучена."})
+                    continue
+                room["found"].add(index)
+                await _send(ws, {"type": "clue_found", "index": index, "label": case["clues"][index][0], "description": case["clues"][index][1], "found": sorted(room["found"])})
+                if len(room["found"]) >= len(case["clues"]):
+                    await _send(ws, {"type": "case_ready", "suspects": [{"id": item[0], "label": item[1]} for item in case["suspects"]]})
+            elif action == "accuse":
+                if room["finished"] or len(room["found"]) < len(case["clues"]):
+                    continue
+                suspect_id = str(data.get("suspect", ""))
+                if suspect_id not in {item[0] for item in case["suspects"]}:
+                    continue
+                if suspect_id == case["answer"]:
+                    room["finished"] = True
+                    await _send(ws, {"type": "case_finished", "result": "🏆 ДЕЛО РАСКРЫТО! Ты самостоятельно раскрыл это дело.", "solution": case["solution"]})
+                else:
+                    room["wrong_guesses"] += 1
+                    if room["wrong_guesses"] >= 3:
+                        room["finished"] = True
+                        await _send(ws, {"type": "case_finished", "result": "Попытки закончились. Дело осталось нераскрытым.", "solution": case["solution"]})
+                    else:
+                        await _send(ws, {"type": "vote_wrong", "result": f"Это не тот подозреваемый. Осталось попыток: {3 - room['wrong_guesses']}."})
+    finally:
+        room["players"].pop(guest_id, None)
+        room["last_active"] = time.time()
+    return ws
+
 
 def _telegram_user(init_data):
     if not BOT_TOKEN or not init_data:
@@ -79,6 +180,8 @@ async def _broadcast(room):
 
 
 async def detective3d_websocket(request):
+    if request.query.get("solo") == "1":
+        return await _solo_websocket(request)
     game_id = request.query.get("game", "")
     user = _telegram_user(request.query.get("initData", ""))
     if not user:
