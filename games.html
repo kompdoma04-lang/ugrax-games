@@ -3762,7 +3762,6 @@ body[data-theme-mode="night"] #gamePanel .sea-progress-track i{
 body[data-theme-mode="night"] #gamePanel .draw-canvas,
 body[data-theme-mode="night"] #gamePanel .shared-canvas-wrap,
 body[data-theme-mode="night"] #gamePanel .shared-canvas-wrap .draw-canvas,
-body[data-theme-mode="night"] #gamePanel .shared-preview,
 body[data-theme-mode="night"] #gamePanel .skribbl-board,
 body[data-theme-mode="night"] #gamePanel .skribbl-canvas{
   background:#fff!important;
@@ -3781,6 +3780,12 @@ body[data-theme-mode="night"] #gamePanel .color-choice,
 body[data-theme-mode="night"] #gamePanel .blackwhite-choice,
 body[data-theme-mode="night"] #gamePanel .blackwhite-result{
   color:inherit;
+}
+
+/* The preview is a transparent overlay; an opaque fill hides the actual shared drawing. */
+body[data-theme-mode="night"] #gamePanel .shared-preview{
+  background:transparent!important;
+  pointer-events:none!important;
 }
 
 /* In Black / White, keep readable contrast on both colour choices and results. */
