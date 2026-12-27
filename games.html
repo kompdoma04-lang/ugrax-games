@@ -1381,9 +1381,12 @@ function openGame(game){
       '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">'+(game==='ludo'?'Лудо доступно в режиме игры с друзьями.':game==='territory'?'Для арены нужны два игрока. Отправь другу ссылку на комнату.':'Барабан оставлен в режиме игры с друзьями.')+'</div>')+'</div>';
     return;
   }
+  const preserveLobby=!!(roomId&&playerId&&roomState&&!roomState.ai_mode);
   currentGame=game;showGamePanel();
   $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
-  $('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';
+  $('players').innerHTML='';
+  if(!preserveLobby)$('shareArea').innerHTML='';
+  $('gameArea').innerHTML='';
   
   if(game==='magic')renderMagic();if(game==='memory')startMemory();if(game==='guess')renderGuess();
   if(game==='reaction')renderReaction();
