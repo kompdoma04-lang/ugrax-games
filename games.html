@@ -2361,7 +2361,9 @@ function drawSharedLine(line){
   ctx.strokeStyle=line.color||'#111111';ctx.lineWidth=Math.max(2,(line.width||0.006)*c.width);ctx.lineCap='round';ctx.lineJoin='round';
   ctx.beginPath();ctx.moveTo(line.x1*c.width,line.y1*c.height);ctx.lineTo(line.x2*c.width,line.y2*c.height);ctx.stroke();
 }
+let sharedCanvasCleanup=null;
 function renderSharedCanvas(s){
+  if(sharedCanvasCleanup){sharedCanvasCleanup();sharedCanvasCleanup=null;}
   const swatches=SHARED_COLORS.map(c=>`<button class="shared-swatch ${c===sharedColor?'active':''}" data-color="${c}" style="--swatch:${c}" onclick="setSharedColor('${c}')" aria-label="Цвет ${c}" title="${c}"></button>`).join('');
   const html=`<div class="notice">Общий холст · Все участники могут рисовать одновременно. Штрихи появляются сразу.</div>
     <div class="shared-canvas-wrap">
@@ -2384,19 +2386,33 @@ function renderSharedCanvas(s){
     </div>
     <div class="notice">Игроков: ${(roomState.players||[]).length}/8 · Ссылка-приглашение выше.</div>`;
   $('gameArea').innerHTML=html;
-  const c=$('sharedCanvas'),preview=$('sharedPreview'),ctx=preview.getContext('2d');
+  const c=$('sharedCanvas'),preview=$('sharedPreview');
+  if(!c||!preview)return;
+  const ctx=preview.getContext('2d');
+  if(!ctx)return;
+  c.style.touchAction='none';
+  c.style.pointerEvents='auto';
+  const wrap=c.closest('.shared-canvas-wrap');
+  if(wrap)wrap.style.touchAction='none';
   (s.strokes||[]).forEach(drawSharedLine);
+
   const lineBatcher=createLineBatcher();
   let drawing=false,startPoint=null,lastPoint=null;
-  const makeSegment=(a,b,color=sharedColor,width=sharedWidth)=>({x1:a.x,y1:a.y,x2:b.x,y2:b.y,color,width});
+  let activeTool='pen',activeColor=sharedColor,activeWidth=sharedWidth,activePointerId=null;
+  const pointFrom=(x,y)=>{
+    const r=c.getBoundingClientRect();
+    if(!r.width||!r.height)return {x:0,y:0};
+    return {x:Math.max(0,Math.min(1,(x-r.left)/r.width)),y:Math.max(0,Math.min(1,(y-r.top)/r.height))};
+  };
+  const makeSegment=(a,b,color=activeColor,width=activeWidth)=>({x1:a.x,y1:a.y,x2:b.x,y2:b.y,color,width});
   const publishLine=line=>{drawSharedLine(line);lineBatcher.push(line);};
   const shapeSegments=(a,b)=>{
-    if(sharedTool==='line')return [makeSegment(a,b)];
-    if(sharedTool==='rect'){
+    if(activeTool==='line')return [makeSegment(a,b)];
+    if(activeTool==='rect'){
       const p=[a,{x:b.x,y:a.y},b,{x:a.x,y:b.y},a];
       return p.slice(0,-1).map((v,i)=>makeSegment(v,p[i+1]));
     }
-    if(sharedTool==='ellipse'){
+    if(activeTool==='ellipse'){
       const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,rx=Math.abs(b.x-a.x)/2,ry=Math.abs(b.y-a.y)/2;
       const result=[],steps=56;let prev={x:cx+rx,y:cy};
       for(let i=1;i<=steps;i++){const t=i/steps*Math.PI*2,next={x:cx+Math.cos(t)*rx,y:cy+Math.sin(t)*ry};result.push(makeSegment(prev,next));prev=next;}
@@ -2404,32 +2420,111 @@ function renderSharedCanvas(s){
     }
     return [];
   };
+  const clearPreview=()=>ctx.clearRect(0,0,preview.width,preview.height);
   const previewShape=(a,b)=>{
-    ctx.clearRect(0,0,preview.width,preview.height);ctx.strokeStyle=sharedColor;
-    ctx.lineWidth=Math.max(2,sharedWidth*preview.width);ctx.lineCap='round';ctx.lineJoin='round';
+    clearPreview();ctx.strokeStyle=activeColor;
+    ctx.lineWidth=Math.max(2,activeWidth*preview.width);ctx.lineCap='round';ctx.lineJoin='round';
     for(const line of shapeSegments(a,b)){ctx.beginPath();ctx.moveTo(line.x1*preview.width,line.y1*preview.height);ctx.lineTo(line.x2*preview.width,line.y2*preview.height);ctx.stroke();}
   };
-  const finish=e=>{
-    if(!drawing)return;
-    const endPoint=crocPoint(e,c);
-    if(['line','rect','ellipse'].includes(sharedTool)){
-      ctx.clearRect(0,0,preview.width,preview.height);
-      for(const line of shapeSegments(startPoint,endPoint))publishLine(line);
-    }
-    drawing=false;startPoint=null;lastPoint=null;lineBatcher.flush();
+  const removeWindowTracking=()=>{
+    window.removeEventListener('pointermove',onPointerMove);
+    window.removeEventListener('pointerup',onPointerEnd);
+    window.removeEventListener('pointercancel',onPointerEnd);
+    window.removeEventListener('mousemove',onMouseMove);
+    window.removeEventListener('mouseup',onMouseUp);
+    window.removeEventListener('touchmove',onTouchMove);
+    window.removeEventListener('touchend',onTouchEnd);
+    window.removeEventListener('touchcancel',onTouchEnd);
   };
-  c.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;startPoint=crocPoint(e,c);lastPoint=startPoint;c.setPointerCapture(e.pointerId);});
-  c.addEventListener('pointermove',e=>{
-    if(!drawing||!lastPoint)return;e.preventDefault();const next=crocPoint(e,c);
-    if(sharedTool==='pen'||sharedTool==='marker'||sharedTool==='eraser'){
-      let color=sharedColor,width=sharedWidth;
-      if(sharedTool==='eraser'){color='#f4f4f4';width=Math.max(sharedWidth,28/1600);}
-      if(sharedTool==='marker')width=Math.min(0.05,sharedWidth*2.2);
+  const finishAt=endPoint=>{
+    if(!drawing)return;
+    const finalPoint=endPoint||lastPoint||startPoint;
+    if(['line','rect','ellipse'].includes(activeTool)){
+      clearPreview();
+      for(const line of shapeSegments(startPoint,finalPoint))publishLine(line);
+    }
+    drawing=false;startPoint=null;lastPoint=null;activePointerId=null;
+    removeWindowTracking();
+    lineBatcher.flush();
+  };
+  const applyMove=next=>{
+    if(!drawing||!lastPoint)return;
+    if(activeTool==='pen'||activeTool==='marker'||activeTool==='eraser'){
+      let color=activeColor,width=activeWidth;
+      if(activeTool==='eraser'){color='#f4f4f4';width=Math.max(activeWidth,28/1600);}
+      if(activeTool==='marker')width=Math.min(0.05,activeWidth*2.2);
       publishLine(makeSegment(lastPoint,next,color,width));lastPoint=next;
     }else previewShape(startPoint,next);
-  });
-  c.addEventListener('pointerup',finish);c.addEventListener('pointercancel',finish);
-  c.addEventListener('lostpointercapture',()=>{drawing=false;startPoint=null;lastPoint=null;ctx.clearRect(0,0,preview.width,preview.height);});
+  };
+  const begin=(point,id,kind='pointer')=>{
+    if(drawing)return;
+    drawing=true;startPoint=point;lastPoint=point;
+    activeTool=sharedTool;activeColor=sharedColor;activeWidth=sharedWidth;activePointerId=id;
+    if(activeTool==='pen'||activeTool==='marker'||activeTool==='eraser'){
+      let color=activeColor,width=activeWidth;
+      if(activeTool==='eraser'){color='#f4f4f4';width=Math.max(activeWidth,28/1600);}
+      if(activeTool==='marker')width=Math.min(0.05,activeWidth*2.2);
+      publishLine(makeSegment(point,point,color,width));
+    }
+    if(kind==='pointer'){
+      window.addEventListener('pointermove',onPointerMove,{passive:false});
+      window.addEventListener('pointerup',onPointerEnd,{passive:false});
+      window.addEventListener('pointercancel',onPointerEnd,{passive:false});
+    }else if(kind==='mouse'){
+      window.addEventListener('mousemove',onMouseMove,{passive:false});
+      window.addEventListener('mouseup',onMouseUp,{passive:false});
+    }else{
+      window.addEventListener('touchmove',onTouchMove,{passive:false});
+      window.addEventListener('touchend',onTouchEnd,{passive:false});
+      window.addEventListener('touchcancel',onTouchEnd,{passive:false});
+    }
+  };
+  function onPointerMove(e){
+    if(!drawing||e.pointerId!==activePointerId)return;
+    e.preventDefault();applyMove(pointFrom(e.clientX,e.clientY));
+  }
+  function onPointerEnd(e){
+    if(!drawing||e.pointerId!==activePointerId)return;
+    e.preventDefault();finishAt(pointFrom(e.clientX,e.clientY));
+  }
+  function onMouseMove(e){if(!drawing)return;e.preventDefault();applyMove(pointFrom(e.clientX,e.clientY));}
+  function onMouseUp(e){if(!drawing)return;e.preventDefault();finishAt(pointFrom(e.clientX,e.clientY));}
+  function onTouchMove(e){
+    if(!drawing||!e.touches||!e.touches.length)return;
+    e.preventDefault();const t=e.touches[0];applyMove(pointFrom(t.clientX,t.clientY));
+  }
+  function onTouchEnd(e){
+    if(!drawing)return;
+    e.preventDefault();
+    const t=e.changedTouches&&e.changedTouches[0];
+    finishAt(t?pointFrom(t.clientX,t.clientY):lastPoint);
+  }
+  const onPointerDown=e=>{
+    if(e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;
+    e.preventDefault();
+    const point=pointFrom(e.clientX,e.clientY);
+    try{c.setPointerCapture(e.pointerId);}catch(_){}
+    begin(point,e.pointerId,'pointer');
+  };
+  const onMouseDown=e=>{
+    if(e.button!==0)return;e.preventDefault();begin(pointFrom(e.clientX,e.clientY),'mouse','mouse');
+  };
+  const onTouchStart=e=>{
+    if(!e.touches||e.touches.length!==1)return;e.preventDefault();
+    const t=e.touches[0];begin(pointFrom(t.clientX,t.clientY),'touch','touch');
+  };
+  if('PointerEvent' in window)c.addEventListener('pointerdown',onPointerDown,{passive:false});
+  else{
+    c.addEventListener('mousedown',onMouseDown,{passive:false});
+    c.addEventListener('touchstart',onTouchStart,{passive:false});
+  }
+  sharedCanvasCleanup=()=>{
+    finishAt(lastPoint);
+    c.removeEventListener('pointerdown',onPointerDown);
+    c.removeEventListener('mousedown',onMouseDown);
+    c.removeEventListener('touchstart',onTouchStart);
+    removeWindowTracking();
+  };
 }
 function setSharedColor(color){
   sharedColor=color;if(sharedTool==='eraser')setSharedTool('pen');
