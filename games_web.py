@@ -1901,6 +1901,16 @@ async def games_websocket(request):
                 lock = ROOM_LOCKS[current_room]
                 async with lock:
                     outcome = await _handle_room_action(room, current_player, action, data)
+                    croc_visible_before_ai = None
+                    if room.get("game") == "crocodile" and isinstance(outcome, dict) and "draw_line" in outcome:
+                        croc_state = room["state"]
+                        croc_visible_before_ai = (
+                            croc_state.get("phase"),
+                            croc_state.get("last_guess"),
+                            dict(croc_state.get("scores", {})),
+                            croc_state.get("deadline"),
+                            croc_state.get("round_result"),
+                        )
                     if not isinstance(outcome, str):
                         _advance_ai(room)
                     if room.get("finished"):
@@ -1922,7 +1932,18 @@ async def games_websocket(request):
                         ]
                         if recipients:
                             await asyncio.gather(*recipients)
-                        if room.get("game") != "canvas":
+                        if room.get("game") == "crocodile":
+                            croc_state = room["state"]
+                            croc_visible_after_ai = (
+                                croc_state.get("phase"),
+                                croc_state.get("last_guess"),
+                                dict(croc_state.get("scores", {})),
+                                croc_state.get("deadline"),
+                                croc_state.get("round_result"),
+                            )
+                            if croc_visible_after_ai != croc_visible_before_ai:
+                                await _broadcast(room)
+                        elif room.get("game") != "canvas":
                             await _broadcast(room)
                     elif isinstance(outcome, dict) and outcome.get("clear_canvas"):
                         for participant in list(room["players"]):
