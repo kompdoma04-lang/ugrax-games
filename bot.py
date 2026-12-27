@@ -55,6 +55,9 @@ dp = Dispatcher()
 from daily_prediction import register_daily_prediction
 register_daily_prediction(dp)
 
+from daily_joke import register_daily_joke
+register_daily_joke(dp)
+
 games = {}
 game_locks = {}
 heart_tasks = {}
