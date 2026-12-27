@@ -1328,6 +1328,7 @@ function applyProfileResultPoints(s){
 updateProfilePointsDisplay();
 const labels={lobby:['👥 Лобби','Пригласи друзей, а затем выбери игру из каталога.'],ttt:['⭕ Крестики-нолики','Собери три символа в ряд.'],rps:['✊ Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['🎲 Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['🪙 Орёл или решка','Выбери сторону и узнай результат.'],animal:['🐾 Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['🔮 Магический шар','Задай вопрос и получи случайный ответ.'],memory:['🧠 Память','Открывай карточки и находи одинаковые пары.'],guess:['🔢 Угадай число','Я загадал число от 1 до 100. Попробуй найти его.'],reaction:['⚡ Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['🕵️ Мафия','Соберите компанию от 4 до 8 игроков.'],crocodile:['🎨 Крокодил','Один рисует слово, остальные угадывают.'],skribbl:['🖍️ Skribbl.io','2–20 игроков. По очереди выбирайте слово, рисуйте и угадывайте его в чате.'],spy:['🕶️ Шпион','Все знают локацию, кроме одного игрока. Найдите шпиона!'],canvas:['🖌️ Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['🔴 Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['🚢 Морской бой','Найди все три корабля соперника.'],colorwheel:['🎡 Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['⚫⚪ Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],ludo:['🎲 Лудо','2–4 игрока. Выведи все четыре фишки из дома, пройди круг и первым доберись до финиша.'],territory:['🗺️ Захват территории','Собирай область, замыкай контур и перережь след соперника.']};
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
+let lastPlayersMarkup=null;
 let lastColorWheelAnimationKey=null;
 let blackWhiteAnimationKey=null,blackWhiteSpinDoneKey=null,blackWhiteSpinTimer=null;
 let battleshipOrientation="horizontal";
@@ -1514,7 +1515,7 @@ function handleMessage(m){
       if(!$('gamePanel').classList.contains('hidden'))renderRoom();
     }
     return;
-  }if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else if(currentGame==='skribbl')drawSkribblLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
+  }if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else if(currentGame==='skribbl')drawSkribblLine(m.line);else drawCrocLine(m.line);return}if(m.type==='draw_lines'){const lines=Array.isArray(m.lines)?m.lines:[];for(const line of lines){if(currentGame==='canvas')drawSharedLine(line);else if(currentGame==='skribbl')drawSkribblLine(line);else drawCrocLine(line);}return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
 async function copyText(text){
   try{
     if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}
@@ -1536,10 +1537,30 @@ function leaveLobby(){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function action(data){send({action:data.action,...data})}
+function createLineBatcher(){
+  let pending=[],timer=null;
+  const flush=()=>{
+    if(timer!==null){clearTimeout(timer);timer=null;}
+    if(!pending.length)return;
+    const batch=pending.splice(0,48);
+    if(batch.length===1)action({action:'draw_line',line:batch[0]});
+    else action({action:'draw_lines',lines:batch});
+    if(pending.length)timer=setTimeout(flush,32);
+  };
+  return {
+    push(line){
+      pending.push(line);
+      if(pending.length>=48)flush();
+      else if(timer===null)timer=setTimeout(flush,32);
+    },
+    flush
+  };
+}
 
 // Territory capture — server-authoritative Paper.io-style arena.
 let territoryCanvasRoom=null,territoryLatestState=null,territoryAnimationFrame=null,territorySwipeStart=null;
 let territoryPreviousHeads=null,territoryHeadTweenStart=0,territoryLastTick=null;
+let territoryGridCache=null,territoryGridCacheDpr=0,territoryScoreboardMarkup=null;
 const TERRITORY_COLORS=['#4ed5ad','#ff6689'];
 function territoryTurn(dx,dy){
   if(currentGame==='territory'&&roomState&&!roomState.finished)action({action:'territory_turn',dx,dy});
@@ -1561,6 +1582,7 @@ function stopTerritoryUi(){
   window.removeEventListener('resize',territoryScheduleDraw);
   territoryCanvasRoom=null;territoryLatestState=null;territorySwipeStart=null;
   territoryPreviousHeads=null;territoryHeadTweenStart=0;territoryLastTick=null;
+  territoryGridCache=null;territoryGridCacheDpr=0;territoryScoreboardMarkup=null;
 }
 function territoryScheduleDraw(){
   if(territoryAnimationFrame===null)territoryAnimationFrame=requestAnimationFrame(territoryDrawLoop);
@@ -1581,33 +1603,38 @@ function territoryDrawLoop(){
   const cell=Math.min(cellW,cellH);
   const tween=territoryHeadTweenStart?Math.max(0,Math.min(1,(performance.now()-territoryHeadTweenStart)/90)):1;
 
-  ctx.clearRect(0,0,rect.width,rect.height);
-  ctx.fillStyle='#090e15';
-  ctx.fillRect(0,0,rect.width,rect.height);
+  if(!territoryGridCache||territoryGridCache.width!==pixelWidth||territoryGridCache.height!==pixelHeight||territoryGridCacheDpr!==dpr){
+    const grid=document.createElement('canvas');
+    grid.width=pixelWidth;grid.height=pixelHeight;
+    const gridCtx=grid.getContext('2d');
+    gridCtx.setTransform(dpr,0,0,dpr,0,0);
+    gridCtx.fillStyle='#090e15';gridCtx.fillRect(0,0,rect.width,rect.height);
+    gridCtx.strokeStyle='rgba(196,211,228,.10)';gridCtx.lineWidth=1;
+    for(let x=1;x<width;x++){
+      const px=Math.round(x*cellW)+.5;
+      gridCtx.beginPath();gridCtx.moveTo(px,0);gridCtx.lineTo(px,rect.height);gridCtx.stroke();
+    }
+    for(let y=1;y<height;y++){
+      const py=Math.round(y*cellH)+.5;
+      gridCtx.beginPath();gridCtx.moveTo(0,py);gridCtx.lineTo(rect.width,py);gridCtx.stroke();
+    }
+    gridCtx.strokeStyle='#526173';gridCtx.lineWidth=1;
+    gridCtx.strokeRect(.5,.5,rect.width-1,rect.height-1);
+    territoryGridCache=grid;territoryGridCacheDpr=dpr;
+  }
 
+  ctx.clearRect(0,0,rect.width,rect.height);
+  ctx.drawImage(territoryGridCache,0,0,rect.width,rect.height);
   const cells=Array.isArray(state.cells)?state.cells:[];
+  ctx.globalAlpha=.86;
   for(let i=0;i<cells.length;i++){
     const owner=Number(cells[i])||0;
     if(!owner)continue;
     const x=i%width,y=Math.floor(i/width);
     ctx.fillStyle=TERRITORY_COLORS[owner-1]||'#fff';
-    ctx.globalAlpha=.86;
     ctx.fillRect(x*cellW+.55,y*cellH+.55,Math.max(1,cellW-1.1),Math.max(1,cellH-1.1));
   }
   ctx.globalAlpha=1;
-
-  ctx.strokeStyle='rgba(196,211,228,.10)';
-  ctx.lineWidth=1;
-  for(let x=1;x<width;x++){
-    const px=Math.round(x*cellW)+.5;
-    ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,rect.height);ctx.stroke();
-  }
-  for(let y=1;y<height;y++){
-    const py=Math.round(y*cellH)+.5;
-    ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(rect.width,py);ctx.stroke();
-  }
-  ctx.strokeStyle='#526173';ctx.lineWidth=1;
-  ctx.strokeRect(.5,.5,rect.width-1,rect.height-1);
 
   const order=Array.isArray(state.order)?state.order:[];
   order.forEach((pid,seat)=>{
@@ -1694,20 +1721,22 @@ function renderTerritory(state){
     return '<div class="territory-player '+(player.id===roomState.you?'is-you':'')+'"><div class="territory-player-top"><span class="territory-player-name"><i style="background:'+color+'"></i>'+escapeHtml(player.name)+(player.id===roomState.you?' · ТЫ':'')+'</span><strong>'+percent+'%</strong></div><div class="territory-meter"><span style="width:'+percent+'%;background:'+color+'"></span></div><small class="territory-player-state">'+(alive?'В ИГРЕ':'ВЫБЫЛ')+'</small></div>';
   }).join('');
   const boardStats=$('territoryScoreboard');
-  if(boardStats)boardStats.innerHTML=scoreboard;
+  if(boardStats&&scoreboard!==territoryScoreboardMarkup){boardStats.innerHTML=scoreboard;territoryScoreboardMarkup=scoreboard;}
   const hint=$('territoryHint');
   if(hint){
     const mine=state.trails&&state.trails[roomState.you]?state.trails[roomState.you].length:0;
     const direction=state.directions&&state.directions[roomState.you];
     const alive=!state.alive||state.alive[roomState.you]!==false;
-    hint.textContent=!alive?'Раунд завершён.':mine?'След открыт — возвращайся на свою территорию. Сейчас ты уязвим.':direction&&(direction[0]||direction[1])?'Ты на своей земле. Выбирай направление и расширяй владения.':'Нажми W, A, S или D, чтобы начать движение.';
+    const hintText=!alive?'Раунд завершён.':mine?'След открыт — возвращайся на свою территорию. Сейчас ты уязвим.':direction&&(direction[0]||direction[1])?'Ты на своей земле. Выбирай направление и расширяй владения.':'Нажми W, A, S или D, чтобы начать движение.';
+    if(hint.textContent!==hintText)hint.textContent=hintText;
   }
 }
 
 function renderRoom(){
   if(!roomState)return;
   const s=roomState.state||{},players=roomState.players||[];
-  $('players').innerHTML=players.map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.you?' · ты':''}${p.alive===false?' · выбыл':''}${p.online?'':' · не в сети'}</span>`).join('');
+  const playersMarkup=players.map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.you?' · ты':''}${p.alive===false?' · выбыл':''}${p.online?'':' · не в сети'}</span>`).join('');
+  if(playersMarkup!==lastPlayersMarkup){$('players').innerHTML=playersMarkup;lastPlayersMarkup=playersMarkup;}
   if(!roomState.started){renderPartyLobby();return}
   if(crocInterval){clearInterval(crocInterval);crocInterval=null}
   if(currentGame==='ttt')renderTtt(s);
@@ -2285,9 +2314,10 @@ function renderSharedCanvas(s){
   $('gameArea').innerHTML=html;
   const c=$('sharedCanvas'),preview=$('sharedPreview'),ctx=preview.getContext('2d');
   (s.strokes||[]).forEach(drawSharedLine);
+  const lineBatcher=createLineBatcher();
   let drawing=false,startPoint=null,lastPoint=null;
   const makeSegment=(a,b,color=sharedColor,width=sharedWidth)=>({x1:a.x,y1:a.y,x2:b.x,y2:b.y,color,width});
-  const publishLine=line=>{drawSharedLine(line);action({action:'draw_line',line});};
+  const publishLine=line=>{drawSharedLine(line);lineBatcher.push(line);};
   const shapeSegments=(a,b)=>{
     if(sharedTool==='line')return [makeSegment(a,b)];
     if(sharedTool==='rect'){
@@ -2314,7 +2344,7 @@ function renderSharedCanvas(s){
       ctx.clearRect(0,0,preview.width,preview.height);
       for(const line of shapeSegments(startPoint,endPoint))publishLine(line);
     }
-    drawing=false;startPoint=null;lastPoint=null;
+    drawing=false;startPoint=null;lastPoint=null;lineBatcher.flush();
   };
   c.addEventListener('pointerdown',e=>{e.preventDefault();drawing=true;startPoint=crocPoint(e,c);lastPoint=startPoint;c.setPointerCapture(e.pointerId);});
   c.addEventListener('pointermove',e=>{
@@ -2352,7 +2382,8 @@ function setupCrocCanvas(s,isDrawer){
   (s.strokes||[]).forEach(crocDrawOnCanvas);
   if(!isDrawer)return;
   let drawing=false,last=null;
-  const publishLine=line=>{crocDrawOnCanvas(line);action({action:'draw_line',line});};
+  const lineBatcher=createLineBatcher();
+  const publishLine=line=>{crocDrawOnCanvas(line);lineBatcher.push(line);};
   canvas.addEventListener('pointerdown',e=>{
     e.preventDefault();drawing=true;last=crocPoint(e,canvas);canvas.setPointerCapture(e.pointerId);
   });
@@ -2363,7 +2394,7 @@ function setupCrocCanvas(s,isDrawer){
     publishLine({x1:last.x,y1:last.y,x2:next.x,y2:next.y,color:crocColor,width:0.007});
     last=next;
   });
-  const stop=()=>{drawing=false;last=null;};
+  const stop=()=>{drawing=false;last=null;lineBatcher.flush();};
   canvas.addEventListener('pointerup',stop);
   canvas.addEventListener('pointercancel',stop);
   canvas.addEventListener('lostpointercapture',stop);
@@ -2456,6 +2487,7 @@ function setupSkribblCanvas(state,isDrawer){
   const canvas=$('skribblCanvas');if(!canvas)return;
   (state.strokes||[]).forEach(skribblDrawOnCanvas);
   if(!isDrawer)return;
+  const lineBatcher=createLineBatcher();
   let drawing=false,last=null;
   canvas.addEventListener('pointerdown',event=>{
     event.preventDefault();drawing=true;last=skribblPoint(event,canvas);
@@ -2465,9 +2497,9 @@ function setupSkribblCanvas(state,isDrawer){
     if(!drawing||!last)return;
     event.preventDefault();const next=skribblPoint(event,canvas);
     const line={x1:last.x,y1:last.y,x2:next.x,y2:next.y,color:skribblColor,width:skribblWidth};
-    skribblDrawOnCanvas(line);action({action:'draw_line',line});last=next;
+    skribblDrawOnCanvas(line);lineBatcher.push(line);last=next;
   });
-  const stop=()=>{drawing=false;last=null;};
+  const stop=()=>{drawing=false;last=null;lineBatcher.flush();};
   canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',stop);
 }
 function sendSkribblChat(){
