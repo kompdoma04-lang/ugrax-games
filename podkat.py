@@ -546,6 +546,58 @@ async def get_inline_results(query: InlineQuery):
             _keyboard(gid),
         )]
 
+    # Категория «Подарить»: показываем отдельное меню подарков.
+    gift_menu_match = re.fullmatch(r"подарить(?:\\s+@([A-Za-z0-9_]{5,32}))?", raw, re.IGNORECASE)
+    if gift_menu_match:
+        target = (gift_menu_match.group(1) or "").lower()
+        sender = query.from_user
+        sender_username = (sender.username or "").lower()
+        sender_name = (sender.full_name or sender.first_name or sender.username or "Игрок").strip()
+        gifts = [
+            ("подарить плюшевого мишку", "🧸 Подарить мишку"),
+            ("подарить розу", "🌹 Подарить розу"),
+            ("подарить букет", "💐 Подарить букет"),
+            ("подарить шоколад", "🍫 Подарить шоколад"),
+            ("подарить сердце", "💗 Подарить сердце"),
+            ("подарить валентинку", "💌 Подарить валентинку"),
+            ("подарить конфету", "🍬 Подарить конфету"),
+            ("подарить воздушный шарик", "🎈 Подарить шарик"),
+            ("подарить корону", "👑 Подарить корону"),
+            ("подарить звезду", "🌟 Подарить звезду"),
+            ("подарить брелок", "🔑 Подарить брелок"),
+            ("подарить талисман", "🧿 Подарить талисман"),
+            ("подарить антистресс", "🧸 Подарить антистресс"),
+            ("подарить открытку", "💌 Подарить открытку"),
+            ("подарить билет в кино", "🎬 Подарить билет в кино"),
+        ]
+        if target and sender_username and target == sender_username:
+            return [_article("act_self", "🤔 Самому себе?", "Выбери другого пользователя",
+                "Нельзя отправить подарок самому себе.")]
+        if not target and chat_type in ("group", "supergroup"):
+            return [_article("act_group_target_required", "👤 Укажи получателя",
+                "Для меню подарков в группе нужен username",
+                "Напиши: подарить @username")]
+        results = []
+        for index, (action_key, action_label) in enumerate(gifts):
+            gid = uuid.uuid4().hex[:10]
+            now = time.time()
+            with _connect() as db:
+                db.execute(
+                    """INSERT INTO action_requests
+                    (id, sender_id, sender_username, target_username, action, status, created)
+                    VALUES (?, ?, ?, ?, ?, 'pending', ?)""",
+                    (gid, sender.id, sender_username or sender_name, target, ACTIONS[action_key], now),
+                )
+                db.commit()
+            if target:
+                message = f"{action_label.split(' ', 1)[0]} | @{sender_username} хочет {action_label.split(' ', 1)[1].lower()} → @{target}"
+                description = f"Отправить подарок пользователю @{target}"
+            else:
+                message = f"{action_label.split(' ', 1)[0]} | {sender_name} хочет {action_label.split(' ', 1)[1].lower()}"
+                description = f"Отправить подарок собеседнику"
+            results.append(_article(f"gift_{gid}", action_label, description, message, _keyboard(gid)))
+        return results
+
     # Формат: действие (я | Имя отправителя она Имя получателя).
     quick_match = re.fullmatch(
         r"(.+?)\s*\(\s*я\s*\|\s*(.+?)\s+она\s+(.+?)\s*\)",
