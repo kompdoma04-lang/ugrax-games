@@ -1370,12 +1370,14 @@ async function startJoin(id){
     send({action:'join',room:id,pid,name});
   }catch(e){notify(e.message);$('gameArea').innerHTML='<div class="notice">'+escapeHtml(e.message)+'</div><button class="primary" onclick="startJoin(\''+id+'\')">Попробовать снова</button>';}
 }
+let lastLobbyDockMarkup=null;
 function renderLobbyDock(){
   const dock=$('lobbyDock');
   if(!dock)return;
   if(!roomId||!playerId||!roomState||roomState.ai_mode){
     dock.classList.add('hidden');
-    dock.innerHTML='';
+    if(dock.innerHTML!=='')dock.innerHTML='';
+    lastLobbyDockMarkup=null;
     return;
   }
   const players=roomState.players||[];
@@ -1383,7 +1385,7 @@ function renderLobbyDock(){
   const gameName=roomState.game==='lobby'?'Выбираем игру':(labels[roomState.game]?.[0]||'Игра');
   const roster=players.map(p=>`<span class="lobby-member ${p.id===roomState.you?'is-me':''}"><i class="${p.online?'online':'offline'}"></i>${escapeHtml(p.name)}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}</span>`).join('');
   const canReturn=host&&roomState.game!=='lobby';
-  dock.innerHTML=`
+  const markup=`
     <div class="lobby-dock-main">
       <div class="lobby-dock-info">
         <div class="lobby-dock-kicker"><span class="lobby-live-dot"></span> ТВОЁ ЛОББИ <span class="lobby-room-code">Код: ${escapeHtml(roomId)}</span></div>
@@ -1398,6 +1400,10 @@ function renderLobbyDock(){
         <button class="ghost" type="button" onclick="leaveLobby()">Выйти</button>
       </div>
     </div>`;
+  if(markup!==lastLobbyDockMarkup){
+    dock.innerHTML=markup;
+    lastLobbyDockMarkup=markup;
+  }
   dock.classList.remove('hidden');
 }
 function returnToLobby(){
@@ -1545,13 +1551,13 @@ function createLineBatcher(){
     const batch=pending.splice(0,48);
     if(batch.length===1)action({action:'draw_line',line:batch[0]});
     else action({action:'draw_lines',lines:batch});
-    if(pending.length)timer=setTimeout(flush,32);
+    if(pending.length)timer=setTimeout(flush,20);
   };
   return {
     push(line){
       pending.push(line);
       if(pending.length>=48)flush();
-      else if(timer===null)timer=setTimeout(flush,32);
+      else if(timer===null)timer=setTimeout(flush,20);
     },
     flush
   };
@@ -1560,7 +1566,7 @@ function createLineBatcher(){
 // Territory capture — server-authoritative Paper.io-style arena.
 let territoryCanvasRoom=null,territoryLatestState=null,territoryAnimationFrame=null,territorySwipeStart=null;
 let territoryPreviousHeads=null,territoryHeadTweenStart=0,territoryLastTick=null;
-let territoryGridCache=null,territoryGridCacheDpr=0,territoryScoreboardMarkup=null;
+let territoryGridCache=null,territoryGridCacheDpr=0,territoryMapCache=null,territoryMapCacheKey=null,territoryScoreboardMarkup=null;
 const TERRITORY_COLORS=['#4ed5ad','#ff6689'];
 function territoryTurn(dx,dy){
   if(currentGame==='territory'&&roomState&&!roomState.finished)action({action:'territory_turn',dx,dy});
@@ -1582,7 +1588,7 @@ function stopTerritoryUi(){
   window.removeEventListener('resize',territoryScheduleDraw);
   territoryCanvasRoom=null;territoryLatestState=null;territorySwipeStart=null;
   territoryPreviousHeads=null;territoryHeadTweenStart=0;territoryLastTick=null;
-  territoryGridCache=null;territoryGridCacheDpr=0;territoryScoreboardMarkup=null;
+  territoryGridCache=null;territoryGridCacheDpr=0;territoryMapCache=null;territoryMapCacheKey=null;territoryScoreboardMarkup=null;
 }
 function territoryScheduleDraw(){
   if(territoryAnimationFrame===null)territoryAnimationFrame=requestAnimationFrame(territoryDrawLoop);
@@ -1601,7 +1607,7 @@ function territoryDrawLoop(){
   const width=Number(state.width)||72,height=Number(state.height)||42;
   const cellW=rect.width/width,cellH=rect.height/height;
   const cell=Math.min(cellW,cellH);
-  const tween=territoryHeadTweenStart?Math.max(0,Math.min(1,(performance.now()-territoryHeadTweenStart)/90)):1;
+  const tween=territoryHeadTweenStart?Math.max(0,Math.min(1,(performance.now()-territoryHeadTweenStart)/65)):1;
 
   if(!territoryGridCache||territoryGridCache.width!==pixelWidth||territoryGridCache.height!==pixelHeight||territoryGridCacheDpr!==dpr){
     const grid=document.createElement('canvas');
@@ -1621,20 +1627,32 @@ function territoryDrawLoop(){
     gridCtx.strokeStyle='#526173';gridCtx.lineWidth=1;
     gridCtx.strokeRect(.5,.5,rect.width-1,rect.height-1);
     territoryGridCache=grid;territoryGridCacheDpr=dpr;
+    territoryMapCache=null;territoryMapCacheKey=null;
+  }
+
+  const cells=Array.isArray(state.cells)?state.cells:[];
+  const mapKey=`${pixelWidth}x${pixelHeight}:${dpr}:${Number(state.tick)||0}`;
+  if(!territoryMapCache||territoryMapCacheKey!==mapKey){
+    const map=document.createElement('canvas');
+    map.width=pixelWidth;map.height=pixelHeight;
+    const mapCtx=map.getContext('2d');
+    mapCtx.drawImage(territoryGridCache,0,0);
+    mapCtx.setTransform(dpr,0,0,dpr,0,0);
+    mapCtx.globalAlpha=.86;
+    for(let i=0;i<cells.length;i++){
+      const owner=Number(cells[i])||0;
+      if(!owner)continue;
+      const x=i%width,y=Math.floor(i/width);
+      mapCtx.fillStyle=TERRITORY_COLORS[owner-1]||'#fff';
+      mapCtx.fillRect(x*cellW+.55,y*cellH+.55,Math.max(1,cellW-1.1),Math.max(1,cellH-1.1));
+    }
+    mapCtx.globalAlpha=1;
+    territoryMapCache=map;
+    territoryMapCacheKey=mapKey;
   }
 
   ctx.clearRect(0,0,rect.width,rect.height);
-  ctx.drawImage(territoryGridCache,0,0,rect.width,rect.height);
-  const cells=Array.isArray(state.cells)?state.cells:[];
-  ctx.globalAlpha=.86;
-  for(let i=0;i<cells.length;i++){
-    const owner=Number(cells[i])||0;
-    if(!owner)continue;
-    const x=i%width,y=Math.floor(i/width);
-    ctx.fillStyle=TERRITORY_COLORS[owner-1]||'#fff';
-    ctx.fillRect(x*cellW+.55,y*cellH+.55,Math.max(1,cellW-1.1),Math.max(1,cellH-1.1));
-  }
-  ctx.globalAlpha=1;
+  ctx.drawImage(territoryMapCache,0,0,rect.width,rect.height);
 
   const order=Array.isArray(state.order)?state.order:[];
   order.forEach((pid,seat)=>{
@@ -1716,7 +1734,7 @@ function renderTerritory(state){
   const total=Math.max(1,cells.length);
   const scoreboard=players.map(player=>{
     const seat=order.indexOf(player.id),color=TERRITORY_COLORS[seat]||'#fff';
-    const area=Number(player.territory)||cells.reduce((sum,value)=>sum+(Number(value)===seat+1?1:0),0);
+    const area=Number.isFinite(Number(player.territory))?Number(player.territory):cells.reduce((sum,value)=>sum+(Number(value)===seat+1?1:0),0);
     const percent=Math.max(0,Math.min(100,Math.round(area/total*100))),alive=player.alive!==false;
     return '<div class="territory-player '+(player.id===roomState.you?'is-you':'')+'"><div class="territory-player-top"><span class="territory-player-name"><i style="background:'+color+'"></i>'+escapeHtml(player.name)+(player.id===roomState.you?' · ТЫ':'')+'</span><strong>'+percent+'%</strong></div><div class="territory-meter"><span style="width:'+percent+'%;background:'+color+'"></span></div><small class="territory-player-state">'+(alive?'В ИГРЕ':'ВЫБЫЛ')+'</small></div>';
   }).join('');
