@@ -9,7 +9,7 @@ from urllib.parse import quote
 
 from aiogram import F
 from aiogram.filters import Command
-from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
+from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile, WebAppInfo
 
 # Set DETECTIVE_DATABASE_URL to Render's Internal Database URL to use PostgreSQL.
 # SQLite remains a local fallback for development.
@@ -17,6 +17,7 @@ DATABASE_URL = os.getenv("DETECTIVE_DATABASE_URL", "").strip()
 DB_PATH = os.getenv("BOX_DB_PATH", "boxes.db")
 GAME_TTL = 7 * 24 * 60 * 60
 BOT_USERNAME = os.getenv("BOT_USERNAME", "UGRAXGamesBot")
+WEB_APP_BASE_URL = (os.getenv("WEBHOOK_BASE_URL") or "https://ugrax-games.onrender.com").rstrip("/")
 
 CASES = {
     "museum": {
@@ -203,6 +204,10 @@ def _game_keyboard(game_id, game):
             url=share_url,
         )])
     elif game["status"] == "playing":
+        rows.append([InlineKeyboardButton(
+            text="🎮 Открыть 3D-игру",
+            web_app=WebAppInfo(url=f"{WEB_APP_BASE_URL}/detective3d?game={game_id}"),
+        )])
         if game.get("phase") == "vote":
             proposal = game.get("proposal")
             case = CASES[game["case_id"]]
