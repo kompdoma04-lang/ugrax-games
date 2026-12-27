@@ -18,18 +18,22 @@ class TerritoryRuleError(ValueError):
 
 
 def create_state(player_ids: list[str]) -> dict:
-    if not isinstance(player_ids, list) or len(player_ids) != 2:
-        raise TerritoryRuleError("Для захвата территории нужны ровно два игрока.")
+    if not isinstance(player_ids, list) or not 1 <= len(player_ids) <= 2:
+        raise TerritoryRuleError("Для захвата территории нужно от 1 до 2 игроков.")
     if any(not isinstance(pid, str) or not pid for pid in player_ids):
         raise TerritoryRuleError("Не удалось определить игроков комнаты.")
-    if len(set(player_ids)) != 2:
+    if len(set(player_ids)) != len(player_ids):
         raise TerritoryRuleError("В комнате обнаружены повторяющиеся игроки.")
 
-    first, second = player_ids
-    heads = {
-        first: {"x": 12, "y": HEIGHT // 2},
-        second: {"x": WIDTH - 13, "y": HEIGHT // 2},
-    }
+    if len(player_ids) == 1:
+        first = player_ids[0]
+        heads = {first: {"x": WIDTH // 2, "y": HEIGHT // 2}}
+    else:
+        first, second = player_ids
+        heads = {
+            first: {"x": 12, "y": HEIGHT // 2},
+            second: {"x": WIDTH - 13, "y": HEIGHT // 2},
+        }
     cells = [0] * (WIDTH * HEIGHT)
 
     for seat, pid in enumerate(player_ids):
@@ -46,14 +50,15 @@ def create_state(player_ids: list[str]) -> dict:
         "order": list(player_ids),
         "cells": cells,
         "heads": heads,
-        "directions": {
-            first: [0, 0],
-            second: [0, 0],
-        },
+        "directions": {pid: [0, 0] for pid in player_ids},
         "trails": {pid: [] for pid in player_ids},
         "alive": {pid: True for pid in player_ids},
         "tick": 0,
-        "last_message": "Арена началась! Выезжай со своей территории и замыкай контур.",
+        "last_message": (
+            "Одиночная тренировка: расширяй свою территорию."
+            if len(player_ids) == 1
+            else "Арена началась! Выезжай со своей территории и замыкай контур."
+        ),
     }
 
 
@@ -254,13 +259,17 @@ def step(state: dict) -> dict:
         state["last_message"] = f"Захвачено клеток: {captured_total}."
 
     survivors = [pid for pid in order if alive.get(pid)]
-    if len(survivors) <= 1:
+    if len(order) > 1 and len(survivors) <= 1:
         state["phase"] = "finished"
         if survivors:
             winner = survivors[0]
             state["last_message"] = "Арена захвачена! Победитель определён."
             return {"finished": True, "winner": winner, "draw": False}
         state["last_message"] = "Оба игрока выбыли. Ничья!"
+        return {"finished": True, "winner": None, "draw": True}
+    if len(order) == 1 and not survivors:
+        state["phase"] = "finished"
+        state["last_message"] = "Тренировка завершена: ты выбыл."
         return {"finished": True, "winner": None, "draw": True}
 
     return {"finished": False, "winner": None, "draw": False, "changed": True}
