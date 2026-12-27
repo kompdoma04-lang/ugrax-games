@@ -32,6 +32,37 @@ THREE_PLAYER_GAMES = {"colorwheel", "blackwhite"}
 LUDO_GAMES = {"ludo"}
 COLLAB_GAMES = {"canvas"}
 LOBBY_GAMES = {"lobby"}
+SKRIBBL_GAMES = {"skribbl"}
+SKRIBBL_DEFAULT_SETTINGS = {
+    "players": 8, "rounds": 3, "draw_time": 80,
+    "word_count": 3, "hints": 2, "mode": "normal",
+    "custom_words": [], "custom_only": False,
+}
+SKRIBBL_WORDS = [
+    "самолёт", "арбуз", "велосипед", "жираф", "подводная лодка",
+    "пылесос", "динозавр", "микрофон", "радуга", "пингвин",
+    "телескоп", "мороженое", "чемодан", "робот", "попкорн",
+    "светофор", "бабочка", "скейтборд", "черепаха", "водопад",
+    "пират", "воздушный шар", "ракета", "зубная щётка", "кактус",
+    "дракон", "гамбургер", "вертолёт", "акула", "корона",
+    "будильник", "фламинго", "гитара", "зонт", "космонавт",
+    "клавиатура", "наушники", "часы", "самокат", "снеговик",
+    "солнце", "луна", "звезда", "облако", "молния",
+    "снежинка", "ракушка", "маяк", "парусник", "корова",
+    "слон", "кенгуру", "осьминог", "крокодил", "пчела",
+    "улитка", "ёж", "летучая мышь", "барабан", "пианино",
+    "скрипка", "труба", "мегафон", "книга", "карандаш",
+    "ластик", "линейка", "рюкзак", "коробка", "подарок",
+    "свеча", "фонарь", "зеркало", "расчёска", "шляпа",
+    "ботинок", "перчатка", "шарф", "пицца", "торт",
+    "бутерброд", "банан", "клубника", "ананас", "лимон",
+    "тыква", "морковь", "огурец", "пальма", "цветок",
+    "гриб", "дерево", "мост", "замок", "башня",
+    "пирамида", "вулкан", "остров", "гора", "пещера",
+    "палатка", "костёр", "поезд", "трамвай", "автобус",
+    "трактор", "лодка", "воздушный змей", "лифт", "эскалатор",
+    "мяч", "ракетка", "медаль", "кубок", "свисток",
+]
 TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "four", "battleship", "territory"}
 
 CROCODILE_WORDS = [
@@ -86,6 +117,7 @@ COLOR_WHEEL_SECTOR_COLORS = [
 ROOMS = {}
 ROOM_LOCKS = {}
 TERRITORY_TASKS = {}
+SKRIBBL_TASKS = {}
 
 
 def _now():
@@ -102,6 +134,9 @@ def _cleanup_expired():
         task = TERRITORY_TASKS.pop(room_id, None)
         if task is not None:
             task.cancel()
+        skribbl_task = SKRIBBL_TASKS.pop(room_id, None)
+        if skribbl_task is not None:
+            skribbl_task.cancel()
         ROOMS.pop(room_id, None)
         ROOM_LOCKS.pop(room_id, None)
 
@@ -114,6 +149,14 @@ def _initial_game_state(game):
     """Return a clean state for a new round without replacing the party."""
     if game in LOBBY_GAMES:
         return {"phase": "lobby"}
+    if game in SKRIBBL_GAMES:
+        return {
+            "phase": "lobby", "round": 0, "turn_index": -1,
+            "drawer": None, "word": "", "choices": [], "strokes": [],
+            "scores": {}, "guessed": [], "chat": [], "revealed_positions": [],
+            "deadline": None, "started_at": None, "round_result": "",
+            "settings": dict(SKRIBBL_DEFAULT_SETTINGS),
+        }
     if game == "ttt":
         return {"board": [None] * 9, "turn": "X", "winner": None}
     if game == "four":
@@ -189,7 +232,11 @@ def _new_room(game):
         "last_active": _now(),
         "players": [],
         "host": None,
-        "max_players": PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES) else (4 if game in LUDO_GAMES else (3 if game in THREE_PLAYER_GAMES else MAX_PLAYERS)),
+        "max_players": (
+            SKRIBBL_DEFAULT_SETTINGS["players"] if game in SKRIBBL_GAMES
+            else PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES)
+            else 4 if game in LUDO_GAMES else (3 if game in THREE_PLAYER_GAMES else MAX_PLAYERS)
+        ),
         "started": False,
         "finished": False,
         "rematch_ready": [],
@@ -204,13 +251,14 @@ def _new_room(game):
 
 def _switch_room_game(room, game):
     """Restart the current room as another game without changing its players or invite code."""
-    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES | LOBBY_GAMES
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES | LOBBY_GAMES | SKRIBBL_GAMES
     if game not in allowed:
         return "Неизвестная игра."
     if room.get("ai_mode") or any(player.get("bot") for player in room.get("players", [])):
         return "Лобби с ИИ нельзя переключить в общую комнату."
     capacity = (
-        PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES)
+        SKRIBBL_DEFAULT_SETTINGS["players"] if game in SKRIBBL_GAMES
+        else PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES)
         else 4 if game in LUDO_GAMES
         else 3 if game in THREE_PLAYER_GAMES
         else MAX_PLAYERS
@@ -221,6 +269,9 @@ def _switch_room_game(room, game):
     old_task = TERRITORY_TASKS.pop(room["id"], None)
     if old_task is not None:
         old_task.cancel()
+    old_skribbl_task = SKRIBBL_TASKS.pop(room["id"], None)
+    if old_skribbl_task is not None:
+        old_skribbl_task.cancel()
 
     room["game"] = game
     room["game_revision"] = room.get("game_revision", 0) + 1
@@ -259,6 +310,33 @@ def _player(room, player_id):
 def _safe_state(room, player_id):
     state = dict(room["state"])
     game = room["game"]
+
+    if game in SKRIBBL_GAMES:
+        raw = room["state"]
+        settings = raw.get("settings", SKRIBBL_DEFAULT_SETTINGS)
+        word = str(raw.get("word", ""))
+        drawer_id = raw.get("drawer")
+        phase = raw.get("phase")
+        state.pop("word", None)
+        state.pop("choices", None)
+        state["my_word"] = word if player_id == drawer_id and phase in {"drawing", "round_end", "finished"} else None
+        state["my_choices"] = list(raw.get("choices", [])) if player_id == drawer_id and phase == "choosing" else []
+        state["my_guessed"] = player_id in raw.get("guessed", [])
+        state["guessers_count"] = len(raw.get("guessed", []))
+        state["drawer_name"] = next((p["name"] for p in room["players"] if p["id"] == drawer_id), "")
+        state["settings"] = dict(settings)
+        if phase in {"round_end", "finished"}:
+            state["word"] = word
+            state["word_mask"] = word
+        elif settings.get("mode") == "hidden":
+            state["word_mask"] = "СЛОВО СКРЫТО"
+        else:
+            revealed = set(raw.get("revealed_positions", []))
+            state["word_mask"] = "".join(
+                char if char == " " or char in "-'" or index in revealed else "_"
+                for index, char in enumerate(word)
+            )
+        state["chat"] = list(raw.get("chat", [])[-50:])
 
     if game == "battleship":
         raw = room["state"]
@@ -368,6 +446,8 @@ def _safe_state(room, player_id):
             item["alive"] = bool(room["state"].get("alive", {}).get(p["id"], True))
         if game == "crocodile":
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
+        if game in SKRIBBL_GAMES:
+            item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
         if game == "colorwheel":
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
         if game == "blackwhite":
@@ -389,7 +469,7 @@ def _safe_state(room, player_id):
         "started": room["started"],
         "finished": room["finished"],
         "ai_mode": bool(room.get("ai_mode")),
-        "min_players": 1 if game in (COLLAB_GAMES | LOBBY_GAMES) else (4 if game == "mafia" else (2 if game in (THREE_PLAYER_GAMES | LUDO_GAMES) else (3 if game in PARTY_GAMES else 2))),
+        "min_players": 1 if game in (COLLAB_GAMES | LOBBY_GAMES) else (2 if game in (THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) else (4 if game == "mafia" else (3 if game in PARTY_GAMES else 2))),
         "max_players": room.get("max_players", MAX_PLAYERS),
         "rematch_ready": list(room.get("rematch_ready", [])),
         "state": state,
@@ -722,6 +802,156 @@ async def _crocodile_timeout(room_id, round_number):
             state["deadline"] = None
             room["last_active"] = _now()
             await _broadcast(room)
+
+
+
+def _skribbl_open_turn(room, round_number, turn_index):
+    players = room["players"]
+    settings = room["state"].get("settings", SKRIBBL_DEFAULT_SETTINGS)
+    drawer = players[turn_index]
+    custom_words = list(settings.get("custom_words", []))
+    pool = custom_words if settings.get("custom_only") else list(SKRIBBL_WORDS) + custom_words
+    pool = list(dict.fromkeys(word.strip() for word in pool if isinstance(word, str) and word.strip()))
+    if not pool:
+        pool = list(SKRIBBL_WORDS)
+    count = min(int(settings.get("word_count", 3)), len(pool))
+    choices = secrets.SystemRandom().sample(pool, count)
+    state = room["state"]
+    state.update({
+        "phase": "choosing", "round": round_number,
+        "turn_index": turn_index, "drawer": drawer["id"],
+        "word": "", "choices": choices, "strokes": [], "guessed": [],
+        "revealed_positions": [], "started_at": None,
+        "deadline": _now() + 15, "round_result": "",
+        "last_turn_points": {},
+    })
+    room["started"] = True
+    room["finished"] = False
+    room["last_active"] = _now()
+
+
+def _skribbl_begin_drawing(room, word):
+    state = room["state"]
+    settings = state.get("settings", SKRIBBL_DEFAULT_SETTINGS)
+    state.update({
+        "phase": "drawing", "word": str(word), "choices": [],
+        "strokes": [], "guessed": [], "revealed_positions": [],
+        "started_at": _now(),
+        "deadline": _now() + int(settings.get("draw_time", 80)),
+        "round_result": "",
+    })
+    room["last_active"] = _now()
+
+
+def _skribbl_start_game(room):
+    settings = dict(room.get("state", {}).get("settings", SKRIBBL_DEFAULT_SETTINGS))
+    state = _initial_game_state("skribbl")
+    state["settings"] = settings
+    state["scores"] = {player["id"]: 0 for player in room["players"]}
+    room["state"] = state
+    room["max_players"] = int(settings.get("players", SKRIBBL_DEFAULT_SETTINGS["players"]))
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+    _skribbl_open_turn(room, 1, 0)
+    old_task = SKRIBBL_TASKS.pop(room["id"], None)
+    if old_task is not None:
+        old_task.cancel()
+    SKRIBBL_TASKS[room["id"]] = asyncio.create_task(_skribbl_round_loop(room["id"]))
+
+
+def _skribbl_advance_turn(room):
+    state = room["state"]
+    settings = state.get("settings", SKRIBBL_DEFAULT_SETTINGS)
+    next_index = int(state.get("turn_index", -1)) + 1
+    next_round = int(state.get("round", 1))
+    if next_index >= len(room["players"]):
+        next_round += 1
+        next_index = 0
+    if next_round > int(settings.get("rounds", 3)):
+        scores = state.get("scores", {})
+        high_score = max(scores.values(), default=0)
+        winners = [pid for pid, score in scores.items() if score == high_score]
+        names = [player["name"] for player in room["players"] if player["id"] in winners]
+        if len(names) == 1:
+            result_text = f"Победитель: {names[0]} · {high_score} очков!"
+        elif names:
+            result_text = f"Ничья между {', '.join(names)} · {high_score} очков!"
+        else:
+            result_text = "Игра завершена!"
+        state["phase"] = "finished"
+        state["deadline"] = None
+        state["round_result"] = result_text
+        state["result"] = {
+            "result_id": _new_id(12), "text": result_text,
+            "winners": winners, "draw": len(winners) != 1,
+        }
+        room["finished"] = True
+        room["last_active"] = _now()
+        return
+    _skribbl_open_turn(room, next_round, next_index)
+
+
+async def _skribbl_round_loop(room_id):
+    try:
+        while True:
+            await asyncio.sleep(0.5)
+            room = ROOMS.get(room_id)
+            lock = ROOM_LOCKS.get(room_id)
+            if room is None or lock is None:
+                return
+            changed = False
+            finished = False
+            async with lock:
+                if room.get("game") not in SKRIBBL_GAMES or room.get("finished"):
+                    return
+                state = room["state"]
+                now = _now()
+                phase = state.get("phase")
+                if phase == "choosing" and state.get("deadline") is not None and now >= state["deadline"]:
+                    choices = state.get("choices", [])
+                    if choices:
+                        _skribbl_begin_drawing(room, secrets.choice(choices))
+                        changed = True
+                elif phase == "drawing":
+                    settings = state.get("settings", SKRIBBL_DEFAULT_SETTINGS)
+                    draw_time = max(1, int(settings.get("draw_time", 80)))
+                    hints = max(0, min(5, int(settings.get("hints", 2))))
+                    elapsed = max(0, now - float(state.get("started_at") or now))
+                    target_hints = min(hints, int(elapsed / (draw_time / (hints + 1)))) if hints else 0
+                    revealed = state.setdefault("revealed_positions", [])
+                    while len(revealed) < target_hints:
+                        available = [
+                            index for index, char in enumerate(state.get("word", ""))
+                            if char.isalpha() and index not in revealed
+                        ]
+                        if not available:
+                            break
+                        revealed.append(secrets.choice(available))
+                        changed = True
+                    if state.get("deadline") is not None and now >= state["deadline"]:
+                        state["phase"] = "round_end"
+                        state["round_result"] = "Время вышло!"
+                        state["deadline"] = now + 5
+                        changed = True
+                elif phase == "round_end" and state.get("deadline") is not None and now >= state["deadline"]:
+                    _skribbl_advance_turn(room)
+                    changed = True
+                    finished = bool(room.get("finished"))
+                elif phase == "finished":
+                    return
+                if changed:
+                    room["last_active"] = now
+            if changed:
+                await _broadcast(room)
+            if finished:
+                return
+    except asyncio.CancelledError:
+        raise
+    finally:
+        task = SKRIBBL_TASKS.get(room_id)
+        if task is asyncio.current_task():
+            SKRIBBL_TASKS.pop(room_id, None)
 
 
 def _mafia_check_winner(room):
@@ -1170,12 +1400,12 @@ def _advance_ai(room):
 
 async def _handle_create(ws, data, name):
     game = str(data.get("game", ""))
-    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES | LOBBY_GAMES
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES | LOBBY_GAMES | SKRIBBL_GAMES
     if game not in allowed:
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
     vs_ai = bool(data.get("vs_ai"))
-    if vs_ai and game in {"colorwheel", "ludo", "territory", "lobby"}:
+    if vs_ai and game in {"colorwheel", "ludo", "territory", "lobby", "skribbl"}:
         await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
         return None
 
@@ -1272,7 +1502,7 @@ async def _handle_join(ws, data, name):
             await _send(ws, {"type": "error", "message": "Это закрытая комната для игры с ИИ."})
             return None
 
-        if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES) and room["started"]:
+        if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) and room["started"]:
             await _send(ws, {"type": "error", "message": "Эта игра уже началась. Новые игроки могут войти до старта партии."})
             return None
 
@@ -1314,6 +1544,52 @@ async def _handle_room_action(room, player_id, action, data):
             return "Сменить игру может только создатель лобби."
         return _switch_room_game(room, str(data.get("game", "")).strip())
 
+    if room["game"] in SKRIBBL_GAMES and action == "skribbl_settings":
+        if room.get("host") != player_id:
+            return "Настройки может менять только создатель комнаты."
+        if room.get("started"):
+            return "Настройки можно менять только до начала игры."
+        raw_settings = data.get("settings") or {}
+        try:
+            player_limit = int(raw_settings.get("players", 8))
+            rounds = int(raw_settings.get("rounds", 3))
+            draw_time = int(raw_settings.get("draw_time", 80))
+            word_count = int(raw_settings.get("word_count", 3))
+            hints = int(raw_settings.get("hints", 2))
+        except (TypeError, ValueError):
+            return "Проверь числовые настройки комнаты."
+        if not 2 <= player_limit <= 20:
+            return "Количество игроков должно быть от 2 до 20."
+        if len(room["players"]) > player_limit:
+            return f"В комнате уже {len(room['players'])} игроков. Сначала нужно освободить места."
+        if not 2 <= rounds <= 10:
+            return "Количество раундов должно быть от 2 до 10."
+        if draw_time not in {15, 20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 150, 180, 210, 240}:
+            return "Выбери время рисования от 15 до 240 секунд."
+        if not 1 <= word_count <= 5 or not 0 <= hints <= 5:
+            return "Проверь количество вариантов слова и подсказок."
+        mode = str(raw_settings.get("mode", "normal"))
+        if mode not in {"normal", "hidden", "combination"}:
+            return "Неизвестный режим слов."
+        raw_words = raw_settings.get("custom_words", "")
+        if isinstance(raw_words, list):
+            raw_words = ",".join(str(item) for item in raw_words)
+        words = list(dict.fromkeys(
+            word.strip()[:32] for word in str(raw_words).split(",")
+            if word.strip() and len(word.strip()) <= 32
+        ))
+        custom_only = bool(raw_settings.get("custom_only"))
+        if custom_only and len(words) < 10:
+            return "Для режима только со своими словами добавь минимум 10 слов."
+        room["state"]["settings"] = {
+            "players": player_limit, "rounds": rounds, "draw_time": draw_time,
+            "word_count": word_count, "hints": hints, "mode": mode,
+            "custom_words": words[:100], "custom_only": custom_only,
+        }
+        room["max_players"] = player_limit
+        room["last_active"] = _now()
+        return None
+
     if action == "rematch":
         if not room["finished"]:
             return "Сначала нужно закончить текущую партию."
@@ -1348,6 +1624,8 @@ async def _handle_room_action(room, player_id, action, data):
                 room["state"] = _initial_game_state("crocodile")
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
                 _start_crocodile_round(room, 1)
+            elif room["game"] in SKRIBBL_GAMES:
+                _skribbl_start_game(room)
             elif room.get("ai_mode") and room["game"] == "animal":
                 room["state"] = _initial_game_state("animal")
                 room["finished"] = False
@@ -1366,12 +1644,12 @@ async def _handle_room_action(room, player_id, action, data):
         room["last_active"] = _now()
         return None
 
-    if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES) and action == "start_party":
+    if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) and action == "start_party":
         if room.get("host") != player_id:
             return "Начать игру может только создатель комнаты."
         if room["started"]:
             return "Эта игра уже началась."
-        minimum = 4 if room["game"] == "mafia" else (2 if room["game"] in (THREE_PLAYER_GAMES | LUDO_GAMES) else 3)
+        minimum = 2 if room["game"] in (THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) else (4 if room["game"] == "mafia" else 3)
         if len(room["players"]) < minimum:
             return f"Для этой игры нужно минимум {minimum} игрока. Сейчас в комнате: {len(room['players'])}."
         if room["game"] == "mafia":
@@ -1394,11 +1672,18 @@ async def _handle_room_action(room, player_id, action, data):
             room["finished"] = False
         elif room["game"] == "ludo":
             _start_ludo(room)
+        elif room["game"] in SKRIBBL_GAMES:
+            _skribbl_start_game(room)
         room["last_active"] = _now()
         return None
 
-    if room["game"] == "canvas":
+    if room["game"] == "canvas" or room["game"] in SKRIBBL_GAMES:
         state = room["state"]
+        if room["game"] in SKRIBBL_GAMES:
+            if state.get("phase") != "drawing":
+                return "Сейчас рисовать нельзя."
+            if state.get("drawer") != player_id:
+                return "Рисует только выбранный игрок."
         if action == "draw_line":
             raw = data.get("line") or {}
             try:
@@ -1428,11 +1713,15 @@ async def _handle_room_action(room, player_id, action, data):
             room["last_active"] = _now()
             return {"draw_line": line}
         if action == "clear_canvas":
+            if room["game"] in SKRIBBL_GAMES and state.get("drawer") != player_id:
+                return "Очистить холст может только рисующий игрок."
             state["strokes"] = []
             room["last_active"] = _now()
             return {"clear_canvas": True}
-        if action == "canvas_undo":
+        if action in {"canvas_undo", "skribbl_undo"}:
             strokes = state.setdefault("strokes", [])
+            if room["game"] in SKRIBBL_GAMES and state.get("drawer") != player_id:
+                return "Отменять линии может только рисующий игрок."
             if not strokes:
                 return "На холсте пока нечего отменять."
             strokes.pop()
@@ -1447,6 +1736,61 @@ async def _handle_room_action(room, player_id, action, data):
     players = room["players"]
     state = room["state"]
     role = next(i for i, p in enumerate(players) if p["id"] == player_id)
+
+    if room["game"] in SKRIBBL_GAMES:
+        if action == "skribbl_choose":
+            if state.get("phase") != "choosing" or state.get("drawer") != player_id:
+                return "Сейчас выбирать слово нельзя."
+            choices = state.get("choices", [])
+            try:
+                choice_index = int(data.get("index"))
+            except (TypeError, ValueError):
+                return "Выбери один из предложенных вариантов."
+            if not 0 <= choice_index < len(choices):
+                return "Этот вариант слова недоступен."
+            _skribbl_begin_drawing(room, choices[choice_index])
+            room["last_active"] = _now()
+            return None
+
+        if action == "skribbl_chat":
+            if state.get("phase") != "drawing":
+                return "Сейчас чат для ответов закрыт."
+            message = str(data.get("message", "")).strip()[:80]
+            if not message:
+                return "Напиши сообщение."
+            if player_id != state.get("drawer") and player_id in state.get("guessed", []):
+                return "Ты уже угадал слово. Дождись следующего хода."
+            if player_id != state.get("drawer") and _normalize_word(message) == _normalize_word(state.get("word", "")):
+                guessed = state.setdefault("guessed", [])
+                if player_id in guessed:
+                    return "Ты уже угадал слово."
+                guessed.append(player_id)
+                settings = state.get("settings", SKRIBBL_DEFAULT_SETTINGS)
+                duration = max(1, int(settings.get("draw_time", 80)))
+                remaining = max(0, float(state.get("deadline") or _now()) - _now())
+                points = max(100, min(1000, int((1000 * remaining / duration) / 10) * 10))
+                scores = state.setdefault("scores", {})
+                scores[player_id] = scores.get(player_id, 0) + points
+                drawer_id = state.get("drawer")
+                scores[drawer_id] = scores.get(drawer_id, 0) + 100
+                state.setdefault("chat", []).append({
+                    "name": player["name"], "text": f"угадал слово · +{points}",
+                    "kind": "correct", "time": int(_now()),
+                })
+                state.setdefault("last_turn_points", {})[player_id] = points
+                guessers = [p for p in room["players"] if p["id"] != drawer_id]
+                if guessers and all(guesser["id"] in guessed for guesser in guessers):
+                    state["phase"] = "round_end"
+                    state["round_result"] = "Все угадали слово!"
+                    state["deadline"] = _now() + 5
+            else:
+                state.setdefault("chat", []).append({
+                    "name": player["name"], "text": message,
+                    "kind": "message", "time": int(_now()),
+                })
+            state["chat"] = state["chat"][-50:]
+            room["last_active"] = _now()
+            return None
 
     if room["game"] == "territory":
         if action != "territory_turn":
@@ -1995,12 +2339,18 @@ async def games_websocket(request):
                                 task = TERRITORY_TASKS.pop(current_room, None)
                                 if task is not None:
                                     task.cancel()
+                                skribbl_task = SKRIBBL_TASKS.pop(current_room, None)
+                                if skribbl_task is not None:
+                                    skribbl_task.cancel()
                                 ROOMS.pop(current_room, None)
                                 ROOM_LOCKS.pop(current_room, None)
                             else:
                                 old_task = TERRITORY_TASKS.pop(current_room, None)
                                 if old_task is not None:
                                     old_task.cancel()
+                                old_skribbl_task = SKRIBBL_TASKS.pop(current_room, None)
+                                if old_skribbl_task is not None:
+                                    old_skribbl_task.cancel()
                                 room["game"] = "lobby"
                                 room["game_revision"] = room.get("game_revision", 0) + 1
                                 room["max_players"] = PARTY_MAX_PLAYERS
@@ -2068,7 +2418,7 @@ async def games_websocket(request):
                             )
                             if croc_visible_after_ai != croc_visible_before_ai:
                                 await _broadcast(room)
-                        elif room.get("game") != "canvas":
+                        elif room.get("game") not in {"canvas", "skribbl"}:
                             await _broadcast(room)
                     elif isinstance(outcome, dict) and outcome.get("clear_canvas"):
                         for participant in list(room["players"]):
