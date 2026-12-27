@@ -2194,5 +2194,16 @@ window.addEventListener('load',()=>{const room=params.get('room')||localStorage.
   }
 }
 </style>
+
+<style id="ugrax-mobile-gpu-fix">
+/* Keep all existing layouts, colors, shadows and animations.
+   Disable live backdrop compositing on small screens; translucent surfaces remain. */
+@media (max-width: 760px) {
+  *, *::before, *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+</style>
 </body>
 </html>
