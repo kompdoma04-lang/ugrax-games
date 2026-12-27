@@ -1814,7 +1814,8 @@ function renderBlackWhite(s){
         renderBlackWhite(latestState);
       }
     },4300);
-    const targetRotation=7*360+(s.result_color==='white'?90:270);
+    const randomStop=Number.isFinite(Number(s.spin_angle))?Number(s.spin_angle):(s.result_color==='white'?90:270);
+    const targetRotation=7*360+randomStop;
     $('gameArea').innerHTML=scoreHtml+`<div class="blackwhite-panel"><div class="bw-spin-caption">ВСЕ ВЫБРАЛИ · БАРАБАН КРУТИТСЯ</div><div class="bw-wheel-stage"><div class="bw-wheel-pointer"></div><div class="bw-wheel-disk spinning" style="--bw-target:${targetRotation}deg"><div class="bw-wheel-center">UGRAX</div></div></div><div class="bw-wheel-legend"><span class="black">⚫ ЧЁРНОЕ</span><span class="white">⚪ БЕЛОЕ</span></div><div class="notice">Барабан выбирает цвет…</div></div>`;
     return;
   }
