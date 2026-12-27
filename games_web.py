@@ -199,6 +199,7 @@ def _initial_game_state(game):
             "remaining": list(range(len(ANIMALS))),
             "secret": None,
             "last_answer": None,
+            "last_guess": "",
             "phase": "choose",
         }
     if game == "mafia":
@@ -1379,6 +1380,7 @@ def _advance_ai(room):
             else:
                 if guess is not None and answer == "no":
                     state["ai_remaining"] = [i for i in state["ai_remaining"] if i != guess]
+                    state["remaining"] = list(state["ai_remaining"])
                 if not state.get("ai_remaining"):
                     _set_result(room, humans[0]["id"], text="Ты победил! ИИ перебрал все варианты.")
                 else:
@@ -2589,19 +2591,31 @@ async def _handle_room_action(room, player_id, action, data):
             return None
         if action == "remove_animal":
             if role != 1 or state["phase"] != "play":
-                return "Убирать животных может только второй игрок."
+                return "Отмечать животных может только второй игрок."
             try:
                 index = int(data.get("index"))
             except (TypeError, ValueError):
                 return "Неверное животное."
             if index not in state["remaining"]:
-                return "Это животное уже убрано."
+                return "Это животное уже отмечено."
             if index == state["secret"]:
                 _set_result(room, players[0]["id"], text=f"Ты выбрал загаданное животное: {state['animals'][index]}! Первый игрок победил.")
             else:
                 state["remaining"].remove(index)
                 if len(state["remaining"]) == 1:
                     _set_result(room, players[1]["id"], text=f"Осталось только загаданное животное: {state['animals'][state['secret']]}. Второй игрок победил!")
+            room["last_active"] = _now()
+            return None
+
+        if action == "guess_animal":
+            if role != 1 or state["phase"] != "play":
+                return "Угадывать животное может только второй игрок."
+            guess = str(data.get("guess", "")).strip()[:60]
+            if not guess:
+                return "Напиши название животного."
+            state["last_guess"] = guess
+            if _normalize_word(guess) == _normalize_word(state["animals"][state["secret"]]):
+                _set_result(room, players[1]["id"], text=f"Ты угадал животное: {state['animals'][state['secret']]}!")
             room["last_active"] = _now()
             return None
 
