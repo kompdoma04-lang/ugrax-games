@@ -1972,6 +1972,36 @@ async def games_websocket(request):
                 if joined:
                     current_room, current_player = joined
                 continue
+            if action == "leave_room":
+                room = ROOMS.get(current_room) if current_room else None
+                lock = ROOM_LOCKS.get(current_room) if current_room else None
+                if room is not None and lock is not None:
+                    async with lock:
+                        player = _player(room, current_player)
+                        if player and player.get("ws") is ws:
+                            room["players"] = [
+                                participant for participant in room["players"]
+                                if participant.get("id") != current_player
+                            ]
+                            if room.get("host") == current_player:
+                                room["host"] = room["players"][0]["id"] if room["players"] else None
+                            if not room["players"]:
+                                task = TERRITORY_TASKS.pop(current_room, None)
+                                if task is not None:
+                                    task.cancel()
+                                ROOMS.pop(current_room, None)
+                                ROOM_LOCKS.pop(current_room, None)
+                            else:
+                                room["state"] = _initial_game_state(room["game"])
+                                room["started"] = room["game"] in COLLAB_GAMES
+                                room["finished"] = False
+                                room["rematch_ready"] = []
+                                room["last_active"] = _now()
+                                await _broadcast(room)
+                current_room = None
+                current_player = None
+                await _send(ws, {"type": "left"})
+                continue
             if action == "magic_ball":
                 await _send(ws, {"type": "magic_ball_result", "answer": secrets.choice(MAGIC_ANSWERS)})
                 continue
