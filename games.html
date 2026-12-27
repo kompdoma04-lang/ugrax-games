@@ -1113,6 +1113,19 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
 .invite-copy{width:100%;max-width:430px;min-height:46px;font-weight:800;letter-spacing:.01em}
 .catalog-head-actions{display:flex;align-items:center;gap:12px}
 .lobby-create-button{white-space:nowrap;min-height:40px;padding:9px 16px}
+.public-lobbies{margin:0 0 22px;padding:16px 18px;border:1px solid var(--stroke);border-radius:18px;background:var(--panel);box-shadow:var(--shadow)}
+.public-lobbies-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.public-lobbies-head h3{margin:4px 0 0;font-size:19px}
+.public-lobbies-refresh{padding:8px 12px;min-height:36px}
+.public-lobby-list{display:grid;gap:8px;margin-top:13px}
+.public-lobby-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 12px;border:1px solid var(--stroke);border-radius:13px;background:var(--panel2)}
+.public-lobby-details{min-width:0;display:grid;gap:4px}
+.public-lobby-title{font-size:14px;font-weight:800;color:var(--text)}
+.public-lobby-meta{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.public-lobby-row button{min-width:92px;min-height:38px;padding:8px 13px;flex:0 0 auto}
+.public-lobby-row button:disabled{opacity:.55;cursor:default}
+.public-lobbies-empty{padding:12px 4px;color:var(--muted);font-size:13px}
+@media(max-width:600px){.public-lobbies{padding:14px}.public-lobby-row{align-items:flex-start}.public-lobby-row button{min-width:82px;padding:8px 10px}.public-lobby-meta{font-size:11px}}
 .lobby-dock{margin:0 0 24px;padding:18px 20px;border:1px solid var(--stroke);border-radius:20px;background:var(--panel);box-shadow:var(--shadow)}
 .lobby-dock-main{display:flex;align-items:center;justify-content:space-between;gap:18px}
 .lobby-dock-info{min-width:0;flex:1}
@@ -1234,6 +1247,13 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
       <span class="game-count"><b>20</b> игр <i>·</i> выбери и начни</span>
     </div>
   </div>
+  <section class="public-lobbies" id="publicLobbies" aria-live="polite">
+    <div class="public-lobbies-head">
+      <div><div class="section-kicker">ИГРАЙ С ДРУЗЬЯМИ</div><h3>Открытые лобби</h3></div>
+      <button class="ghost public-lobbies-refresh" type="button" onclick="refreshLobbyList()">↻ Обновить</button>
+    </div>
+    <div class="public-lobby-list" id="publicLobbyList"><div class="public-lobbies-empty">Загружаем открытые лобби…</div></div>
+  </section>
 <div id="gameStage">
   <section class="panel hidden" id="gamePanel">
     <button class="game-close" type="button" onclick="closeGame()" aria-label="Закрыть игру" title="Закрыть игру">×</button>
@@ -1414,6 +1434,49 @@ async function startJoin(id){
     send({action:'join',room:id,pid,name});
   }catch(e){notify(e.message);$('gameArea').innerHTML='<div class="notice">'+escapeHtml(e.message)+'</div><button class="primary" onclick="startJoin(\''+id+'\')">Попробовать снова</button>';}
 }
+let lobbyListRequestPending=false,lobbyListTimer=null;
+function renderPublicLobbies(rooms){
+  const target=$('publicLobbyList');
+  if(!target)return;
+  const list=Array.isArray(rooms)?rooms:[];
+  if(!list.length){
+    target.innerHTML='<div class="public-lobbies-empty">Пока нет открытых лобби. Создай своё — оно появится здесь.</div>';
+    return;
+  }
+  target.innerHTML=list.map(item=>{
+    const id=String(item.id||'').toUpperCase();
+    if(!/^[A-Z0-9_-]{5,16}$/.test(id))return '';
+    const sameRoom=!!(roomId&&playerId&&roomId===id);
+    const inOtherRoom=!!(roomId&&playerId&&roomState&&!sameRoom&&!roomState.ai_mode);
+    const members=Array.isArray(item.players)?item.players.map(escapeHtml).join(' · '):'';
+    const online=item.host_online?'создатель онлайн':'создатель не в сети';
+    const action=sameRoom
+      ? '<button class="secondary" type="button" disabled>Ты здесь</button>'
+      : inOtherRoom
+        ? '<button class="secondary" type="button" disabled>Сначала выйди</button>'
+        : '<button class="primary" type="button" onclick="startJoin(\''+id+'\')">Войти</button>';
+    return '<article class="public-lobby-row"><div class="public-lobby-details"><div class="public-lobby-title">'+escapeHtml(item.host||'Игрок')+' · '+Number(item.count||0)+'/'+Number(item.max||8)+' игроков</div><div class="public-lobby-meta">'+online+(members?' · '+members:'')+' · код '+escapeHtml(id)+'</div></div>'+action+'</article>';
+  }).join('')||'<div class="public-lobbies-empty">Открытых лобби пока нет.</div>';
+}
+async function refreshLobbyList(){
+  if(lobbyListRequestPending)return;
+  lobbyListRequestPending=true;
+  try{
+    await connect();
+    if(!socket||socket.readyState!==WebSocket.OPEN)throw new Error('Нет соединения');
+    socket.send(JSON.stringify({action:'list_lobbies'}));
+    setTimeout(()=>{lobbyListRequestPending=false;},4500);
+  }catch(error){
+    lobbyListRequestPending=false;
+    const target=$('publicLobbyList');
+    if(target&&target.textContent.includes('Загружаем'))target.innerHTML='<div class="public-lobbies-empty">Не удалось загрузить список. Нажми «Обновить».</div>';
+  }
+}
+function startLobbyListUpdates(){
+  refreshLobbyList();
+  if(lobbyListTimer)clearInterval(lobbyListTimer);
+  lobbyListTimer=setInterval(()=>{if(!document.hidden)refreshLobbyList();},4000);
+}
 let lastLobbyDockMarkup=null;
 function renderLobbyDock(){
   const dock=$('lobbyDock');
@@ -1539,6 +1602,7 @@ function closeGame(){
   $('catalog').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function handleMessage(m){
+  if(m.type==='lobbies'){lobbyListRequestPending=false;renderPublicLobbies(m.rooms);return;}
   if(m.type==='left'){
     const leftRoom=roomId;
     if(leftRoom){localStorage.removeItem('ugrax:'+leftRoom);sessionStorage.removeItem('ugrax:'+leftRoom);}
@@ -1547,9 +1611,9 @@ function handleMessage(m){
     renderLobbyDock();
     history.replaceState({},'',location.pathname);
     $('shareArea').innerHTML='';
-    showGameCatalog();notify('Ты вышел из лобби.');return;
+    showGameCatalog();refreshLobbyList();notify('Ты вышел из лобби.');return;
   }
-  if(m.type==='error'){if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));setGameTitle(currentGame);$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button></div>`;
+  if(m.type==='error'){if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;refreshLobbyList();playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));setGameTitle(currentGame);$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button></div>`;
     if(currentGame==='lobby')showGameCatalog();
     renderLobbyDock();
     return}if(m.type==='state'){
@@ -2900,7 +2964,7 @@ function reactionAction(){
   }
 }
 
-window.addEventListener('load',()=>{const room=params.get('room')||localStorage.getItem('ugrax:lastRoom');if(room)startJoin(room);else setStatus('Подключимся при запуске игры');});
+window.addEventListener('load',()=>{startLobbyListUpdates();const room=params.get('room')||localStorage.getItem('ugrax:lastRoom');if(room)startJoin(room);else setStatus('Подключимся при запуске игры');});
 </script>
 
 <style id="ugrax-mobile-gpu-fix">

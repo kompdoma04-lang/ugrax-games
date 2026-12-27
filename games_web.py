@@ -2585,6 +2585,35 @@ async def games_websocket(request):
             action = data.get("action")
             name = str(data.get("name", "Игрок")).strip()[:32] or "Игрок"
 
+            if action == "list_lobbies":
+                _cleanup_expired()
+                public_lobbies = []
+                for lobby in ROOMS.values():
+                    if (
+                        lobby.get("game") != "lobby"
+                        or lobby.get("started")
+                        or lobby.get("finished")
+                        or lobby.get("ai_mode")
+                    ):
+                        continue
+                    players = lobby.get("players", [])
+                    maximum = int(lobby.get("max_players", PARTY_MAX_PLAYERS))
+                    if not players or len(players) >= maximum:
+                        continue
+                    host = _player(lobby, lobby.get("host"))
+                    public_lobbies.append({
+                        "id": lobby["id"],
+                        "host": host.get("name", "Игрок") if host else "Игрок",
+                        "host_online": bool(host and host.get("ws") is not None and not host["ws"].closed),
+                        "players": [participant.get("name", "Игрок") for participant in players],
+                        "count": len(players),
+                        "max": maximum,
+                        "created": lobby.get("created", 0),
+                    })
+                public_lobbies.sort(key=lambda item: item["created"], reverse=True)
+                await _send(ws, {"type": "lobbies", "rooms": public_lobbies[:30]})
+                continue
+
             if action == "create":
                 created = await _handle_create(ws, data, name)
                 if created:
