@@ -193,7 +193,8 @@ def move_token(state: dict, player_id: str, token_index: int) -> dict:
     if won:
         state["last_message"] = "Все четыре фишки добрались до финиша. Победа!"
     elif extra_turn:
-        state["last_message"] = "Шестёрка! Ты ходишь ещё раз."
+        capture_note = f" Сбито фишек: {len(captured)}." if captured else ""
+        state["last_message"] = "Шестёрка! Ты ходишь ещё раз." + capture_note
     else:
         suffix = f" Сбито фишек: {len(captured)}." if captured else ""
         state["last_message"] = f"Фишка передвинута.{suffix}"
