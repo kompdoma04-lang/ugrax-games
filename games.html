@@ -3324,6 +3324,19 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-choice,
 body[data-theme-mode="night"] #gamePanel .blackwhite-result{
   color:inherit;
 }
+
+/* In Black / White, keep readable contrast on both colour choices and results. */
+body[data-theme-mode="night"] #gamePanel .blackwhite-choice.black,
+body[data-theme-mode="night"] #gamePanel .blackwhite-result.black{
+  color:#fff!important;
+  background:#101010!important;
+}
+body[data-theme-mode="night"] #gamePanel .blackwhite-choice.white,
+body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
+  color:#111!important;
+  background:#fff!important;
+  border-color:#cfd5dc!important;
+}
 </style>
 
 </body>
