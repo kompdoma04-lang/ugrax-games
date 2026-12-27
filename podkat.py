@@ -1,4 +1,5 @@
 import os
+import hashlib
 import re
 import sqlite3
 import time
@@ -474,11 +475,33 @@ def init_podkat_db():
         db.execute("DELETE FROM action_requests WHERE created < ?", (time.time() - TTL,))
         db.commit()
 
-def _keyboard(gid):
+def _short_hash(value, length=8):
+    return hashlib.sha256(str(value).encode("utf-8")).hexdigest()[:length]
+
+
+def _keyboard(gid, sender_id=None, sender_username="", target="", action=""):
+    # Новые кнопки несут минимальные данные прямо в callback_data:
+    # они продолжают работать, даже если локальная SQLite-БД перезапустилась.
+    if sender_id is not None and action:
+        identity = "u" + sender_username.lower() if sender_username else "i" + str(sender_id)
+        action_code = _short_hash(action, 8)
+        target_code = _short_hash(target.lower(), 8) if target else "-"
+        yes_data = f"act2:yes:{identity}:{action_code}:{target_code}"
+        no_data = f"act2:no:{identity}:{action_code}:{target_code}"
+    else:
+        yes_data = f"act:yes:{gid}"
+        no_data = f"act:no:{gid}"
     return InlineKeyboardMarkup(inline_keyboard=[[
-        InlineKeyboardButton(text="✅ Принять", callback_data=f"act:yes:{gid}"),
-        InlineKeyboardButton(text="❌ Отказать", callback_data=f"act:no:{gid}"),
+        InlineKeyboardButton(text="✅ Принять", callback_data=yes_data),
+        InlineKeyboardButton(text="❌ Отказать", callback_data=no_data),
     ]])
+
+
+def _resolve_action_code(code):
+    candidates = set(ACTIONS.values())
+    candidates.update(("😘 Виртуальный поцелуй", "🫂 Объятие"))
+    matches = [value for value in candidates if _short_hash(value, 8) == code]
+    return matches[0] if len(matches) == 1 else None
 
 def _article(gid, title, description, text, keyboard=None):
     return InlineQueryResultArticle(
@@ -592,7 +615,7 @@ async def get_inline_results(query: InlineQuery):
             else:
                 message = f"{emoji} | {sender_name} хочет {label.lower()}"
                 description = "Выбрать действие для собеседника"
-            results.append(_article(f"category_{gid}", action_label, description, message, _keyboard(gid)))
+            results.append(_article(f"category_{gid}", action_label, description, message, _keyboard(gid, sender.id, sender_username, target, ACTIONS[action_key])))
         return results
 
     # Обычное действие без уточнения — совместимый вариант старого запроса.
@@ -621,7 +644,7 @@ async def get_inline_results(query: InlineQuery):
             f"{emoji} Запрос: {action_label.lower()}",
             f"{sender_name} ждёт ответа",
             message,
-            _keyboard(gid),
+            _keyboard(gid, sender.id, sender.username or "", "", f"{emoji} {action_label}"),
         )]
 
     # Формат: действие (я | Имя отправителя она Имя получателя).
@@ -692,7 +715,7 @@ async def get_inline_results(query: InlineQuery):
             f"{action_emoji} {action_label}",
             f"{sender_name} → собеседнику",
             message,
-            _keyboard(gid),
+            _keyboard(gid, sender.id, sender.username or "", "", ACTIONS[action_key]),
         )]
 
     parsed = _parse_query(raw)
@@ -807,7 +830,75 @@ def _action_past_form(label):
 
 
 async def action_callback(call: CallbackQuery):
-    parts = (call.data or "").split(":")
+    data = call.data or ""
+    if data.startswith("act2:"):
+        parts = data.split(":")
+        if len(parts) != 5 or parts[1] not in ("yes", "no"):
+            await call.answer("Некорректная кнопка.", show_alert=True)
+            return
+        _, choice, identity, action_code, target_code = parts
+        action = _resolve_action_code(action_code)
+        if not action:
+            await call.answer("Не удалось распознать действие. Отправь запрос ещё раз.", show_alert=True)
+            return
+
+        username = (call.from_user.username or "").lower()
+        target = ""
+        if target_code != "-":
+            if not username or _short_hash(username, 8) != target_code:
+                await call.answer("Ответить может только указанный получатель.", show_alert=True)
+                return
+            target = username
+        elif identity.startswith("u"):
+            sender_username = identity[1:].lower()
+            if username and username == sender_username:
+                await call.answer("Нельзя принять или отклонить собственный запрос.", show_alert=True)
+                return
+        elif identity.startswith("i"):
+            try:
+                sender_id = int(identity[1:])
+            except ValueError:
+                await call.answer("Некорректная кнопка.", show_alert=True)
+                return
+            if call.from_user.id == sender_id:
+                await call.answer("Нельзя принять или отклонить собственный запрос.", show_alert=True)
+                return
+
+        responder = call.from_user.full_name or call.from_user.username or "Пользователь"
+        sender_name = ("@" + identity[1:]) if identity.startswith("u") else "Игрок"
+        if choice == "yes":
+            if target:
+                action_parts = action.split(" ", 1)
+                action_label = action_parts[1] if len(action_parts) == 2 else action
+                text = f"{action_parts[0] if len(action_parts) == 2 else '✨'} | {sender_name} {_action_past_form(action_label)} → @{target}"
+                await call.answer("Принято! 🎉")
+            else:
+                action_lower = action.lower()
+                if "объятие" in action_lower or "обнять" in action_lower:
+                    text = f"🫂 | {sender_name} обнял(а) {responder}"
+                else:
+                    action_parts = action.split(" ", 1)
+                    action_label = action_parts[1] if len(action_parts) == 2 else action
+                    emoji = action_parts[0] if len(action_parts) == 2 else "✨"
+                    text = f"{emoji} | {sender_name} {_action_past_form(action_label)} {responder}"
+                await call.answer("Принято! 🎉")
+        else:
+            text = "❌ Запрос отклонён.\n\n" + (f"@{target} отказался." if target else f"{responder} отклонил(а) запрос.")
+            await call.answer("Отказ отправлен.")
+
+        if call.inline_message_id:
+            try:
+                await call.bot.edit_message_text(
+                    inline_message_id=call.inline_message_id,
+                    text=text,
+                    reply_markup=None,
+                )
+            except TelegramBadRequest as error:
+                if "message is not modified" not in str(error).lower():
+                    print(f"Action edit error: {error}")
+        return
+
+    parts = data.split(":")
     if len(parts) != 3 or parts[1] not in ("yes", "no"):
         await call.answer("Некорректная кнопка.", show_alert=True)
         return
