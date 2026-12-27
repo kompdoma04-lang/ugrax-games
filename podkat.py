@@ -430,6 +430,43 @@ async def get_inline_results(query: InlineQuery):
         return [_article("act_quick_" + uuid.uuid4().hex[:12], "✨ " + action_key.capitalize(),
             f"{sender_name} → {target_name}", message)]
 
+    # В личной переписке получатель уже определяется самим чатом:
+    # можно отправить любое действие без @username, а принять его сможет собеседник.
+    if chat_type == "private" and not has_target_username:
+        action_key = raw.lower().strip()
+        if action_key not in ACTIONS:
+            return [_article(
+                "act_private_hint",
+                "🎭 Укажи действие",
+                "В личном чате username получателя не нужен",
+                "Напиши название действия без @username. Например: обнять, дать пять или подарить цветок.",
+            )]
+        sender = query.from_user
+        sender_name = (sender.full_name or sender.first_name or sender.username or "Игрок").strip()
+        gid = uuid.uuid4().hex[:10]
+        now = time.time()
+        with _connect() as db:
+            db.execute(
+                """INSERT INTO action_requests
+                (id, sender_id, sender_username, target_username, action, status, created)
+                VALUES (?, ?, ?, '', ?, 'pending', ?)""",
+                (gid, sender.id, sender_name, ACTIONS[action_key], now),
+            )
+            db.commit()
+        action_parts = ACTIONS[action_key].split(" ", 1)
+        if len(action_parts) == 2:
+            action_emoji, action_label = action_parts
+        else:
+            action_emoji, action_label = "✨", ACTIONS[action_key]
+        message = f"{action_emoji} | {sender_name} хочет {action_label.lower()}"
+        return [_article(
+            f"act_{gid}",
+            f"{action_emoji} {action_label}",
+            f"{sender_name} → собеседнику",
+            message,
+            _keyboard(gid),
+        )]
+
     parsed = _parse_query(raw)
     if not parsed:
         return None
