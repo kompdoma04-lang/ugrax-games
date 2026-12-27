@@ -2166,5 +2166,33 @@ function reactionAction(){
 
 window.addEventListener('load',()=>{const room=params.get('room')||localStorage.getItem('ugrax:lastRoom');if(room)startJoin(room);else connect().catch(()=>{});});
 </script>
+
+<style id="ugrax-mobile-performance">
+/* Mobile performance: keep the glass look while reducing expensive live background blur. */
+@media (max-width: 760px) {
+  body .hero,
+  body .float-card,
+  body .card,
+  body .panel,
+  body #gameStage #gamePanel,
+  body .share,
+  body .notice,
+  body .status,
+  body .game-count,
+  body .secondary,
+  body .ghost,
+  body .profile-points,
+  body .ai-mode-card,
+  body .party-box,
+  body .role-card,
+  body .shared-toolbar,
+  body .toast,
+  body .moon-theme-switch,
+  body .points-refill {
+    backdrop-filter: blur(5px) saturate(110%) !important;
+    -webkit-backdrop-filter: blur(5px) saturate(110%) !important;
+  }
+}
+</style>
 </body>
 </html>
