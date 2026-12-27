@@ -254,7 +254,15 @@ def _switch_room_game(room, game):
     allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES | LOBBY_GAMES | SKRIBBL_GAMES
     if game not in allowed:
         return "Неизвестная игра."
-    if room.get("ai_mode") or any(player.get("bot") for player in room.get("players", [])):
+    if room.get("ai_mode"):
+        return "Лобби с ИИ нельзя переключить в общую комнату."
+    if room.get("solo_ai_mode"):
+        room["players"] = [player for player in room.get("players", []) if not player.get("bot")]
+        room["solo_ai_mode"] = False
+        room.pop("ai_difficulty", None)
+        if room.get("host") not in {player["id"] for player in room["players"]}:
+            room["host"] = room["players"][0]["id"] if room["players"] else None
+    elif any(player.get("bot") for player in room.get("players", [])):
         return "Лобби с ИИ нельзя переключить в общую комнату."
     capacity = (
         SKRIBBL_DEFAULT_SETTINGS["players"] if game in SKRIBBL_GAMES
@@ -470,7 +478,8 @@ def _safe_state(room, player_id):
         "started": room["started"],
         "finished": room["finished"],
         "ai_mode": bool(room.get("ai_mode")),
-        "min_players": 1 if game in (COLLAB_GAMES | LOBBY_GAMES) else (2 if game in (THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) else (4 if game == "mafia" else (3 if game in PARTY_GAMES else 2))),
+        "solo_ai_mode": bool(room.get("solo_ai_mode")),
+        "min_players": 1,
         "max_players": room.get("max_players", MAX_PLAYERS),
         "rematch_ready": list(room.get("rematch_ready", [])),
         "state": state,
@@ -529,7 +538,7 @@ async def _territory_loop(room_id):
                 if room.get("game") != "territory" or not room.get("started") or room.get("finished"):
                     return
                 participants = room.get("players", [])
-                if len(participants) != 2 or any(
+                if len(participants) not in (1, 2) or any(
                     player.get("ws") is None or player["ws"].closed
                     for player in participants
                 ):
@@ -550,7 +559,12 @@ async def _territory_loop(room_id):
                             text=f"{winner_name} захватил арену и победил!",
                         )
                     else:
-                        _set_result(room, draw=True, text="Оба игрока выбыли. Ничья!")
+                        _set_result(
+                            room,
+                            draw=True,
+                            text=("Оба игрока выбыли. Ничья!" if len(participants) > 1
+                                  else "Тренировка завершена: ты выбыл."),
+                        )
                 # Serialize a consistent snapshot while holding the lock.
                 # Network writes happen after releasing it so controls never wait
                 # behind a slow participant's WebSocket.
@@ -759,7 +773,7 @@ def _start_crocodile_round(room, round_number):
     players = room["players"]
     word = secrets.choice(CROCODILE_WORDS)
     strokes = []
-    if room.get("ai_mode"):
+    if room.get("ai_mode") or room.get("solo_ai_mode"):
         human = next((p for p in players if not p.get("bot")), players[0])
         bot = next((p for p in players if p.get("bot")), None)
         if bot and round_number % 2 == 1:
@@ -1152,7 +1166,7 @@ def _ai_finish_spy(room):
 
 def _advance_ai(room):
     """Apply one turn of each scripted computer opponent."""
-    if not room.get("ai_mode") or room.get("finished"):
+    if not (room.get("ai_mode") or room.get("solo_ai_mode")) or room.get("finished"):
         return
     bots = [p for p in room["players"] if p.get("bot")]
     humans = [p for p in room["players"] if not p.get("bot")]
@@ -1349,7 +1363,7 @@ def _advance_ai(room):
             if living and all(pid in state["votes"] for pid in living):
                 _resolve_mafia_vote(room)
 
-        if room.get("ai_mode") and not room.get("finished") and not any(state["alive"].get(pid) for pid in human_ids):
+        if (room.get("ai_mode") or room.get("solo_ai_mode")) and not room.get("finished") and not any(state["alive"].get(pid) for pid in human_ids):
             room["finished"] = True
             state["phase"] = "end"
             state["result"] = {
@@ -1503,7 +1517,7 @@ async def _handle_join(ws, data, name):
             await _send(ws, {"type": "error", "message": "Это закрытая комната для игры с ИИ."})
             return None
 
-        if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) and room["started"]:
+        if room["game"] in (TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) and room["started"]:
             await _send(ws, {"type": "error", "message": "Эта игра уже началась. Новые игроки могут войти до старта партии."})
             return None
 
@@ -1597,7 +1611,10 @@ async def _handle_room_action(room, player_id, action, data):
         ready = room.setdefault("rematch_ready", [])
         if player_id not in ready:
             ready.append(player_id)
-        required_players = [p for p in room["players"] if not room.get("ai_mode") or not p.get("bot")]
+        required_players = [
+            p for p in room["players"]
+            if not (room.get("ai_mode") or room.get("solo_ai_mode")) or not p.get("bot")
+        ]
         if all(p["id"] in ready for p in required_players):
             room["rematch_ready"] = []
             if room["game"] == "mafia":
@@ -1635,46 +1652,80 @@ async def _handle_room_action(room, player_id, action, data):
                 room["state"] = _initial_game_state(room["game"])
                 room["finished"] = False
                 room["started"] = True
-                if room["game"] == "four":
+                if room["game"] == "four" and any(p.get("bot") for p in room["players"]):
                     human_id = next(p["id"] for p in room["players"] if not p.get("bot"))
                     bot_id = next(p["id"] for p in room["players"] if p.get("bot"))
                     room["state"]["turn"] = human_id
                     room["state"]["marks"] = {human_id: 0, bot_id: 1}
+                elif room["game"] == "four":
+                    first_id, second_id = (p["id"] for p in room["players"][:2])
+                    room["state"]["turn"] = first_id
+                    room["state"]["marks"] = {first_id: 0, second_id: 1}
             if room.get("ai_mode"):
                 _advance_ai(room)
         room["last_active"] = _now()
         return None
 
-    if room["game"] in (PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) and action == "start_party":
+    if room["game"] in (TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) and action == "start_party":
         if room.get("host") != player_id:
             return "Начать игру может только создатель комнаты."
         if room["started"]:
             return "Эта игра уже началась."
-        minimum = 2 if room["game"] in (THREE_PLAYER_GAMES | LUDO_GAMES | SKRIBBL_GAMES) else (4 if room["game"] == "mafia" else 3)
-        if len(room["players"]) < minimum:
-            return f"Для этой игры нужно минимум {minimum} игрока. Сейчас в комнате: {len(room['players'])}."
-        if room["game"] == "mafia":
+        humans = [p for p in room["players"] if not p.get("bot")]
+        solo_bot_counts = {
+            "ttt": 1, "rps": 1, "dice": 1, "coin": 1, "animal": 1,
+            "mafia": 3, "crocodile": 1, "spy": 2, "four": 1,
+            "battleship": 1, "blackwhite": 1,
+        }
+        bot_count = solo_bot_counts.get(room["game"], 0)
+        if len(humans) == 1 and bot_count and not room.get("ai_mode"):
+            room["solo_ai_mode"] = True
+            room["ai_difficulty"] = "medium"
+            for index in range(bot_count):
+                bot_name = "UGRAX ИИ" if bot_count == 1 else f"UGRAX ИИ {index + 1}"
+                room["players"].append({
+                    "id": _new_id(12), "name": bot_name, "ws": None, "bot": True,
+                })
+
+        game = room["game"]
+        if game == "mafia":
             _start_mafia(room)
-        elif room["game"] == "spy":
+        elif game == "spy":
             _start_spy(room)
-        elif room["game"] == "crocodile":
+        elif game == "crocodile":
             room["state"] = _initial_game_state("crocodile")
             room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
             _start_crocodile_round(room, 1)
-        elif room["game"] == "colorwheel":
+        elif game == "colorwheel":
             room["state"] = _initial_game_state("colorwheel")
             room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
             room["started"] = True
             room["finished"] = False
-        elif room["game"] == "blackwhite":
+        elif game == "blackwhite":
             room["state"] = _initial_game_state("blackwhite")
             room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
             room["started"] = True
             room["finished"] = False
-        elif room["game"] == "ludo":
+        elif game == "ludo":
             _start_ludo(room)
-        elif room["game"] in SKRIBBL_GAMES:
+        elif game == "territory":
+            _start_territory(room)
+            _ensure_territory_loop(room["id"])
+        elif game in SKRIBBL_GAMES:
             _skribbl_start_game(room)
+        elif game == "battleship":
+            _start_battleship(room)
+        else:
+            room["state"] = _initial_game_state(game)
+            room["started"] = True
+            room["finished"] = False
+            if game == "four":
+                human_id = next((p["id"] for p in room["players"] if not p.get("bot")), room["players"][0]["id"])
+                opponent = next((p["id"] for p in room["players"] if p.get("id") != human_id), None)
+                if opponent:
+                    room["state"]["turn"] = human_id
+                    room["state"]["marks"] = {human_id: 0, opponent: 1}
+        _advance_ai(room)
         room["last_active"] = _now()
         return None
 
@@ -2334,6 +2385,12 @@ async def games_websocket(request):
                                 participant for participant in room["players"]
                                 if participant.get("id") != current_player
                             ]
+                            if room.get("solo_ai_mode"):
+                                room["players"] = [
+                                    participant for participant in room["players"]
+                                    if not participant.get("bot")
+                                ]
+                                room["solo_ai_mode"] = False
                             if room.get("host") == current_player:
                                 room["host"] = room["players"][0]["id"] if room["players"] else None
                             if not room["players"]:
