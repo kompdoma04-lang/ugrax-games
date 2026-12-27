@@ -2761,7 +2761,7 @@ async def games_websocket(request):
                             "from": current_player,
                         }
                         for participant in tuple(room["players"]):
-                            if room.get("game") != "canvas" and participant.get("id") == current_player:
+                            if room.get("game") == "crocodile" and participant.get("id") == current_player:
                                 continue
                             _schedule_send(participant.get("ws"), payload)
                         if room.get("game") == "crocodile":

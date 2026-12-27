@@ -1655,7 +1655,7 @@ function handleMessage(m){
       if(!$('gamePanel').classList.contains('hidden'))renderRoom();
     }
     return;
-  }if(m.type==='draw_line'){if(currentGame==='canvas'){if(roomState?.state){roomState.state.strokes=roomState.state.strokes||[];roomState.state.strokes.push(m.line)}if(m.from!==playerId)drawSharedLine(m.line)}else if(currentGame==='skribbl'){trackSkribblLines([m.line]);drawSkribblLine(m.line)}else drawCrocLine(m.line);return}if(m.type==='draw_lines'){const lines=Array.isArray(m.lines)?m.lines:[];if(currentGame==='canvas'){if(roomState?.state){roomState.state.strokes=roomState.state.strokes||[];roomState.state.strokes.push(...lines)}if(m.from!==playerId)for(const line of lines)drawSharedLine(line)}else{if(currentGame==='skribbl')trackSkribblLines(lines);for(const line of lines){if(currentGame==='skribbl')drawSkribblLine(line);else drawCrocLine(line);}}return}if(m.type==='clear_canvas'){if(currentGame==='canvas'&&roomState?.state){roomState.state.strokes=[];redrawSharedCanvas(roomState.state)}else if(currentGame==='skribbl'&&roomState?.state){roomState.state.strokes=[];redrawSkribblCanvas(roomState.state)}else{['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}})}return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;$('magicAskButton')?.removeAttribute('disabled');return}}
+  }if(m.type==='draw_line'){if(currentGame==='canvas'){if(roomState?.state){roomState.state.strokes=roomState.state.strokes||[];roomState.state.strokes.push(m.line)}if(m.from!==playerId)drawSharedLine(m.line)}else if(currentGame==='skribbl'){trackSkribblLines([m.line]);if(m.from!==playerId)drawSkribblLine(m.line)}else drawCrocLine(m.line);return}if(m.type==='draw_lines'){const lines=Array.isArray(m.lines)?m.lines:[];if(currentGame==='canvas'){if(roomState?.state){roomState.state.strokes=roomState.state.strokes||[];roomState.state.strokes.push(...lines)}if(m.from!==playerId)for(const line of lines)drawSharedLine(line)}else if(currentGame==='skribbl'){trackSkribblLines(lines);if(m.from!==playerId)for(const line of lines)drawSkribblLine(line)}else{for(const line of lines)drawCrocLine(line)}return}if(m.type==='clear_canvas'){if(currentGame==='canvas'&&roomState?.state){roomState.state.strokes=[];redrawSharedCanvas(roomState.state)}else if(currentGame==='skribbl'&&roomState?.state){roomState.state.strokes=[];redrawSkribblCanvas(roomState.state)}else{['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}})}return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;$('magicAskButton')?.removeAttribute('disabled');return}}
 async function copyText(text){
   try{
     if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}
@@ -1678,10 +1678,6 @@ function leaveLobby(){
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function action(data){
   send({action:data.action,...data});
-  if(currentGame==='skribbl'&&roomState?.state){
-    if(data.action==='draw_line'&&data.line)trackSkribblLines([data.line]);
-    if(data.action==='draw_lines'&&Array.isArray(data.lines))trackSkribblLines(data.lines);
-  }
 }
 function createLineBatcher(){
   let pending=[],timer=null;
