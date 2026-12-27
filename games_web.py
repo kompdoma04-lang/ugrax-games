@@ -390,6 +390,8 @@ async def _territory_loop(room_id):
                     continue
 
                 outcome = _step_territory(room["state"])
+                if not outcome.get("changed") and not outcome.get("finished"):
+                    continue
                 room["last_active"] = _now()
                 if outcome.get("finished"):
                     winner_id = outcome.get("winner")
