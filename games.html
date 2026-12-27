@@ -2916,6 +2916,59 @@ function sendSkribblChat(){
   const message=input.value.trim();if(!message)return;
   action({action:'skribbl_chat',message});input.value='';
 }
+function saveSkribblSettings(){
+  if(!roomState||roomState.game!=="skribbl"||roomState.you!==roomState.host){
+    notify("Настройки может менять только создатель комнаты.");
+    return;
+  }
+  const settings={
+    players:Number($("skribblPlayers")?.value||8),
+    rounds:Number($("skribblRounds")?.value||3),
+    draw_time:Number($("skribblDrawTime")?.value||80),
+    word_count:Number($("skribblWordCount")?.value||3),
+    hints:Number($("skribblHints")?.value||2),
+    mode:$("skribblMode")?.value||"normal",
+    custom_words:$("skribblCustomWords")?.value||"",
+    custom_only:!!$("skribblCustomOnly")?.checked
+  };
+  action({action:"skribbl_settings",settings});
+}
+function renderSkribblLobby(){
+  const state=roomState?.state||{};
+  const settings=state.settings||{};
+  const players=roomState?.players||[];
+  const isHost=roomState?.you===roomState?.host;
+  const maxPlayers=Number(roomState?.max_players||settings.players||8);
+  const words=Array.isArray(settings.custom_words)?settings.custom_words.join(", "):String(settings.custom_words||"");
+  let html='<div class="skribbl-shell">';
+  html+='<div class="role-card"><b>Лобби Skribbl.io</b><small>Собирайте игроков, настройте раунды и запускайте рисование.</small></div>';
+  html+='<div class="skribbl-player-board">'+players.map((player,index)=>
+    '<div class="skribbl-player-score"><span>'+escapeHtml(player.name||("Игрок "+(index+1)))+
+    (player.id===roomState.host?' · ведущий':'')+
+    (player.id===roomState.you?' · ты':'')+
+    '</span><b>'+(player.online===false?'не в сети':'в сети')+'</b></div>'
+  ).join('')+'</div>';
+  html+='<div class="notice">Участники: '+players.length+'/'+maxPlayers+'. Отправь другу ссылку, чтобы он присоединился.</div>';
+  html+='<div class="skribbl-lobby-actions"><button class="secondary" type="button" onclick="copyInvite()">↗ Скопировать приглашение</button></div>';
+  if(isHost){
+    html+='<div class="role-card"><b>Настройки игры</b><small>Измени параметры перед началом партии.</small></div>';
+    html+='<div class="skribbl-settings-grid">';
+    html+='<div class="skribbl-setting"><label for="skribblPlayers">Максимум игроков</label><select class="field" id="skribblPlayers">'+[2,4,6,8,10,12,16,20].map(value=>'<option value="'+value+'" '+(Number(settings.players||8)===value?'selected':'')+'>'+value+'</option>').join('')+'</select></div>';
+    html+='<div class="skribbl-setting"><label for="skribblRounds">Количество раундов</label><select class="field" id="skribblRounds">'+[2,3,4,5,6,7,8,9,10].map(value=>'<option value="'+value+'" '+(Number(settings.rounds||3)===value?'selected':'')+'>'+value+'</option>').join('')+'</select></div>';
+    html+='<div class="skribbl-setting"><label for="skribblDrawTime">Время на рисунок</label><select class="field" id="skribblDrawTime">'+[15,20,30,40,50,60,70,80,90,100,120,150,180,210,240].map(value=>'<option value="'+value+'" '+(Number(settings.draw_time||80)===value?'selected':'')+'>'+value+' сек.</option>').join('')+'</select></div>';
+    html+='<div class="skribbl-setting"><label for="skribblWordCount">Вариантов слова</label><select class="field" id="skribblWordCount">'+[1,2,3,4,5].map(value=>'<option value="'+value+'" '+(Number(settings.word_count||3)===value?'selected':'')+'>'+value+'</option>').join('')+'</select></div>';
+    html+='<div class="skribbl-setting"><label for="skribblHints">Подсказки</label><select class="field" id="skribblHints">'+[0,1,2,3,4,5].map(value=>'<option value="'+value+'" '+(Number(settings.hints??2)===value?'selected':'')+'>'+value+'</option>').join('')+'</select></div>';
+    html+='<div class="skribbl-setting"><label for="skribblMode">Режим слов</label><select class="field" id="skribblMode"><option value="normal" '+((settings.mode||"normal")==="normal"?'selected':'')+'>Обычный</option><option value="hidden" '+(settings.mode==="hidden"?'selected':'')+'>Скрытый</option></select></div>';
+    html+='<div class="skribbl-setting skribbl-full"><label for="skribblCustomWords">Свои слова через запятую (необязательно)</label><textarea class="field" id="skribblCustomWords" rows="3" placeholder="Например: маяк, робот, самолёт">'+escapeHtml(words)+'</textarea></div>';
+    html+='<label class="skribbl-setting skribbl-full"><span><input id="skribblCustomOnly" type="checkbox" '+(settings.custom_only?'checked':'')+'> Использовать только свои слова (нужно минимум 10)</span></label>';
+    html+='</div>';
+    html+='<div class="skribbl-lobby-actions"><button class="secondary" type="button" onclick="saveSkribblSettings()">Сохранить настройки</button><button class="primary" type="button" onclick="action({action:\'start_party\'})">▶ Начать игру</button></div>';
+  }else{
+    html+='<div class="notice">Ожидаем, пока создатель комнаты настроит и запустит игру.</div>';
+  }
+  html+='</div>';
+  $("gameArea").innerHTML=html;
+}
 function renderSkribbl(state){
   if(skribblCanvasCleanup){skribblCanvasCleanup();skribblCanvasCleanup=null;}
   if(crocInterval){clearInterval(crocInterval);crocInterval=null;}
