@@ -1109,7 +1109,7 @@ body:not([data-theme-mode="night"]) #gameStage #gamePanel{
 }
 .share-invite{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;padding:12px}
 .lobby-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;width:100%}
-.lobby-actions .invite-copy,.lobby-actions .lobby-switch{flex:1 1 190px;width:auto;max-width:430px;min-height:44px}
+.lobby-actions .invite-copy,.lobby-actions .lobby-switch,.lobby-actions .lobby-leave{flex:1 1 190px;width:auto;max-width:430px;min-height:44px}
 .lobby-note{width:100%;text-align:center;color:var(--muted);font-size:12px;padding-top:3px}
 .invite-copy{width:100%;max-width:430px;min-height:46px;font-weight:800;letter-spacing:.01em}
 body[data-theme-mode="night"] .share-invite{
@@ -1411,7 +1411,17 @@ function closeGame(){
   $('players').innerHTML='';$('shareArea').innerHTML='';$('gameArea').innerHTML='';
   $('catalog').scrollIntoView({behavior:'smooth',block:'start'});
 }
-function handleMessage(m){if(m.type==='error'){if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><div class="lobby-actions"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button><button class="secondary lobby-switch" onclick="showGameCatalog()">🎮 Выбрать другую игру</button></div><div class="lobby-note">Состав лобби и ссылка сохраняются при смене игры.</div></div>`;return}if(m.type==='state'){roomState=m;if(!currentGame||MULTIPLAYER_GAMES.includes(currentGame)){currentGame=m.game||currentGame;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}return}if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
+function handleMessage(m){
+  if(m.type==='left'){
+    const leftRoom=roomId;
+    if(leftRoom){localStorage.removeItem('ugrax:'+leftRoom);sessionStorage.removeItem('ugrax:'+leftRoom);}
+    if(localStorage.getItem('ugrax:lastRoom')===leftRoom){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame');}
+    roomId=null;playerId=null;roomState=null;currentGame=null;
+    history.replaceState({},'',location.pathname);
+    $('shareArea').innerHTML='';
+    showGameCatalog();notify('Ты вышел из лобби.');return;
+  }
+  if(m.type==='error'){if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));$('gameName').textContent=labels[currentGame][0];$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><div class="lobby-actions"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button><button class="secondary lobby-switch" onclick="showGameCatalog()">🎮 Выбрать другую игру</button><button class="secondary lobby-leave" onclick="leaveLobby()">Выйти из лобби</button></div><div class="lobby-note">Состав лобби и ссылка сохраняются при смене игры.</div></div>`;return}if(m.type==='state'){roomState=m;if(!currentGame||MULTIPLAYER_GAMES.includes(currentGame)){currentGame=m.game||currentGame;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}return}if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else drawCrocLine(m.line);return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;return}}
 async function copyText(text){
   try{
     if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}
@@ -1426,6 +1436,11 @@ async function copyText(text){
   }catch(e){notify('Не удалось скопировать ссылку. Попробуй ещё раз.');}
 }
 function copyInvite(){if(!roomId){notify('Комната ещё создаётся. Подожди немного.');return;}copyText(roomLink(roomId));}
+function leaveLobby(){
+  if(!roomId||!playerId){showGameCatalog();return;}
+  if(!confirm('Выйти из лобби? Остальные игроки останутся в комнате.'))return;
+  send({action:'leave_room'});
+}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function action(data){send({action:data.action,...data})}
 
