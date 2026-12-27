@@ -1467,7 +1467,7 @@ function openGame(game){
     $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Позови компьютерного соперника или создай комнату для игры с другом.</p>'+ 
       '<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>'+ 
       '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'<button class="secondary" disabled>ИИ недоступен</button>')+ 
-      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">'+(game==='ludo'?'Лудо доступно в режиме игры с друзьями.':game==='territory'?'Для арены нужны два игрока. Отправь другу ссылку на комнату.':'Барабан оставлен в режиме игры с друзьями.')+'</div>')+'</div>';
+      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">'+(game==='ludo'?'Лудо можно пройти одному или с друзьями.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':'В Skribbl можно начать одному и рисовать для тренировки.')+'</div>')+'</div>';
     return;
   }
   const preserveLobby=!!(roomId&&playerId&&roomState&&!roomState.ai_mode);
@@ -1753,11 +1753,11 @@ function renderRoom(){
 function renderPartyLobby(){
   const count=(roomState.players||[]).length,min=roomState.min_players||2,max=roomState.max_players||8,isHost=roomState.you===roomState.host;
   if(currentGame==='skribbl'){renderSkribblLobby();return;}
-  const manualStart=['mafia','crocodile','skribbl','spy','colorwheel','blackwhite','ludo'].includes(currentGame);
-  let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков. Для старта нужно минимум ${min}.</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
-  if(manualStart&&isHost){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})" ${count<min?'disabled':''}>▶ Начать игру</button></div>`;}
-  else if(count<min){html+='<div class="notice">Отправь другу ссылку выше — лобби останется тем же, даже когда выберешь другую игру.</div>';}
-  else if(!isHost){html+='<div class="notice">Ожидаем, пока ведущий запустит игру.</div>';}
+  const manualStart=MULTIPLAYER_GAMES.includes(currentGame);
+  let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков. Для старта достаточно одного.</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
+  if(manualStart&&isHost){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})">▶ ${count===1?'Начать одному':'Начать игру'}</button></div>`;}
+  if(count===1){html+='<div class="notice">Можно запускать одному. В режимах с соперником подключится UGRAX ИИ, а остальные откроются как одиночная тренировка.</div>';}
+  else if(count>1&&!isHost){html+='<div class="notice">Ожидаем, пока ведущий запустит игру.</div>';}
   $('gameArea').innerHTML=html;
 }
 
@@ -1775,7 +1775,7 @@ function renderEnd(s){
     : '';
   const ready=roomState.rematch_ready||[];
   const mine=ready.includes(roomState.you);
-  const total=roomState.ai_mode?(roomState.players||[]).filter(p=>!p.bot).length:(roomState.players||[]).length;
+  const total=(roomState.ai_mode||roomState.solo_ai_mode)?(roomState.players||[]).filter(p=>!p.bot).length:(roomState.players||[]).length;
   return `<div class="notice">🏁 ${escapeHtml(res.text||'Игра завершена')}</div>${pointsNotice}<div class="notice">Готовы сыграть снова: ${ready.length}/${total}</div><div class="choices"><button class="primary" onclick="action({action:'rematch'})" ${mine?'disabled':''}>${mine?'✓ Ты готов — ждём остальных':'🔄 Играть снова'}</button><button class="secondary" onclick="closeGame()">Выйти в каталог</button></div>`;
 }
 function renderTtt(s){const board=s.board||Array(9).fill(null),role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mark=role===0?'X':'O';let html=`<div class="notice">${roomState.finished?((s.result||{}).text):`Сейчас ход: ${s.turn==='X'?'❌':'⭕'} · Ты играешь за ${mark==='X'?'❌':'⭕'}`}</div><div class="board">`;board.forEach((v,i)=>{const disabled=!!v||roomState.finished||!roomState.started||(s.turn!==mark);html+=`<button class="cell" ${disabled?'disabled':''} onclick="action({action:'move',index:${i}})">${v==='X'?'❌':v==='O'?'⭕':''}</button>`});html+='</div>';html+=renderEnd(s);$('gameArea').innerHTML=html}
@@ -1824,7 +1824,7 @@ function renderAnimal(s){
   }else if(phase==='choose'){
     html='<div class="notice">Первый игрок выбирает животное…</div>';
   }else if(role===0){
-    const prompt=roomState.ai_mode
+    const prompt=(roomState.ai_mode||roomState.solo_ai_mode)
       ? (s.ai_guess!==undefined&&s.ai_guess!==null?`🤖 ИИ спрашивает: это ${escapeHtml(animals[s.ai_guess]||'это животное')}?`:'ИИ выбирает вариант…')
       : 'Отвечай на вопросы соперника.';
     html=`<div class="notice">Твоё загаданное животное: ${escapeHtml(animals[s.secret]||'')}<br>${prompt}</div><div class="choices"><button class="primary" onclick="action({action:'answer',answer:'yes'})">✅ Да</button><button class="secondary" onclick="action({action:'answer',answer:'no'})">❌ Нет</button></div><div class="notice">Последний ответ: ${s.last_answer==='yes'?'✅ Да':s.last_answer==='no'?'❌ Нет':'—'}</div>`;
@@ -2440,8 +2440,9 @@ function renderSkribblLobby(){
   html+='<div class="skribbl-setting skribbl-full"><label for="skribblCustomWords">Свои слова через запятую (до 100)</label><textarea class="field" id="skribblCustomWords" rows="3" maxlength="4000" placeholder="Например: маяк, космос, велосипед" '+disabled+'>'+escapeHtml(customWords)+'</textarea></div>';
   html+='<label class="skribbl-full"><input type="checkbox" id="skribblCustomOnly" '+(settings.custom_only?'checked':'')+' '+disabled+'> Использовать только свои слова (нужно минимум 10)</label>';
   html+='</div><div class="skribbl-lobby-actions">';
-  if(host)html+='<button class="secondary" onclick="saveSkribblSettings()">Сохранить настройки</button><button class="primary" onclick="action({action:\'start_party\'})" '+(count<2?'disabled':'')+'>▶ Начать игру</button>';
+  if(host)html+='<button class="secondary" onclick="saveSkribblSettings()">Сохранить настройки</button><button class="primary" onclick="action({action:\'start_party\'})">▶ '+(count===1?'Начать одному':'Начать игру')+'</button>';
   else html+='<div class="notice">Ожидаем ведущего. Когда он начнёт игру, она откроется у всех участников.</div>';
+  if(count===1)html+='<div class="notice">Одиночная тренировка: рисуй по заданным словам без угадывающих игроков.</div>';
   html+='<button class="secondary" onclick="copyInvite()">↗ Пригласить друзей</button></div>';
   html+='<div class="notice">По умолчанию: 8 игроков, 3 раунда, 80 секунд на рисунок, 3 слова на выбор и 2 подсказки.</div></div>';
   $('gameArea').innerHTML=html;
