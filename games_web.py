@@ -119,6 +119,8 @@ ROOM_LOCKS = {}
 TERRITORY_TASKS = {}
 SKRIBBL_TASKS = {}
 WS_SEND_LOCKS = {}
+WS_SEND_QUEUES = {}
+WS_SEND_TASKS = {}
 
 
 def _now():
@@ -508,11 +510,46 @@ async def _send(ws, payload):
     await _send_serialized(ws, json.dumps(payload, ensure_ascii=False))
 
 
+async def _flush_send_queue(ws, ws_id):
+    cancelled = False
+    try:
+        while ws is not None and not ws.closed:
+            queue = WS_SEND_QUEUES.get(ws_id)
+            if not queue:
+                return
+            _, message = queue.pop(0)
+            await _send_serialized(ws, message)
+    except asyncio.CancelledError:
+        cancelled = True
+        raise
+    finally:
+        if WS_SEND_TASKS.get(ws_id) is asyncio.current_task():
+            WS_SEND_TASKS.pop(ws_id, None)
+        if ws is None or ws.closed:
+            WS_SEND_QUEUES.pop(ws_id, None)
+        elif not cancelled and WS_SEND_QUEUES.get(ws_id):
+            WS_SEND_TASKS[ws_id] = asyncio.create_task(_flush_send_queue(ws, ws_id))
+
+
 def _schedule_send(ws, payload):
     if ws is None or ws.closed:
         return
     message = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False)
-    asyncio.create_task(_send_serialized(ws, message))
+    message_type = payload.get("type") if isinstance(payload, dict) else None
+    ws_id = id(ws)
+    queue = WS_SEND_QUEUES.setdefault(ws_id, [])
+    item = (message_type, message)
+
+    # A full state snapshot supersedes the previous unsent snapshot. Keep
+    # drawing and other event messages in order, since those are not replaceable.
+    if message_type == "state" and queue and queue[-1][0] == "state":
+        queue[-1] = item
+    else:
+        queue.append(item)
+
+    task = WS_SEND_TASKS.get(ws_id)
+    if task is None or task.done():
+        WS_SEND_TASKS[ws_id] = asyncio.create_task(_flush_send_queue(ws, ws_id))
 
 
 async def _broadcast(room):
@@ -589,9 +626,7 @@ async def _territory_loop(room_id):
                 # Network writes happen after releasing it so controls never wait
                 # behind a slow participant's WebSocket.
                 snapshots = [
-                    (participant.get("ws"), json.dumps(
-                        _safe_state(room, participant["id"]), ensure_ascii=False
-                    ))
+                    (participant.get("ws"), _safe_state(room, participant["id"]))
                     for participant in list(room["players"])
                     if participant.get("ws") is not None and not participant["ws"].closed
                 ]
