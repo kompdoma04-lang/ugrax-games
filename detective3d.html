@@ -32,6 +32,8 @@
 <button id="interact">Осмотреть</button>
 <div id="panel" class="glass"><button id="close">×</button><h2 id="clueTitle">Улика</h2><p id="clueText"></p></div>
 <div id="notice" class="glass"></div>
+<div id="votePanel" class="glass" style="display:none;position:fixed;left:14px;right:14px;top:50%;transform:translateY(-50%);z-index:15;padding:18px;max-height:70vh;overflow:auto"><h2 style="margin:0 0 8px">Дело почти раскрыто</h2><p id="voteText" style="color:#c3cedd;line-height:1.5">Выберите подозреваемого вместе.</p><div id="voteChoices" style="display:grid;gap:9px;margin-top:14px"></div></div>
+<div id="resultPanel" class="glass" style="display:none;position:fixed;left:14px;right:14px;top:50%;transform:translateY(-50%);z-index:16;padding:20px;text-align:center"><h2 id="resultTitle" style="margin:0 0 10px">Дело завершено</h2><p id="resultText" style="color:#c3cedd;line-height:1.5"></p></div>
 <div id="loading"><div><h1>UGRAX DETECTIVE</h1><p id="loadingText">Подключаемся к расследованию…</p><button id="retry" style="display:none">Повторить подключение</button></div></div>
 <script>
 (function(){
@@ -42,6 +44,8 @@
  const hint=document.getElementById("hint"),count=document.getElementById("count"),interact=document.getElementById("interact");
  const panel=document.getElementById("panel"),clueTitle=document.getElementById("clueTitle"),clueText=document.getElementById("clueText");
  const notice=document.getElementById("notice"),stick=document.getElementById("stick"),nub=document.getElementById("nub");
+ const votePanel=document.getElementById("votePanel"),voteText=document.getElementById("voteText"),voteChoices=document.getElementById("voteChoices"),resultPanel=document.getElementById("resultPanel"),resultTitle=document.getElementById("resultTitle"),resultText=document.getElementById("resultText");
+ let suspects=[],proposal=null;
  let ws,scene,camera,renderer,clock,localId=null,clues=[],found=new Set(),players=new Map(),objects=[],nearest=-1,opened=false;
  let moveX=0,moveZ=0,lastSend=0,toastTimer=null;
  const positions=[[-4.2,-2.4],[3.8,-3.2],[-3.6,3.4],[4,3]];
@@ -58,12 +62,26 @@
    if(d.type==="welcome"){localId=d.self;clues=d.clues||[];found=new Set(d.found||[]);d.players.forEach(upsertPlayer);updateCount();buildWorld();loading.style.display="none";}
    if(d.type==="players"){(d.players||[]).forEach(upsertPlayer);const alive=new Set((d.players||[]).map(p=>p.id));players.forEach((v,k)=>{if(!alive.has(k)&&k!==localId){scene.remove(v.mesh);players.delete(k);}});}
    if(d.type==="clue_found"){found=new Set(d.found||[]);updateCount();const o=objects[d.index];if(o)o.visible=false;if(d.description){openClue(d.index,d.label,d.description);}toast("Напарник добавил улику в общее досье");}
-   if(d.type==="notice")toast(d.text);
+   if(d.type==="case_ready"){suspects=d.suspects||[];proposal=d.proposal||null;showVote();}
+   if(d.type==="vote_state"){proposal=d.proposal;showVote(d.self);}
+   if(d.type==="vote_wrong"){proposal=null;votePanel.style.display="none";toast(d.result);}
+   if(d.type==="case_finished"){votePanel.style.display="none";resultTitle.textContent="Расследование завершено";resultText.textContent=(d.result||"")+" "+(d.solution||"");resultPanel.style.display="block";stick.style.display="none";interact.style.display="none";}
+  if(d.type==="notice")toast(d.text);
   };
   ws.onerror=()=>fail("Не удалось подключиться к серверу игры.");
   ws.onclose=()=>{if(loading.style.display!=="none")fail("Соединение закрыто. Проверь приглашение и попробуй ещё раз.");else toast("Связь потеряна. Перезагрузи игру.");};
  }
  retry.onclick=()=>{retry.style.display="none";connect();};
+ function showVote(){
+  votePanel.style.display="block";voteChoices.innerHTML="";
+  if(!proposal){
+   voteText.textContent="Все улики найдены. Обсудите их и выберите подозреваемого.";
+   suspects.forEach(s=>{const btn=document.createElement("button");btn.textContent=s.label;btn.style.cssText="padding:13px;border-radius:12px;border:1px solid #ffffff25;background:#24213d;color:white;font-weight:750";btn.onclick=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"accuse",suspect:s.id}));};voteChoices.appendChild(btn);});
+  }else{
+   voteText.textContent="Версия команды: "+proposal.label+". "+(proposal.by===localId?"Ожидаем подтверждения напарника.":"Напарник предлагает эту версию. Подтвердить?");
+   if(proposal.by!==localId){const btn=document.createElement("button");btn.textContent="Подтвердить версию";btn.style.cssText="padding:14px;border:0;border-radius:12px;background:linear-gradient(145deg,#8e7aff,#6152b7);color:white;font-weight:850";btn.onclick=()=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify({type:"confirm_accusation"}));};voteChoices.appendChild(btn);}
+  }
+ }
  function updateCount(){count.textContent=found.size+" / "+(clues.length||4);}
  function makeLabel(text){
   const c=document.createElement("canvas");c.width=512;c.height=128;const x=c.getContext("2d");
