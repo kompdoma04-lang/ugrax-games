@@ -1343,6 +1343,11 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
 <script>
 const $=id=>document.getElementById(id);
 function scrollToGameCatalog(){
+  const stage=$('gameStage');
+  if(stage?.classList.contains('game-active')){
+    showGameCatalog();
+    return;
+  }
   const target=$('catalog');
   if(!target)return;
   const scroll=()=>{
