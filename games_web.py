@@ -196,6 +196,54 @@ def _new_room(game):
     return room
 
 
+
+
+def _switch_room_game(room, game):
+    """Restart the current room as another game without changing its players or invite code."""
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | COLLAB_GAMES
+    if game not in allowed:
+        return "Неизвестная игра."
+    if room.get("ai_mode") or any(player.get("bot") for player in room.get("players", [])):
+        return "Лобби с ИИ нельзя переключить в общую комнату."
+    capacity = (
+        PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES)
+        else 4 if game in LUDO_GAMES
+        else 3 if game in THREE_PLAYER_GAMES
+        else MAX_PLAYERS
+    )
+    if len(room["players"]) > capacity:
+        return f"В этой игре максимум {capacity} игрока. В лобби сейчас {len(room['players'])}."
+
+    old_task = TERRITORY_TASKS.pop(room["id"], None)
+    if old_task is not None:
+        old_task.cancel()
+
+    room["game"] = game
+    room["max_players"] = capacity
+    room["state"] = _initial_game_state(game)
+    room["started"] = False
+    room["finished"] = False
+    room["rematch_ready"] = []
+
+    if game in COLLAB_GAMES:
+        room["started"] = True
+    elif game in TWO_PLAYER_GAMES and len(room["players"]) == 2:
+        if game == "territory":
+            _start_territory(room)
+            _ensure_territory_loop(room["id"])
+        elif game == "battleship":
+            _start_battleship(room)
+        elif game == "four":
+            first, second = room["players"]
+            room["state"]["turn"] = first["id"]
+            room["state"]["marks"] = {first["id"]: 0, second["id"]: 1}
+            room["started"] = True
+        else:
+            room["started"] = True
+
+    room["last_active"] = _now()
+    return None
+
 def _player(room, player_id):
     for player in room["players"]:
         if player["id"] == player_id:
@@ -1254,6 +1302,11 @@ async def _handle_room_action(room, player_id, action, data):
     player = _player(room, player_id)
     if not player:
         return "Ты не участвуешь в этой игре."
+
+    if action == "switch_game":
+        if room.get("host") != player_id:
+            return "Сменить игру может только создатель лобби."
+        return _switch_room_game(room, str(data.get("game", "")).strip())
 
     if action == "rematch":
         if not room["finished"]:
