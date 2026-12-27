@@ -1528,7 +1528,7 @@ function handleMessage(m){
       if(!$('gamePanel').classList.contains('hidden'))renderRoom();
     }
     return;
-  }if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else if(currentGame==='skribbl')drawSkribblLine(m.line);else drawCrocLine(m.line);return}if(m.type==='draw_lines'){const lines=Array.isArray(m.lines)?m.lines:[];for(const line of lines){if(currentGame==='canvas')drawSharedLine(line);else if(currentGame==='skribbl')drawSkribblLine(line);else drawCrocLine(line);}return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>$('magicAskButton')?.removeAttribute('disabled');return}}
+  }if(m.type==='draw_line'){if(currentGame==='canvas')drawSharedLine(m.line);else if(currentGame==='skribbl')drawSkribblLine(m.line);else drawCrocLine(m.line);return}if(m.type==='draw_lines'){const lines=Array.isArray(m.lines)?m.lines:[];for(const line of lines){if(currentGame==='canvas')drawSharedLine(line);else if(currentGame==='skribbl')drawSkribblLine(line);else drawCrocLine(line);}return}if(m.type==='clear_canvas'){['crocCanvas','sharedCanvas','skribblCanvas'].forEach(id=>{const c=$(id);if(c){const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}});return}if(m.type==='magic_ball_result'){$('magicResult').innerHTML=`<div class="magic-answer">${escapeHtml(m.answer)}!</div>`;$('magicAskButton')?.removeAttribute('disabled');return}}
 async function copyText(text){
   try{
     if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}
