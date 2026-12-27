@@ -440,7 +440,7 @@ async def get_inline_results(query: InlineQuery):
                 f"act_help_{index}",
                 f"🎭 Список действий {index}/{len(chunks)}",
                 f"{len(chunk)} действий · примеры: обнять, дать пять, рассмешить",
-                "Старый формат: @UGRAXGamesBot действие @username название действия\\nНовый формат: @UGRAXGamesBot действие (я | имя получателя)\\n\\n"
+                "Старый формат: @UGRAXGamesBot действие @username название действия\nНовый формат: @UGRAXGamesBot действие (я | имя получателя)\n\n"
                 "Действия: " + ", ".join(chunk),
             )
             for index, chunk in enumerate(chunks, start=1)
@@ -519,8 +519,8 @@ async def action_callback(call: CallbackQuery):
         else:
             result_line = f"🎉 {responder} принял(а) запрос!"
         text = (
-            "✅ Запрос принят!\\n\\n"
-            f"😘 {sender_username} отправляет виртуальный поцелуй.\\n"
+            "✅ Запрос принят!\n\n"
+            f"😘 {sender_username} отправляет виртуальный поцелуй.\n"
             f"{result_line}"
         )
         await call.answer("Принято! 🎉")
@@ -530,8 +530,8 @@ async def action_callback(call: CallbackQuery):
         else:
             result_line = f"{responder} отклонил(а) запрос."
         text = (
-            "❌ Запрос отклонён.\\n\\n"
-            f"😘 Запрос от {sender_username}.\\n"
+            "❌ Запрос отклонён.\n\n"
+            f"😘 Запрос от {sender_username}.\n"
             f"{result_line} Решение уважаем."
         )
         await call.answer("Отказ отправлен.")
