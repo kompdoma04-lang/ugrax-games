@@ -1207,6 +1207,43 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
 @media(max-width:520px){.skribbl-settings-grid{grid-template-columns:1fr}.skribbl-full{grid-column:auto}.skribbl-chat-log{height:145px}}
 </style>
 
+<style id="animal-stickers-restore">
+#gamePanel .animal{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:72px;
+  padding:10px 9px;
+  text-align:left;
+}
+#gamePanel .animal-sticker{
+  display:grid;
+  place-items:center;
+  flex:0 0 34px;
+  width:34px;
+  min-height:34px;
+  font-size:29px;
+  line-height:1;
+  filter:drop-shadow(0 2px 2px #0005);
+}
+#gamePanel .animal-name{
+  min-width:0;
+  overflow-wrap:anywhere;
+  font-size:13px;
+  line-height:1.2;
+}
+#gamePanel .animal.eliminated .animal-sticker{
+  font-size:23px;
+  filter:none;
+}
+#gamePanel .animal-secret-mark{
+  align-self:flex-start;
+  color:#65e49b;
+  font-size:14px;
+  font-weight:900;
+}
+</style>
 </head>
 <body data-theme-mode="night"><svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
 <symbol id="vg-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
@@ -1998,7 +2035,10 @@ function renderAnimal(s){
       const secret=isChooser&&index===s.secret;
       const classes='animal'+(eliminated?' eliminated':'')+(secret?' secret':'');
       const disabled=!chooser&&(role===0||eliminated);
-      const label=escapeHtml(animal)+(secret?' ✓':'');
+      const animalParts=String(animal).match(/^(\S+)\s+(.+)$/u);
+      const sticker=eliminated?'❌':(animalParts?animalParts[1]:'🐾');
+      const animalName=animalParts?animalParts[2]:String(animal);
+      const label='<span class="animal-sticker">'+escapeHtml(sticker)+'</span><span class="animal-name">'+escapeHtml(animalName)+'</span>'+(secret?'<span class="animal-secret-mark">✓</span>':'');
       return '<button type="button" class="'+classes+'" '+(disabled?'disabled':'')+(chooser?' onclick="action({action:\'choose_animal\',index:'+index+'})"':!disabled?' onclick="action({action:\'remove_animal\',index:'+index+'})"':'')+'>'+label+'</button>';
     }).join('')+'</div>';
   };
