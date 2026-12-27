@@ -181,6 +181,7 @@ def _new_room(game):
     room = {
         "id": room_id,
         "game": game,
+        "game_revision": 0,
         "created": _now(),
         "last_active": _now(),
         "players": [],
@@ -219,6 +220,7 @@ def _switch_room_game(room, game):
         old_task.cancel()
 
     room["game"] = game
+    room["game_revision"] = room.get("game_revision", 0) + 1
     room["max_players"] = capacity
     room["state"] = _initial_game_state(game)
     room["started"] = False
@@ -377,6 +379,7 @@ def _safe_state(room, player_id):
         "type": "state",
         "room": room["id"],
         "game": game,
+        "game_revision": room.get("game_revision", 0),
         "players": players,
         "you": player_id,
         "host": room.get("host"),
