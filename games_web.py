@@ -328,14 +328,15 @@ def _safe_state(room, player_id):
         if phase in {"round_end", "finished"}:
             state["word"] = word
             state["word_mask"] = word
-        elif settings.get("mode") == "hidden":
-            state["word_mask"] = "СЛОВО СКРЫТО"
         else:
             revealed = set(raw.get("revealed_positions", []))
-            state["word_mask"] = "".join(
-                char if char == " " or char in "-'" or index in revealed else "_"
-                for index, char in enumerate(word)
-            )
+            if settings.get("mode") == "hidden" and not revealed:
+                state["word_mask"] = "СЛОВО СКРЫТО"
+            else:
+                state["word_mask"] = "".join(
+                    char if char == " " or char in "-'" or index in revealed else "_"
+                    for index, char in enumerate(word)
+                )
         state["chat"] = list(raw.get("chat", [])[-50:])
 
     if game == "battleship":
@@ -1569,7 +1570,7 @@ async def _handle_room_action(room, player_id, action, data):
         if not 1 <= word_count <= 5 or not 0 <= hints <= 5:
             return "Проверь количество вариантов слова и подсказок."
         mode = str(raw_settings.get("mode", "normal"))
-        if mode not in {"normal", "hidden", "combination"}:
+        if mode not in {"normal", "hidden"}:
             return "Неизвестный режим слов."
         raw_words = raw_settings.get("custom_words", "")
         if isinstance(raw_words, list):
