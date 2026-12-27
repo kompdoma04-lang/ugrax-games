@@ -328,7 +328,7 @@ async def get_inline_results(query: InlineQuery):
 
     # Новый короткий формат: действие (я | имя получателя).
     # Имя отправителя берётся из Telegram-профиля, @username не требуется.
-    quick_match = re.fullmatch(r"(.+?)\\s*\\(\\s*я\\s*\\|\\s*(.+?)\\s*\\)", raw, re.IGNORECASE)
+    quick_match = re.fullmatch(r"(.+?)\s*\(\s*я\s*\|\s*(.+?)\s*\)", raw, re.IGNORECASE)
     if quick_match:
         action_key = quick_match.group(1).strip().lower()
         target_name = quick_match.group(2).strip()
