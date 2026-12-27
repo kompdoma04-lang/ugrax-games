@@ -2728,6 +2728,15 @@ async def health(request):
     return web.Response(text="UGRAX Games is running!")
 
 
+async def detective_home(request):
+    page = Path(__file__).with_name("detective_home.html")
+    if not page.exists():
+        raise web.HTTPNotFound(text="Detective website is not deployed")
+    response = web.FileResponse(page)
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return response
+
+
 async def on_startup(app):
     global cleanup_task
 
@@ -2776,7 +2785,7 @@ async def main():
     app = web.Application()
     setup_games_web(app)
 
-    app.router.add_get("/", health)
+    app.router.add_get("/", detective_home)
     app.router.add_get("/health", health)
 
     handler = SimpleRequestHandler(
