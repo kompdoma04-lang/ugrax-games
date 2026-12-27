@@ -2164,36 +2164,8 @@ function reactionAction(){
   }
 }
 
-window.addEventListener('load',()=>{const room=params.get('room')||localStorage.getItem('ugrax:lastRoom');if(room)startJoin(room);else connect().catch(()=>{});});
+window.addEventListener('load',()=>{const room=params.get('room')||localStorage.getItem('ugrax:lastRoom');if(room)startJoin(room);else setStatus('Подключимся при запуске игры');});
 </script>
-
-<style id="ugrax-mobile-performance">
-/* Mobile performance: keep the glass look while reducing expensive live background blur. */
-@media (max-width: 760px) {
-  body .hero,
-  body .float-card,
-  body .card,
-  body .panel,
-  body #gameStage #gamePanel,
-  body .share,
-  body .notice,
-  body .status,
-  body .game-count,
-  body .secondary,
-  body .ghost,
-  body .profile-points,
-  body .ai-mode-card,
-  body .party-box,
-  body .role-card,
-  body .shared-toolbar,
-  body .toast,
-  body .moon-theme-switch,
-  body .points-refill {
-    backdrop-filter: blur(5px) saturate(110%) !important;
-    -webkit-backdrop-filter: blur(5px) saturate(110%) !important;
-  }
-}
-</style>
 
 <style id="ugrax-mobile-gpu-fix">
 /* Keep all existing layouts, colors, shadows and animations.
@@ -2233,6 +2205,40 @@ window.addEventListener('load',()=>{const room=params.get('room')||localStorage.
   .shell .grid > .card {
     contain-intrinsic-size: auto 158px;
   }
+}
+</style>
+
+<style id="ugrax-spark30c-menu-optimization">
+/* Touch phones: keep the hero motion, but make it compositor-friendly.
+   The catalogue no longer runs desktop hover effects on touch screens. */
+@media (max-width: 760px) and (hover: none) and (pointer: coarse) {
+  .shell .float-card {
+    animation-name: home-float-gpu;
+    will-change: transform;
+    backface-visibility: hidden;
+  }
+  @keyframes home-float-gpu {
+    0%, 100% { transform: translate3d(0, 0, 0); }
+    50% { transform: translate3d(0, -7px, 0); }
+  }
+  .shell .card {
+    transition: transform .16s ease, border-color .16s ease;
+    box-shadow: inset 0 1px 0 #ffffff0a;
+  }
+  .shell .card:hover {
+    transform: none;
+    border-color: #2b354a;
+    background: linear-gradient(150deg,#171f30 0%,#111824 72%,#101722 100%);
+    box-shadow: inset 0 1px 0 #ffffff0a;
+  }
+  .shell .card:hover:before { opacity: 0; }
+  .shell .card .emoji { box-shadow: none; transition: none; }
+  .shell .card:hover .emoji {
+    transform: none;
+    background: linear-gradient(145deg,#ffffff13,#ffffff05);
+  }
+  .shell .card:hover .arrow { transform: none; color: #74839d; }
+  .shell .hero-actions button:hover { transform: none; filter: none; }
 }
 </style>
 </body>
