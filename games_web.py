@@ -2007,15 +2007,13 @@ async def _handle_room_action(room, player_id, action, data):
                 return "Отменять линии может только рисующий игрок."
             if not strokes:
                 return "На холсте пока нечего отменять."
-            if room["game"] in SKRIBBL_GAMES:
-                last_group = strokes[-1].get("group", "")
-                removed = []
-                while strokes and (not last_group or strokes[-1].get("group", "") == last_group):
-                    removed.insert(0, strokes.pop())
-                    if not last_group:
-                        break
-                state.setdefault("redo_strokes", []).append(removed)
-                state["redo_strokes"] = state["redo_strokes"][-80:]
+            last_group = strokes[-1].get("group", "") if room["game"] == "canvas" or room["game"] in SKRIBBL_GAMES else ""
+            if last_group:
+                removed = [stroke for stroke in strokes if stroke.get("group", "") == last_group]
+                state["strokes"] = [stroke for stroke in strokes if stroke.get("group", "") != last_group]
+                if room["game"] in SKRIBBL_GAMES:
+                    state.setdefault("redo_strokes", []).append(removed)
+                    state["redo_strokes"] = state["redo_strokes"][-80:]
             else:
                 strokes.pop()
             room["last_active"] = _now()

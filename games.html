@@ -2434,42 +2434,38 @@ function renderSpy(s){
   const isSpy=s.my_role==='spy';
   $('gameArea').innerHTML=`<div class="role-card">Твоя роль<b>${isSpy?'🕶️ Ты — ШПИОН':'🧭 Ты не шпион'}</b>${isSpy?'Попробуй вычислить секретную локацию.':'Локация: '+escapeHtml(s.my_location||'—')}</div><div class="notice">Обсуждайте, задавайте друг другу вопросы и попробуйте вычислить шпиона. Затем каждый голосует один раз.</div><div class="notice">Проголосовали: ${s.votes_count||0}/${(roomState.players||[]).length}</div>`+(s.my_voted?'<div class="notice">Твой голос принят. Ждём остальных.</div>':'<h3>Кто кажется шпионом?</h3><div class="role-list">'+partyTargets(roomState.you).map(p=>`<button class="party-action" onclick="action({action:'spy_vote',target:'${p.id}'})">🗳️ ${escapeHtml(p.name)}</button>`).join('')+'</div>');
 }
-let sharedColor='#111111',sharedWidth=8/1600,sharedTool='pen';
-const SHARED_COLORS=[
-  '#111111','#ffffff','#808080','#c0c0c0','#ff3b30','#ff9500',
-  '#ffcc00','#34c759','#00c7be','#32ade6','#007aff','#5856d6',
-  '#af52de','#ff2d55','#8e5a3c','#f4a261','#e9c46a','#2a9d8f',
-  '#264653','#e76f51','#d4a5ff','#ffb3c6','#9bdcff','#b7e4c7'
-];
+let sharedColor='#111111',sharedWidth=8/1600,sharedTool='brush',sharedStrokeId=0;
 function drawSharedLine(line){
   const c=$('sharedCanvas');if(!c||!line)return;const ctx=c.getContext('2d');
-  ctx.strokeStyle=line.color||'#111111';ctx.lineWidth=Math.max(2,(line.width||0.006)*c.width);ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.save();
+  ctx.globalAlpha=Math.max(.08,Math.min(1,Number(line.opacity??1)));
+  ctx.strokeStyle=line.color||'#111111';ctx.lineWidth=Math.max(2,(Number(line.width)||0.006)*c.width);ctx.lineCap='round';ctx.lineJoin='round';
   ctx.beginPath();ctx.moveTo(line.x1*c.width,line.y1*c.height);ctx.lineTo(line.x2*c.width,line.y2*c.height);ctx.stroke();
+  ctx.restore();
 }
+function sharedNewGroup(){sharedStrokeId=(sharedStrokeId+1)%1000000000;return 'sh'+Date.now().toString(36)+sharedStrokeId.toString(36);}
 let sharedCanvasCleanup=null;
+
 function renderSharedCanvas(s){
   if(sharedCanvasCleanup){sharedCanvasCleanup();sharedCanvasCleanup=null;}
-  const swatches=SHARED_COLORS.map(c=>`<button class="shared-swatch ${c===sharedColor?'active':''}" data-color="${c}" style="--swatch:${c}" onclick="setSharedColor('${c}')" aria-label="Цвет ${c}" title="${c}"></button>`).join('');
-  const html=`<div class="notice">Общий холст · Все участники могут рисовать одновременно. Штрихи появляются сразу.</div>
-    <div class="shared-canvas-wrap">
-      <canvas id="sharedCanvas" class="draw-canvas" width="1600" height="900" aria-label="Общий холст для всех игроков"></canvas>
-      <canvas id="sharedPreview" class="shared-preview" width="1600" height="900" aria-hidden="true"></canvas>
-    </div>
-    <div class="shared-toolbar">
-      <div class="shared-tool-row">
-        <button class="shared-tool active" id="sharedToolPen" data-tool="pen" onclick="setSharedTool(this.dataset.tool)">✏️ Кисть</button>
-        <button class="shared-tool" id="sharedToolMarker" data-tool="marker" onclick="setSharedTool(this.dataset.tool)">🖍️ Маркер</button>
-        <button class="shared-tool" id="sharedToolEraser" data-tool="eraser" onclick="setSharedTool(this.dataset.tool)">🧽 Ластик</button>
-        <button class="shared-tool" id="sharedToolLine" data-tool="line" onclick="setSharedTool(this.dataset.tool)">／ Линия</button>
-        <button class="shared-tool" id="sharedToolRect" data-tool="rect" onclick="setSharedTool(this.dataset.tool)">▱ Прямоугольник</button>
-        <button class="shared-tool" id="sharedToolEllipse" data-tool="ellipse" onclick="setSharedTool(this.dataset.tool)">◯ Овал</button>
-        <label class="shared-size">Толщина <input id="sharedSize" type="range" min="2" max="40" value="8" oninput="setSharedWidth(this.value)"><b id="sharedSizeValue">8 px</b></label>
-        <button class="secondary" onclick="action({action:'canvas_undo'})">↶ Отменить</button>
-        <button class="secondary" onclick="action({action:'clear_canvas'})">Очистить всем</button>
-      </div>
-      <div class="shared-palette">${swatches}</div>
-    </div>
-    <div class="notice">Игроков: ${(roomState.players||[]).length}/8 · Ссылка-приглашение выше.</div>`;
+  const swatches=SKRIBBL_PALETTE.map(color=>'<button type="button" class="shared-swatch '+(color===sharedColor?'active':'')+'" data-color="'+color+'" style="--swatch:'+color+'" onclick="setSharedColor(\''+color+'\')" aria-label="Цвет '+color+'" title="'+color+'"></button>').join('');
+  const tools=SKRIBBL_TOOLS.map(item=>'<button type="button" class="shared-tool '+(item[0]===sharedTool?'active':'')+'" data-tool="'+item[0]+'" onclick="setSharedTool(this.dataset.tool)">'+escapeHtml(item[1])+'</button>').join('');
+  const size=Math.max(2,Math.min(50,Math.round(sharedWidth*1600)||8));
+  const html='<div class="notice">Общий холст · Все участники могут рисовать одновременно. Штрихи появляются сразу.</div>'+
+    '<div class="shared-canvas-wrap">'+
+      '<canvas id="sharedCanvas" class="draw-canvas" width="1600" height="900" aria-label="Общий холст для всех игроков"></canvas>'+
+      '<canvas id="sharedPreview" class="shared-preview" width="1600" height="900" aria-hidden="true"></canvas>'+
+    '</div>'+
+    '<div class="shared-toolbar">'+
+      '<div class="shared-tool-row">'+tools+
+        '<label class="skribbl-color-picker">Свой цвет <input id="sharedCustomColor" type="color" value="'+sharedColor+'" onchange="setSharedColor(this.value)"></label>'+
+        '<label class="shared-size">Размер <input id="sharedSize" type="range" min="2" max="50" value="'+size+'" oninput="setSharedWidth(this.value)"><b id="sharedSizeValue">'+size+' px</b></label>'+
+        '<button class="secondary" onclick="action({action:\'canvas_undo\'})">↶ Отменить</button>'+
+        '<button class="secondary" onclick="action({action:\'clear_canvas\'})">Очистить всем</button>'+
+      '</div>'+
+      '<div class="shared-palette">'+swatches+'</div>'+
+    '</div>'+
+    '<div class="notice">Игроков: '+(roomState.players||[]).length+'/8 · Ссылка-приглашение выше.</div>';
   $('gameArea').innerHTML=html;
   const c=$('sharedCanvas'),preview=$('sharedPreview');
   if(!c||!preview)return;
@@ -2491,34 +2487,81 @@ function renderSharedCanvas(s){
   (s.strokes||[]).forEach(drawSharedLine);
 
   const lineBatcher=createLineBatcher();
-  let drawing=false,startPoint=null,lastPoint=null;
-  let activeTool='pen',activeColor=sharedColor,activeWidth=sharedWidth,activePointerId=null;
+  let drawing=false,startPoint=null,lastPoint=null,activePointerId=null,group=null;
+  let activeTool=sharedTool,activeColor=sharedColor,activeWidth=sharedWidth;
   const pointFrom=(x,y)=>{
     const r=c.getBoundingClientRect();
     if(!r.width||!r.height)return {x:0,y:0};
     return {x:Math.max(0,Math.min(1,(x-r.left)/r.width)),y:Math.max(0,Math.min(1,(y-r.top)/r.height))};
   };
-  const makeSegment=(a,b,color=activeColor,width=activeWidth)=>({x1:a.x,y1:a.y,x2:b.x,y2:b.y,color,width});
-  const publishLine=line=>{drawSharedLine(line);lineBatcher.push(line);};
+  const makeSegment=(a,b,options={})=>({
+    x1:a.x,y1:a.y,x2:b.x,y2:b.y,
+    color:options.color||activeColor,
+    width:options.width||activeWidth,
+    opacity:options.opacity??1,
+    group
+  });
   const shapeSegments=(a,b)=>{
-    if(activeTool==='line')return [makeSegment(a,b)];
-    if(activeTool==='rect'){
-      const p=[a,{x:b.x,y:a.y},b,{x:a.x,y:b.y},a];
-      return p.slice(0,-1).map((v,i)=>makeSegment(v,p[i+1]));
+    const left=Math.min(a.x,b.x),right=Math.max(a.x,b.x);
+    const top=Math.min(a.y,b.y),bottom=Math.max(a.y,b.y);
+    const lines=[],add=(p1,p2)=>lines.push(makeSegment(p1,p2));
+    if(activeTool==='line'){add(a,b);return lines;}
+    if(activeTool==='rect'||activeTool==='filledRect'){
+      if(activeTool==='filledRect'){
+        const steps=Math.max(2,Math.min(42,Math.ceil((bottom-top)*100)));
+        for(let i=0;i<=steps;i++){const y=top+(bottom-top)*(i/steps);add({x:left,y},{x:right,y});}
+      }else{
+        add({x:left,y:top},{x:right,y:top});
+        add({x:right,y:top},{x:right,y:bottom});
+        add({x:right,y:bottom},{x:left,y:bottom});
+        add({x:left,y:bottom},{x:left,y:top});
+      }
+      return lines;
     }
-    if(activeTool==='ellipse'){
-      const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,rx=Math.abs(b.x-a.x)/2,ry=Math.abs(b.y-a.y)/2;
-      const result=[],steps=56;let prev={x:cx+rx,y:cy};
-      for(let i=1;i<=steps;i++){const t=i/steps*Math.PI*2,next={x:cx+Math.cos(t)*rx,y:cy+Math.sin(t)*ry};result.push(makeSegment(prev,next));prev=next;}
-      return result;
+    if(activeTool==='ellipse'||activeTool==='filledEllipse'){
+      const cx=(left+right)/2,cy=(top+bottom)/2,rx=Math.max(.001,(right-left)/2),ry=Math.max(.001,(bottom-top)/2);
+      if(activeTool==='filledEllipse'){
+        const steps=Math.max(3,Math.min(23,Math.ceil((bottom-top)*55)));
+        for(let i=-steps;i<=steps;i++){
+          const dy=i/steps,dx=rx*Math.sqrt(Math.max(0,1-dy*dy)),y=cy+ry*dy;
+          add({x:cx-dx,y},{x:cx+dx,y});
+        }
+      }else{
+        const count=48;let previous={x:cx+rx,y:cy};
+        for(let i=1;i<=count;i++){
+          const angle=i*Math.PI*2/count,next={x:cx+Math.cos(angle)*rx,y:cy+Math.sin(angle)*ry};
+          add(previous,next);previous=next;
+        }
+      }
+      return lines;
     }
-    return [];
+    return lines;
+  };
+  const sprayAt=point=>{
+    const lines=[],radius=.018;
+    for(let i=0;i<16;i++){
+      const angle=Math.random()*Math.PI*2,dist=Math.sqrt(Math.random())*radius;
+      const dot={x:Math.max(0,Math.min(1,point.x+Math.cos(angle)*dist)),y:Math.max(0,Math.min(1,point.y+Math.sin(angle)*dist))};
+      lines.push(makeSegment(dot,dot,{width:Math.max(.002,activeWidth*.42)}));
+    }
+    return lines;
+  };
+  const publishLine=line=>{drawSharedLine(line);lineBatcher.push(line);};
+  const publishLines=lines=>{for(const line of lines)publishLine(line);};
+  const freehandOptions=()=>{
+    if(activeTool==='eraser')return {color:'#f4f4f4',width:Math.max(activeWidth,28/1600),opacity:1};
+    if(activeTool==='marker')return {color:activeColor,width:Math.min(.05,activeWidth*2.7),opacity:.38};
+    return {color:activeColor,width:activeWidth,opacity:1};
   };
   const clearPreview=()=>ctx.clearRect(0,0,preview.width,preview.height);
   const previewShape=(a,b)=>{
-    clearPreview();ctx.strokeStyle=activeColor;
+    clearPreview();ctx.save();ctx.strokeStyle=activeColor;
     ctx.lineWidth=Math.max(2,activeWidth*preview.width);ctx.lineCap='round';ctx.lineJoin='round';
-    for(const line of shapeSegments(a,b)){ctx.beginPath();ctx.moveTo(line.x1*preview.width,line.y1*preview.height);ctx.lineTo(line.x2*preview.width,line.y2*preview.height);ctx.stroke();}
+    for(const line of shapeSegments(a,b)){
+      ctx.beginPath();ctx.moveTo(line.x1*preview.width,line.y1*preview.height);
+      ctx.lineTo(line.x2*preview.width,line.y2*preview.height);ctx.stroke();
+    }
+    ctx.restore();
   };
   const removeWindowTracking=()=>{
     window.removeEventListener('pointermove',onPointerMove);
@@ -2533,32 +2576,44 @@ function renderSharedCanvas(s){
   const finishAt=endPoint=>{
     if(!drawing)return;
     const finalPoint=endPoint||lastPoint||startPoint;
-    if(['line','rect','ellipse'].includes(activeTool)){
+    if(['line','rect','filledRect','ellipse','filledEllipse'].includes(activeTool)){
       clearPreview();
-      for(const line of shapeSegments(startPoint,finalPoint))publishLine(line);
+      publishLines(shapeSegments(startPoint,finalPoint));
     }
-    drawing=false;startPoint=null;lastPoint=null;activePointerId=null;
+    drawing=false;startPoint=null;lastPoint=null;activePointerId=null;group=null;
     removeWindowTracking();
     lineBatcher.flush();
   };
   const applyMove=next=>{
     if(!drawing||!lastPoint)return;
-    if(activeTool==='pen'||activeTool==='marker'||activeTool==='eraser'){
-      let color=activeColor,width=activeWidth;
-      if(activeTool==='eraser'){color='#f4f4f4';width=Math.max(activeWidth,28/1600);}
-      if(activeTool==='marker')width=Math.min(0.05,activeWidth*2.2);
-      publishLine(makeSegment(lastPoint,next,color,width));lastPoint=next;
-    }else previewShape(startPoint,next);
+    if(['brush','marker','eraser'].includes(activeTool)){
+      publishLine(makeSegment(lastPoint,next,freehandOptions()));
+      lastPoint=next;
+    }else if(activeTool==='spray'){
+      publishLines(sprayAt(next));lastPoint=next;
+    }else{
+      previewShape(startPoint,next);
+      lastPoint=next;
+    }
+  };
+  const sampleColor=point=>{
+    try{
+      const px=c.getContext('2d').getImageData(
+        Math.max(0,Math.min(c.width-1,Math.round(point.x*(c.width-1)))),
+        Math.max(0,Math.min(c.height-1,Math.round(point.y*(c.height-1)))),1,1
+      ).data;
+      setSharedColor('#'+[px[0],px[1],px[2]].map(value=>value.toString(16).padStart(2,'0')).join(''));
+    }catch(_){}
   };
   const begin=(point,id,kind='pointer')=>{
     if(drawing)return;
-    drawing=true;startPoint=point;lastPoint=point;
-    activeTool=sharedTool;activeColor=sharedColor;activeWidth=sharedWidth;activePointerId=id;
-    if(activeTool==='pen'||activeTool==='marker'||activeTool==='eraser'){
-      let color=activeColor,width=activeWidth;
-      if(activeTool==='eraser'){color='#f4f4f4';width=Math.max(activeWidth,28/1600);}
-      if(activeTool==='marker')width=Math.min(0.05,activeWidth*2.2);
-      publishLine(makeSegment(point,point,color,width));
+    activeTool=sharedTool;activeColor=sharedColor;activeWidth=sharedWidth;
+    if(activeTool==='eyedropper'){sampleColor(point);return;}
+    drawing=true;startPoint=point;lastPoint=point;activePointerId=id;group=sharedNewGroup();
+    if(['brush','marker','eraser'].includes(activeTool)){
+      publishLine(makeSegment(point,point,freehandOptions()));
+    }else if(activeTool==='spray'){
+      publishLines(sprayAt(point));
     }
     if(kind==='pointer'){
       window.addEventListener('pointermove',onPointerMove,{passive:false});
@@ -2611,8 +2666,8 @@ function renderSharedCanvas(s){
   };
   const onTouchStart=e=>{
     if(drawing||!e.changedTouches||!e.changedTouches.length)return;
-    const t=e.changedTouches[0];e.preventDefault();
-    begin(pointFrom(t.clientX,t.clientY),t.identifier,'touch');
+    const touch=e.changedTouches[0];e.preventDefault();
+    begin(pointFrom(touch.clientX,touch.clientY),touch.identifier,'touch');
   };
   if('PointerEvent' in window)c.addEventListener('pointerdown',onPointerDown,{passive:false});
   else c.addEventListener('mousedown',onMouseDown,{passive:false});
@@ -2624,6 +2679,7 @@ function renderSharedCanvas(s){
     c.removeEventListener('mousedown',onMouseDown);
     c.removeEventListener('touchstart',onTouchStart);
     removeWindowTracking();
+    clearPreview();
   };
 }
 function redrawSharedCanvas(state){
@@ -2644,15 +2700,19 @@ function updateSharedCanvasLiveState(next,previous){
   }
 }
 function setSharedColor(color){
-  sharedColor=color;if(sharedTool==='eraser')setSharedTool('pen');
-  document.querySelectorAll('#gameArea .shared-swatch').forEach(b=>b.classList.toggle('active',b.dataset.color===color));
+  if(!/^#[0-9a-f]{6}$/i.test(String(color)))return;
+  sharedColor=String(color).toLowerCase();
+  if(sharedTool==='eraser')setSharedTool('brush');
+  document.querySelectorAll('#gameArea .shared-swatch').forEach(button=>button.classList.toggle('active',button.dataset.color===sharedColor));
+  const picker=$('sharedCustomColor');if(picker)picker.value=sharedColor;
 }
 function setSharedTool(tool){
+  if(!SKRIBBL_TOOLS.some(item=>item[0]===tool))return;
   sharedTool=tool;
-  document.querySelectorAll('#gameArea .shared-tool').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));
+  document.querySelectorAll('#gameArea .shared-tool').forEach(button=>button.classList.toggle('active',button.dataset.tool===tool));
 }
 function setSharedWidth(value){
-  const px=Math.max(2,Math.min(40,Number(value)||8));sharedWidth=px/1600;
+  const px=Math.max(2,Math.min(50,Number(value)||8));sharedWidth=px/1600;
   const label=$('sharedSizeValue');if(label)label.textContent=px+' px';
 }
 
