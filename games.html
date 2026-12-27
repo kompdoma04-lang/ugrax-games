@@ -1475,7 +1475,9 @@ function handleMessage(m){
     if(currentGame==='lobby')showGameCatalog();
     renderLobbyDock();
     return}if(m.type==='state'){
-    const gameWasChanged=!!roomState&&m.game_revision!==roomState.game_revision;
+    const previousState=roomState;
+    const gameWasChanged=!!previousState&&m.game_revision!==previousState.game_revision;
+    const gameJustStarted=!!previousState&&!previousState.started&&!!m.started;
     roomState=m;
     renderLobbyDock();
     if(m.game==='lobby'){
@@ -1483,7 +1485,7 @@ function handleMessage(m){
       showGameCatalog();
       return;
     }
-    if(gameWasChanged){
+    if(gameWasChanged||gameJustStarted){
       currentGame=m.game;
       if($('gamePanel').classList.contains('hidden'))showGamePanel();
       renderRoom();
