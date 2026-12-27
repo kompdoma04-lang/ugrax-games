@@ -689,10 +689,10 @@ def _start_memory(room):
         "cards": cards,
         "opened": [],
         "matched": [],
-        "turn": first_id,
+        "turn": None,
         "scores": {first_id: 0, second_id: 0},
         "moves": 0,
-        "last_message": "Игра началась! Найди первую пару.",
+        "last_message": "Оба игрока могут начать: первая карточка закрепит ход.",
     }
     room["started"] = True
     room["finished"] = False
@@ -1743,7 +1743,7 @@ async def _handle_room_action(room, player_id, action, data):
         state = room["state"]
         if not room.get("started") or room.get("finished"):
             return "Партия ещё не началась или уже завершена."
-        if state.get("turn") != player_id:
+        if state.get("turn") is not None and state.get("turn") != player_id:
             return "Сейчас ход другого игрока."
         try:
             index = int(data.get("index"))
@@ -1758,6 +1758,8 @@ async def _handle_room_action(room, player_id, action, data):
             return "Эта карточка уже открыта."
         if len(opened) >= 2:
             return "Подожди, пока карточки закроются."
+        if state.get("turn") is None:
+            state["turn"] = player_id
         opened.append(index)
         room["last_active"] = _now()
         if len(opened) == 1:

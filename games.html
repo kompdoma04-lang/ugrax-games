@@ -2693,7 +2693,8 @@ function renderMemoryRoom(s){
   const matched=Array.isArray(s.matched)?s.matched:[];
   const scores=s.scores||{};
   const players=roomState.players||[];
-  const myTurn=s.turn===roomState.you;
+  const turnUnclaimed=!s.turn;
+  const myTurn=turnUnclaimed||s.turn===roomState.you;
   const waiting=opened.length>=2;
   const done=!!roomState.finished;
   const roster=players.map(player=>'<span>'+escapeHtml(player.name)+(player.id===roomState.you?' · ты':'')+': <b>'+Number(scores[player.id]||0)+'</b> пар</span>').join('');
@@ -2704,7 +2705,7 @@ function renderMemoryRoom(s){
     html+='<button class="memory-tile" '+(disabled?'disabled':'')+' onclick="action({action:\'memory_flip\',index:'+index+'})">'+(shown?escapeHtml(card||''):'?')+'</button>';
   });
   const activePlayer=players.find(player=>player.id===s.turn);
-  const notice=done?'Все пары найдены.':myTurn?(waiting?'Пара не совпала — ждём переключения хода.':opened.length===1?'Открой вторую карточку.':(s.last_message||'Твой ход: открой две карточки.')):'Ходит '+escapeHtml(activePlayer?.name||'соперник')+'.';
+  const notice=done?'Все пары найдены.':turnUnclaimed?'Оба игрока могут начать: кто откроет первую карточку, тот ходит первым.':myTurn?(waiting?'Пара не совпала — ждём переключения хода.':opened.length===1?'Открой вторую карточку.':(s.last_message||'Твой ход: открой две карточки.')):'Ходит '+escapeHtml(activePlayer?.name||'соперник')+'.';
   html+='</div><div class="notice">'+notice+'</div>';
   if(done)html+=renderEnd(s);
   $('gameArea').innerHTML=html;
