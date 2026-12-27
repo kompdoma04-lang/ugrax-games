@@ -199,15 +199,19 @@ def step(state: dict) -> dict:
             trails[first] = []
             trails[second] = []
 
-    # Touching an opponent's exposed trail cuts it.
+    # Resolve trail cuts simultaneously, so message order cannot decide
+    # who survives when both heads reach the opponent's trail on the same tick.
+    trail_cut = set()
     for player_id, (nx, ny) in next_positions.items():
         if not alive.get(player_id):
             continue
         target = _index(nx, ny, width)
         for other_id in order:
             if other_id != player_id and alive.get(other_id) and target in trails[other_id]:
-                alive[other_id] = False
-                trails[other_id] = []
+                trail_cut.add(other_id)
+    for player_id in trail_cut:
+        alive[player_id] = False
+        trails[player_id] = []
 
     captured_total = 0
     for player_id, (nx, ny) in next_positions.items():
