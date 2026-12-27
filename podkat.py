@@ -314,10 +314,30 @@ async def get_inline_results(query: InlineQuery):
         return [_article("act_self", "🤔 Самому себе?", "Выбери другого пользователя",
             "Нельзя отправить действие самому себе 😄")]
     if not action_key:
-        return [_article("act_help", "🎭 Список действий", "Например: обнять, дать пять, рассмешить",
-            "Формат: @UGRAXGamesBot обнять @username\n\n"
-            "Можно также: @UGRAXGamesBot действие @username обнять\n\n"
-            "Действия: " + ", ".join(ACTIONS.keys()))]
+        action_names = list(ACTIONS.keys())
+        chunks = []
+        current = []
+        for action_name in action_names:
+            candidate = ", ".join(current + [action_name])
+            if len(candidate) > 2800 and current:
+                chunks.append(current)
+                current = [action_name]
+            else:
+                current.append(action_name)
+        if current:
+            chunks.append(current)
+
+        results = [
+            _article(
+                f"act_help_{index}",
+                f"🎭 Список действий {index}/{len(chunks)}",
+                f"{len(chunk)} действий · примеры: обнять, дать пять, рассмешить",
+                "Формат: @UGRAXGamesBot действие @username название действия\\n\\n"
+                "Действия: " + ", ".join(chunk),
+            )
+            for index, chunk in enumerate(chunks, start=1)
+        ]
+        return results
     if action_key not in ACTIONS:
         return [_article("act_unknown", "❓ Неизвестное действие", "Проверь написание",
             "Такого действия нет. Напиши @UGRAXGamesBot действие @username, чтобы увидеть список.")]
