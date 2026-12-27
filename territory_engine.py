@@ -7,9 +7,9 @@ trail collisions and captured areas while clients render the board smoothly.
 from collections import deque
 
 
-WIDTH = 48
-HEIGHT = 28
-START_RADIUS_X = 3
+WIDTH = 72
+HEIGHT = 42
+START_RADIUS_X = 4
 START_RADIUS_Y = 3
 
 
@@ -27,8 +27,8 @@ def create_state(player_ids: list[str]) -> dict:
 
     first, second = player_ids
     heads = {
-        first: {"x": 8, "y": HEIGHT // 2},
-        second: {"x": WIDTH - 9, "y": HEIGHT // 2},
+        first: {"x": 12, "y": HEIGHT // 2},
+        second: {"x": WIDTH - 13, "y": HEIGHT // 2},
     }
     cells = [0] * (WIDTH * HEIGHT)
 
@@ -170,13 +170,20 @@ def step(state: dict) -> dict:
         direction = state["directions"].get(player_id, [0, 0])
         if direction == [0, 0]:
             continue
-        nx = head["x"] + direction[0]
-        ny = head["y"] + direction[1]
+        dx, dy = direction
+        nx = head["x"] + dx
+        ny = head["y"] + dy
 
-        if not (0 <= nx < width and 0 <= ny < height):
-            alive[player_id] = False
-            trails[player_id] = []
-            continue
+        # The arena edges bounce the player back into the field.
+        # Touching a wall is not a knockout and does not erase the trail.
+        if nx < 0 or nx >= width:
+            dx = -dx
+        if ny < 0 or ny >= height:
+            dy = -dy
+        if [dx, dy] != direction:
+            state["directions"][player_id] = [dx, dy]
+        nx = head["x"] + dx
+        ny = head["y"] + dy
 
         target = _index(nx, ny, width)
         if target in trails[player_id]:

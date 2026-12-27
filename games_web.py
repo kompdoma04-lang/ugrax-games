@@ -136,7 +136,7 @@ def _initial_game_state(game):
     if game == "ludo":
         return {"phase": "lobby", "order": [], "turn": None, "dice": None, "tokens": {}, "last_message": "", "last_roll": None}
     if game == "territory":
-        return {"phase": "lobby", "width": 48, "height": 28, "order": [], "cells": [], "heads": {}, "directions": {}, "trails": {}, "alive": {}, "tick": 0, "last_message": "Ожидаем второго игрока."}
+        return {"phase": "lobby", "width": 72, "height": 42, "order": [], "cells": [], "heads": {}, "directions": {}, "trails": {}, "alive": {}, "tick": 0, "last_message": "Ожидаем второго игрока."}
     if game == "rps":
         return {"picks": {}}
     if game == "dice":

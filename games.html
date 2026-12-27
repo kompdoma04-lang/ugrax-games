@@ -1401,8 +1401,9 @@ function territoryKeydown(event){
   if(currentGame!=='territory'||!roomState||roomState.finished)return;
   const target=event.target;
   if(target&&(target.tagName==='INPUT'||target.tagName==='TEXTAREA'||target.isContentEditable))return;
-  const dirs={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
-  const dir=dirs[event.key];
+  const byCode={KeyW:[0,-1],KeyA:[-1,0],KeyS:[0,1],KeyD:[1,0]};
+  const byKey={ArrowUp:[0,-1],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowRight:[1,0]};
+  const dir=byCode[event.code]||byKey[event.key]||byCode['Key'+String(event.key||'').toUpperCase()];
   if(!dir)return;
   event.preventDefault();
   territoryTurn(dir[0],dir[1]);
@@ -1410,68 +1411,98 @@ function territoryKeydown(event){
 function stopTerritoryUi(){
   if(territoryAnimationFrame!==null){cancelAnimationFrame(territoryAnimationFrame);territoryAnimationFrame=null;}
   window.removeEventListener('keydown',territoryKeydown);
+  window.removeEventListener('resize',territoryScheduleDraw);
   territoryCanvasRoom=null;territoryLatestState=null;territorySwipeStart=null;
   territoryPreviousHeads=null;territoryHeadTweenStart=0;territoryLastTick=null;
 }
+function territoryScheduleDraw(){
+  if(territoryAnimationFrame===null)territoryAnimationFrame=requestAnimationFrame(territoryDrawLoop);
+}
 function territoryDrawLoop(){
-  territoryAnimationFrame=requestAnimationFrame(territoryDrawLoop);
+  territoryAnimationFrame=null;
   const canvas=$('territoryCanvas'),state=territoryLatestState;
   if(!canvas||!state)return;
   const rect=canvas.getBoundingClientRect();
   if(!rect.width||!rect.height)return;
-  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const dpr=Math.min(1.5,window.devicePixelRatio||1);
   const pixelWidth=Math.max(1,Math.round(rect.width*dpr)),pixelHeight=Math.max(1,Math.round(rect.height*dpr));
   if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){canvas.width=pixelWidth;canvas.height=pixelHeight;}
   const ctx=canvas.getContext('2d');
   ctx.setTransform(dpr,0,0,dpr,0,0);
-  const width=Number(state.width)||48,height=Number(state.height)||28;
+  const width=Number(state.width)||72,height=Number(state.height)||42;
   const cellW=rect.width/width,cellH=rect.height/height;
-  const tween=territoryHeadTweenStart?Math.max(0,Math.min(1,(performance.now()-territoryHeadTweenStart)/120)):1;
+  const cell=Math.min(cellW,cellH);
+  const tween=territoryHeadTweenStart?Math.max(0,Math.min(1,(performance.now()-territoryHeadTweenStart)/135)):1;
+
   ctx.clearRect(0,0,rect.width,rect.height);
-  ctx.fillStyle='#09131f';ctx.fillRect(0,0,rect.width,rect.height);
-  ctx.strokeStyle='rgba(167,196,226,.075)';ctx.lineWidth=1;
-  for(let x=0;x<=width;x++){const px=x*cellW;ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,rect.height);ctx.stroke();}
-  for(let y=0;y<=height;y++){const py=y*cellH;ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(rect.width,py);ctx.stroke();}
+  ctx.fillStyle='#090e15';
+  ctx.fillRect(0,0,rect.width,rect.height);
+
   const cells=Array.isArray(state.cells)?state.cells:[];
   for(let i=0;i<cells.length;i++){
     const owner=Number(cells[i])||0;
     if(!owner)continue;
     const x=i%width,y=Math.floor(i/width);
-    ctx.fillStyle=TERRITORY_COLORS[owner-1]||'#fff';ctx.globalAlpha=.72;
-    ctx.fillRect(x*cellW+1,y*cellH+1,Math.max(1,cellW-2),Math.max(1,cellH-2));
+    ctx.fillStyle=TERRITORY_COLORS[owner-1]||'#fff';
+    ctx.globalAlpha=.86;
+    ctx.fillRect(x*cellW+.55,y*cellH+.55,Math.max(1,cellW-1.1),Math.max(1,cellH-1.1));
   }
   ctx.globalAlpha=1;
+
+  ctx.strokeStyle='rgba(196,211,228,.10)';
+  ctx.lineWidth=1;
+  for(let x=1;x<width;x++){
+    const px=Math.round(x*cellW)+.5;
+    ctx.beginPath();ctx.moveTo(px,0);ctx.lineTo(px,rect.height);ctx.stroke();
+  }
+  for(let y=1;y<height;y++){
+    const py=Math.round(y*cellH)+.5;
+    ctx.beginPath();ctx.moveTo(0,py);ctx.lineTo(rect.width,py);ctx.stroke();
+  }
+  ctx.strokeStyle='#526173';ctx.lineWidth=1;
+  ctx.strokeRect(.5,.5,rect.width-1,rect.height-1);
+
   const order=Array.isArray(state.order)?state.order:[];
   order.forEach((pid,seat)=>{
     const color=TERRITORY_COLORS[seat]||'#fff';
     const trail=state.trails&&Array.isArray(state.trails[pid])?state.trails[pid]:[];
     const head=state.heads&&state.heads[pid];
     if(!head||!state.alive||!state.alive[pid])return;
+
     const previous=territoryPreviousHeads&&territoryPreviousHeads[pid];
     const visualX=previous?previous.x+(head.x-previous.x)*tween:head.x;
     const visualY=previous?previous.y+(head.y-previous.y)*tween:head.y;
+
     if(trail.length){
-      ctx.save();ctx.strokeStyle=color;ctx.lineWidth=Math.max(4,Math.min(cellW,cellH)*.58);
-      ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor=color;ctx.shadowBlur=10;
+      ctx.save();
+      ctx.lineCap='round';ctx.lineJoin='round';
       ctx.beginPath();
       trail.forEach((index,i)=>{
         const x=i===trail.length-1?(visualX+.5)*cellW:(index%width+.5)*cellW;
         const y=i===trail.length-1?(visualY+.5)*cellH:(Math.floor(index/width)+.5)*cellH;
         if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
       });
-      ctx.stroke();ctx.restore();
+      ctx.strokeStyle='#080d13';ctx.lineWidth=Math.max(4,cell*.82);ctx.stroke();
+      ctx.strokeStyle=color;ctx.lineWidth=Math.max(2.5,cell*.53);ctx.stroke();
+      ctx.restore();
     }
-    const cx=(visualX+.5)*cellW,cy=(visualY+.5)*cellH,r=Math.max(4,Math.min(cellW,cellH)*.42);
+
+    const cx=(visualX+.5)*cellW,cy=(visualY+.5)*cellH;
+    const size=Math.max(4,cell*.72);
     const direction=(state.directions&&state.directions[pid])||[1,0];
-    ctx.save();ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=13;
-    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
-    ctx.strokeStyle='#f7fbff';ctx.lineWidth=Math.max(1.5,r*.18);ctx.stroke();
-    const eyeOffset=Math.max(1.5,r*.36),eyeForward=r*.23;
-    const ex=cx+direction[0]*eyeForward-direction[1]*eyeOffset;
-    const ey=cy+direction[1]*eyeForward+direction[0]*eyeOffset;
-    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ex,ey,Math.max(1.1,r*.14),0,Math.PI*2);ctx.fill();
+    ctx.save();
+    ctx.fillStyle='#080d13';
+    ctx.fillRect(cx-size/2-1.5,cy-size/2-1.5,size+3,size+3);
+    ctx.fillStyle=color;
+    ctx.fillRect(cx-size/2,cy-size/2,size,size);
+    const dotX=cx+direction[0]*size*.22;
+    const dotY=cy+direction[1]*size*.22;
+    ctx.fillStyle='#f6f8fb';
+    ctx.beginPath();ctx.arc(dotX,dotY,Math.max(1.2,size*.12),0,Math.PI*2);ctx.fill();
     ctx.restore();
   });
+
+  if(tween<1)territoryScheduleDraw();
 }
 function renderTerritory(state){
   if(roomState&&roomState.finished){
@@ -1482,7 +1513,7 @@ function renderTerritory(state){
   const existing=$('territoryCanvas');
   if(!existing||territoryCanvasRoom!==roomId){
     stopTerritoryUi();
-    $('gameArea').innerHTML='<section class="territory-panel"><div class="territory-heading"><div><div class="territory-kicker">UGRAX ARENA · 2 PLAYERS</div><h3>Захват территории</h3><p>Выезжай за границы своей земли, замыкай след и расширяй владения.</p></div><span class="territory-live"><i></i> LIVE</span></div><div class="territory-scoreboard" id="territoryScoreboard"></div><div class="territory-board-wrap"><canvas id="territoryCanvas" class="territory-canvas" width="960" height="560" aria-label="Арена захвата территории"></canvas></div><div class="territory-controls-row"><div class="territory-hint" id="territoryHint">Нажми WASD или стрелку, чтобы начать движение. На телефоне — кнопки или свайп по полю.</div><div class="territory-dpad" aria-label="Управление направлением"><span></span><button type="button" onclick="territoryTurn(0,-1)" aria-label="Вверх">↑</button><span></span><button type="button" onclick="territoryTurn(-1,0)" aria-label="Влево">←</button><span class="territory-dpad-center">●</span><button type="button" onclick="territoryTurn(1,0)" aria-label="Вправо">→</button><span></span><button type="button" onclick="territoryTurn(0,1)" aria-label="Вниз">↓</button><span></span></div></div><div class="territory-rules"><span>Цветная зона — твоя территория</span><span>Яркий след — уязвим</span><span>Замкни след на своей земле, чтобы захватить область</span></div></section>';
+    $('gameArea').innerHTML='<section class="territory-panel"><header class="territory-heading"><div><div class="territory-kicker">UGRAX GAMES / ARENA</div><h3>Захват территории</h3><p>Выйди из базы, замкни след и забери клетки соперника.</p></div><div class="territory-meta"><i></i><span>АРЕНА 72 × 42</span></div></header><div class="territory-scoreboard" id="territoryScoreboard"></div><div class="territory-board-top"><span>ИГРОВОЕ ПОЛЕ</span><span>КРАЯ ОТБРАСЫВАЮТ НАЗАД</span></div><div class="territory-board-wrap"><canvas id="territoryCanvas" class="territory-canvas" width="1200" height="700" aria-label="Арена захвата территории"></canvas></div><div class="territory-controls-row"><div class="territory-hint" id="territoryHint">W A S D — движение. На телефоне — свайп или кнопки.</div><div class="territory-keyguide" aria-label="Клавиши управления"><span>ДВИЖЕНИЕ</span><kbd>W</kbd><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div></div><div class="territory-dpad" aria-label="Управление направлением"><span></span><button type="button" onclick="territoryTurn(0,-1)" aria-label="Вверх">↑</button><span></span><button type="button" onclick="territoryTurn(-1,0)" aria-label="Влево">←</button><span class="territory-dpad-center">•</span><button type="button" onclick="territoryTurn(1,0)" aria-label="Вправо">→</button><span></span><button type="button" onclick="territoryTurn(0,1)" aria-label="Вниз">↓</button><span></span></div></div><div class="territory-rules"><span>Своя земля безопасна</span><span>След уязвим</span><span>Коснулся края — отскочил, а не проиграл</span></div></section>';
     territoryCanvasRoom=roomId;
     const canvas=$('territoryCanvas');
     canvas.addEventListener('pointerdown',event=>{territorySwipeStart={x:event.clientX,y:event.clientY};});
@@ -1495,7 +1526,7 @@ function renderTerritory(state){
       else territoryTurn(0,dy>0?1:-1);
     });
     window.addEventListener('keydown',territoryKeydown);
-    territoryAnimationFrame=requestAnimationFrame(territoryDrawLoop);
+    window.addEventListener('resize',territoryScheduleDraw);
   }
   if(territoryLastTick!==null&&Number(state.tick)!==territoryLastTick&&territoryLatestState){
     territoryPreviousHeads=territoryLatestState.heads?JSON.parse(JSON.stringify(territoryLatestState.heads)):null;
@@ -1504,6 +1535,7 @@ function renderTerritory(state){
   territoryLastTick=Number(state.tick)||0;
   if(!territoryPreviousHeads)territoryHeadTweenStart=0;
   territoryLatestState=state;
+  territoryScheduleDraw();
   const players=Array.isArray(roomState.players)?roomState.players:[];
   const order=Array.isArray(state.order)?state.order:players.map(player=>player.id);
   const cells=Array.isArray(state.cells)?state.cells:[];
@@ -1511,8 +1543,8 @@ function renderTerritory(state){
   const scoreboard=players.map(player=>{
     const seat=order.indexOf(player.id),color=TERRITORY_COLORS[seat]||'#fff';
     const area=Number(player.territory)||cells.reduce((sum,value)=>sum+(Number(value)===seat+1?1:0),0);
-    const percent=Math.round(area/total*100),alive=player.alive!==false;
-    return '<div class="territory-player '+(player.id===roomState.you?'is-you':'')+'"><i style="background:'+color+'"></i><div><b>'+escapeHtml(player.name)+(player.id===roomState.you?' · ты':'')+'</b><small>'+(alive?'В игре':'Выбыл')+'</small></div><strong>'+percent+'%</strong></div>';
+    const percent=Math.max(0,Math.min(100,Math.round(area/total*100))),alive=player.alive!==false;
+    return '<div class="territory-player '+(player.id===roomState.you?'is-you':'')+'"><div class="territory-player-top"><span class="territory-player-name"><i style="background:'+color+'"></i>'+escapeHtml(player.name)+(player.id===roomState.you?' · ТЫ':'')+'</span><strong>'+percent+'%</strong></div><div class="territory-meter"><span style="width:'+percent+'%;background:'+color+'"></span></div><small class="territory-player-state">'+(alive?'В ИГРЕ':'ВЫБЫЛ')+'</small></div>';
   }).join('');
   const boardStats=$('territoryScoreboard');
   if(boardStats)boardStats.innerHTML=scoreboard;
@@ -1520,7 +1552,8 @@ function renderTerritory(state){
   if(hint){
     const mine=state.trails&&state.trails[roomState.you]?state.trails[roomState.you].length:0;
     const direction=state.directions&&state.directions[roomState.you];
-    hint.textContent=mine?'Вернись на свою территорию, чтобы замкнуть контур. След уязвим!':direction&&(direction[0]||direction[1])?'Выезжай со своей земли и возвращайся, чтобы захватить область.':'Нажми WASD или стрелку, чтобы начать движение. На телефоне — кнопки или свайп по полю.';
+    const alive=!state.alive||state.alive[roomState.you]!==false;
+    hint.textContent=!alive?'Раунд завершён.':mine?'След открыт — возвращайся на свою территорию. Сейчас ты уязвим.':direction&&(direction[0]||direction[1])?'Ты на своей земле. Выбирай направление и расширяй владения.':'Нажми W, A, S или D, чтобы начать движение.';
   }
 }
 
@@ -2406,44 +2439,61 @@ window.addEventListener('load',()=>{const room=params.get('room')||localStorage.
 </style>
 
 <style id="ugrax-territory-arena">
-.territory-panel{max-width:980px;margin:12px auto;padding:clamp(12px,2.4vw,22px);border:1px solid #33435a;border-radius:22px;background:linear-gradient(145deg,#141f2d,#0c1420 72%);box-shadow:0 16px 42px #0005;color:#edf4ff}
-.territory-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}
-.territory-kicker{font-size:10px;font-weight:900;letter-spacing:.16em;color:#8da7c3}
-.territory-heading h3{margin:5px 0 4px;font-size:clamp(20px,3vw,27px);letter-spacing:-.03em}
-.territory-heading p{margin:0;color:#9eafc4;font-size:12px;line-height:1.5}
-.territory-live{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;padding:7px 10px;border:1px solid #4ed5ad44;border-radius:99px;background:#4ed5ad12;color:#8ce5c8;font-size:10px;font-weight:900;letter-spacing:.1em}
-.territory-live i{width:7px;height:7px;border-radius:50%;background:#4ed5ad;box-shadow:0 0 10px #4ed5ad;animation:territory-pulse 1.5s ease-in-out infinite}
-.territory-scoreboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
-.territory-player{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border:1px solid #ffffff15;border-radius:13px;background:#ffffff08}
-.territory-player.is-you{border-color:#9bb2d333;background:#ffffff0d}
-.territory-player>i{width:11px;height:11px;flex:0 0 11px;border-radius:50%;box-shadow:0 0 10px currentColor}
-.territory-player div{display:grid;min-width:0;gap:2px;flex:1}
-.territory-player b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
-.territory-player small{color:#8e9fb5;font-size:10px}
-.territory-player strong{font-size:18px;font-variant-numeric:tabular-nums}
-.territory-board-wrap{overflow:hidden;border:1px solid #3c526a;border-radius:15px;background:#09131f;box-shadow:inset 0 0 28px #0008}
-.territory-canvas{display:block;width:100%;height:auto;aspect-ratio:12/7;touch-action:none;cursor:crosshair}
-.territory-controls-row{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:13px}
-.territory-hint{color:#b4c3d6;font-size:12px;line-height:1.5}
-.territory-dpad{display:grid;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,34px);gap:3px;flex:0 0 auto}
-.territory-dpad button{border:1px solid #4c6078;border-radius:9px;background:#202e40;color:#ecf4ff;font-size:17px;font-weight:850;box-shadow:0 3px 8px #0003}
-.territory-dpad button:active{background:#405b73;transform:scale(.94)}
-.territory-dpad-center{display:grid;place-items:center;color:#71849a;font-size:12px}
-.territory-rules{display:flex;flex-wrap:wrap;justify-content:center;gap:7px 16px;margin-top:13px;color:#8599b0;font-size:10px}
-.territory-rules span:before{content:"•";margin-right:5px;color:#4ed5ad}
-@keyframes territory-pulse{0%,100%{opacity:1}50%{opacity:.45}}
-@media(max-width:620px){
- .territory-panel{padding:11px;border-radius:16px}
- .territory-heading{margin-bottom:10px}
- .territory-heading p{max-width:270px;font-size:11px}
+.territory-panel{width:100%;max-width:1160px;margin:12px auto;padding:18px;background:#10161e;border:1px solid #2a3542;border-radius:12px;color:#e7edf4}
+.territory-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:15px}
+.territory-kicker{font-size:10px;font-weight:800;letter-spacing:.13em;color:#8493a5}
+.territory-heading h3{margin:5px 0 4px;font-size:clamp(21px,3vw,27px);font-weight:750;letter-spacing:-.025em;color:#f0f3f7}
+.territory-heading p{margin:0;color:#9aa8b8;font-size:12px;line-height:1.45}
+.territory-meta{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:8px 10px;border:1px solid #344150;border-radius:7px;background:#151e28;color:#bac5d1;font-size:10px;font-weight:800;letter-spacing:.08em}
+.territory-meta i{width:7px;height:7px;border-radius:50%;background:#48d2ad}
+.territory-scoreboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.territory-player{min-width:0;padding:11px 12px;border:1px solid #2a3542;border-radius:8px;background:#151d27}
+.territory-player.is-you{border-color:#526578}
+.territory-player-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.territory-player-name{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#dce4ec;font-size:12px;font-weight:700}
+.territory-player-name i{width:9px;height:9px;flex:0 0 9px;border-radius:2px}
+.territory-player-top strong{font-size:19px;font-weight:750;font-variant-numeric:tabular-nums;color:#f4f6f8}
+.territory-meter{height:5px;margin:9px 0 6px;overflow:hidden;border-radius:2px;background:#27323e}
+.territory-meter span{display:block;height:100%;min-width:2px;border-radius:2px;transition:width .18s ease}
+.territory-player-state{color:#8795a5;font-size:9px;font-weight:750;letter-spacing:.09em}
+.territory-board-top{display:flex;justify-content:space-between;gap:10px;padding:9px 11px;border:1px solid #2a3542;border-bottom:0;border-radius:8px 8px 0 0;background:#151d27;color:#8797a9;font-size:9px;font-weight:800;letter-spacing:.12em}
+.territory-board-wrap{overflow:hidden;border:1px solid #2a3542;border-radius:0 0 8px 8px;background:#090e15}
+.territory-canvas{display:block;width:100%;height:auto;aspect-ratio:12/7;touch-action:none;cursor:default}
+.territory-controls-row{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:12px;min-height:54px}
+.territory-hint{flex:1;min-width:0;color:#b3bfcb;font-size:12px;line-height:1.5}
+.territory-keyguide{display:grid;grid-template-columns:repeat(3,27px);grid-template-rows:auto 27px;align-items:center;justify-items:center;gap:3px;flex:0 0 auto}
+.territory-keyguide>span{grid-column:1/4;color:#8492a2;font-size:8px;font-weight:800;letter-spacing:.1em}
+.territory-keyguide>kbd,.territory-keyguide div kbd{display:grid;place-items:center;width:27px;height:25px;border:1px solid #3b4857;border-bottom-width:2px;border-radius:5px;background:#1a2430;color:#e3eaf1;font-family:inherit;font-size:11px;font-weight:800}
+.territory-keyguide>div{grid-column:1/4;display:flex;gap:3px}
+.territory-dpad{display:none;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(3,34px);gap:3px;flex:0 0 auto}
+.territory-dpad button{border:1px solid #3b4857;border-radius:6px;background:#1a2430;color:#e8eef5;font-size:17px;font-weight:800}
+.territory-dpad button:active{background:#304252}
+.territory-dpad-center{display:grid;place-items:center;color:#718195;font-size:12px}
+.territory-rules{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px;padding-top:10px;border-top:1px solid #27313d;color:#8492a2;font-size:10px}
+.territory-rules span:before{content:"";display:inline-block;width:5px;height:5px;margin:0 7px 1px 0;border-radius:1px;background:#657789}
+@media(max-width:760px){
+ .territory-panel{padding:12px;border-radius:9px}
+ .territory-heading{align-items:flex-start;margin-bottom:11px}
+ .territory-heading p{max-width:250px;font-size:11px}
+ .territory-meta{padding:7px 8px;font-size:9px}
  .territory-scoreboard{gap:6px}
- .territory-player{padding:8px;gap:7px}
- .territory-player b{font-size:10px}
- .territory-player strong{font-size:15px}
- .territory-controls-row{align-items:center}
- .territory-hint{max-width:calc(100% - 126px);font-size:10px}
- .territory-dpad{grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,31px)}
- .territory-rules{justify-content:flex-start;gap:5px 12px;font-size:9px}
+ .territory-player{padding:8px}
+ .territory-player-name{font-size:10px}
+ .territory-player-top strong{font-size:16px}
+ .territory-controls-row{align-items:center;gap:10px}
+ .territory-hint{font-size:10px}
+ .territory-keyguide{display:none}
+ .territory-dpad{display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,30px)}
+ .territory-dpad button{font-size:15px}
+ .territory-rules{gap:6px 12px;font-size:9px}
+}
+@media(max-width:390px){
+ .territory-heading{gap:8px}
+ .territory-meta{font-size:8px;letter-spacing:.03em}
+ .territory-board-top{font-size:8px}
+ .territory-player-name{gap:5px}
+ .territory-player-top strong{font-size:14px}
+ .territory-hint{max-width:calc(100% - 122px)}
 }
 </style>
 
