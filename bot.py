@@ -52,6 +52,9 @@ if not SECRET:
 bot = Bot(token=TOKEN)
 dp = Dispatcher()
 
+from daily_prediction import register_daily_prediction
+register_daily_prediction(dp)
+
 games = {}
 game_locks = {}
 heart_tasks = {}
