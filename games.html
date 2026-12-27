@@ -2163,7 +2163,27 @@ function crocDrawOnCanvas(line){const c=$('crocCanvas');if(!c||!line)return;cons
 function drawCrocLine(line){crocDrawOnCanvas(line);}
 function crocPoint(event,canvas){const r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(event.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(event.clientY-r.top)/r.height))};}
 function setCrocColor(color){crocColor=color;document.querySelectorAll('.color-dot').forEach(b=>b.classList.toggle('active',b.dataset.color===color));}
-function setupCrocCanvas(s,isDrawer){const canvas=$('crocCanvas');if(!canvas)return;const ctx=canvas.getContext('2d');(s.strokes||[]).forEach(crocDrawOnCanvas);if(!isDrawer)return;let drawing=false,last=null;canvas.addEventListener('pointerdown',e=>{drawing=true;last=crocPoint(e,canvas);canvas.setPointerCapture(e.pointerId);});canvas.addEventListener('pointermove',e=>{if(!drawing||!last)return;const next=crocPoint(e,canvas);action({action:'draw_line',line:{x1:last.x,y1:last.y,x2:next.x,y2:next.y,color:crocColor,width:0.007}});last=next;});const stop=()=>{drawing=false;last=null;};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);}
+function setupCrocCanvas(s,isDrawer){
+  const canvas=$('crocCanvas');if(!canvas)return;
+  (s.strokes||[]).forEach(crocDrawOnCanvas);
+  if(!isDrawer)return;
+  let drawing=false,last=null;
+  const publishLine=line=>{crocDrawOnCanvas(line);action({action:'draw_line',line});};
+  canvas.addEventListener('pointerdown',e=>{
+    e.preventDefault();drawing=true;last=crocPoint(e,canvas);canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!drawing||!last)return;
+    e.preventDefault();
+    const next=crocPoint(e,canvas);
+    publishLine({x1:last.x,y1:last.y,x2:next.x,y2:next.y,color:crocColor,width:0.007});
+    last=next;
+  });
+  const stop=()=>{drawing=false;last=null;};
+  canvas.addEventListener('pointerup',stop);
+  canvas.addEventListener('pointercancel',stop);
+  canvas.addEventListener('lostpointercapture',stop);
+}
 function renderCrocodile(s){
   const drawer=s.drawer===roomState.you,isEnd=s.phase==='round_end';
   const sorted=(roomState.players||[]).slice().sort((a,b)=>(b.score||0)-(a.score||0));
