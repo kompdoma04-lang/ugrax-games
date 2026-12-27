@@ -483,15 +483,14 @@ async def get_inline_results(query: InlineQuery):
         )
         db.commit()
 
-    text = (
-        "🎭 Вызов на действие!\n\n"
-        f"👤 Отправитель: @{sender_username}\n"
-        f"🎯 Получатель: @{target}\n\n"
-        f"✨ Действие: {ACTIONS[action_key]}\n\n"
-        "Получатель может принять или отказаться. Решение — только за ним."
-    )
-    return [_article(f"act_{gid}", "🎭 " + ACTIONS[action_key],
-        f"Для @{target} · от @{sender_username}", text, _keyboard(gid))]
+    action_parts = ACTIONS[action_key].split(" ", 1)
+    if len(action_parts) == 2:
+        action_emoji, action_label = action_parts
+    else:
+        action_emoji, action_label = "✨", ACTIONS[action_key]
+    text = f"{action_emoji} | @{sender_username} хочет {action_label.lower()} → @{target}"
+    return [_article(f"act_{gid}", action_emoji + " " + action_label,
+        f"@{sender_username} → @{target}", text, _keyboard(gid))]
 
 async def action_callback(call: CallbackQuery):
     parts = (call.data or "").split(":")
