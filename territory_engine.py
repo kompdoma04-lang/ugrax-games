@@ -190,20 +190,25 @@ def step(state: dict) -> dict:
     if not next_positions and not died_this_tick:
         return {"finished": False, "winner": None, "draw": False, "changed": False}
 
-    # Head-on collisions and swaps eliminate both players.
-    if len(order) == 2 and all(pid in next_positions for pid in order):
+    # Resolve head collisions using final positions. This also handles a
+    # player running into an opponent who has not started moving yet.
+    if len(order) == 2:
         first, second = order
-        first_next = next_positions[first]
-        second_next = next_positions[second]
-        first_old = (heads[first]["x"], heads[first]["y"])
-        second_old = (heads[second]["x"], heads[second]["y"])
-        if first_next == second_next or (
-            first_next == second_old and second_next == first_old
-        ):
-            alive[first] = False
-            alive[second] = False
-            trails[first] = []
-            trails[second] = []
+        if alive.get(first) and alive.get(second):
+            first_old = (heads[first]["x"], heads[first]["y"])
+            second_old = (heads[second]["x"], heads[second]["y"])
+            first_next = next_positions.get(first, first_old)
+            second_next = next_positions.get(second, second_old)
+            same_cell = first_next == second_next
+            head_swap = (
+                first in next_positions and second in next_positions
+                and first_next == second_old and second_next == first_old
+            )
+            if same_cell or head_swap:
+                alive[first] = False
+                alive[second] = False
+                trails[first] = []
+                trails[second] = []
 
     # Resolve trail cuts simultaneously, so message order cannot decide
     # who survives when both heads reach the opponent's trail on the same tick.
