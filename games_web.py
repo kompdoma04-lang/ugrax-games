@@ -63,7 +63,7 @@ SKRIBBL_WORDS = [
     "трактор", "лодка", "воздушный змей", "лифт", "эскалатор",
     "мяч", "ракетка", "медаль", "кубок", "свисток",
 ]
-TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "four", "battleship", "territory"}
+TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "memory", "four", "battleship", "territory"}
 
 CROCODILE_WORDS = [
     "самолёт", "подводная лодка", "пингвин", "микрофон", "велосипед",
@@ -298,6 +298,8 @@ def _switch_room_game(room, game):
         if game == "territory":
             _start_territory(room)
             _ensure_territory_loop(room["id"])
+        elif game == "memory":
+            _start_memory(room)
         elif game == "battleship":
             _start_battleship(room)
         elif game == "four":
@@ -321,6 +323,14 @@ def _player(room, player_id):
 def _safe_state(room, player_id):
     state = dict(room["state"])
     game = room["game"]
+
+    if game == "memory":
+        raw = room["state"]
+        visible = set(raw.get("matched", [])) | set(raw.get("opened", []))
+        state["cards"] = [
+            card if index in visible else None
+            for index, card in enumerate(raw.get("cards", []))
+        ]
 
     if game in SKRIBBL_GAMES:
         raw = room["state"]
@@ -462,7 +472,7 @@ def _safe_state(room, player_id):
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
         if game == "colorwheel":
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
-        if game == "blackwhite":
+        if game in {"blackwhite", "memory"}:
             item["score"] = room["state"].get("scores", {}).get(p["id"], 0)
         if game == "territory":
             order = room["state"].get("order", [])
@@ -482,7 +492,7 @@ def _safe_state(room, player_id):
         "finished": room["finished"],
         "ai_mode": bool(room.get("ai_mode")),
         "solo_ai_mode": bool(room.get("solo_ai_mode")),
-        "min_players": 1,
+        "min_players": 2 if game == "memory" else 1,
         "max_players": room.get("max_players", MAX_PLAYERS),
         "rematch_ready": list(room.get("rematch_ready", [])),
         "state": state,
@@ -663,6 +673,67 @@ def _winner_ttt(board):
         if board[a] and board[a] == board[b] == board[c]:
             return board[a], line
     return None, None
+
+
+def _start_memory(room):
+    players = room.get("players", [])
+    if len(players) != 2 or any(player.get("bot") for player in players):
+        raise ValueError("Для сетевой игры «Память» нужны два игрока.")
+    icons = ["🐶", "🐱", "🦊", "🐼", "🐸", "🦁", "🐵", "🐧"]
+    cards = icons * 2
+    secrets.SystemRandom().shuffle(cards)
+    first_id, second_id = players[0]["id"], players[1]["id"]
+    room["state"] = {
+        "phase": "play",
+        "round_id": _new_id(12),
+        "cards": cards,
+        "opened": [],
+        "matched": [],
+        "turn": first_id,
+        "scores": {first_id: 0, second_id: 0},
+        "moves": 0,
+        "last_message": "Игра началась! Найди первую пару.",
+    }
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+
+
+async def _memory_hide_after_delay(room_id, round_id, player_id, opened_pair):
+    await asyncio.sleep(0.85)
+    room = ROOMS.get(room_id)
+    lock = ROOM_LOCKS.get(room_id)
+    if room is None or lock is None:
+        return
+    changed = False
+    async with lock:
+        if room.get("game") != "memory" or room.get("finished"):
+            return
+        state = room.get("state", {})
+        if (
+            state.get("round_id") != round_id
+            or state.get("turn") != player_id
+            or state.get("opened") != list(opened_pair)
+            or len(opened_pair) != 2
+        ):
+            return
+        cards = state.get("cards", [])
+        if cards[opened_pair[0]] == cards[opened_pair[1]]:
+            return
+        state["opened"] = []
+        player_ids = [player["id"] for player in room.get("players", [])]
+        if len(player_ids) != 2 or player_id not in player_ids:
+            return
+        state["turn"] = player_ids[1] if player_ids[0] == player_id else player_ids[0]
+        next_player = _player(room, state["turn"])
+        state["last_message"] = (
+            f"Пары не совпали. Теперь ходит {next_player['name']}."
+            if next_player else "Пары не совпали. Ход переходит сопернику."
+        )
+        room["last_active"] = _now()
+        changed = True
+    if changed:
+        await _broadcast(room)
 
 
 def _set_result(room, winner_id=None, draw=False, text=None):
@@ -1594,6 +1665,8 @@ async def _handle_join(ws, data, name):
             if room["game"] == "territory":
                 _start_territory(room)
                 _ensure_territory_loop(room_id)
+            elif room["game"] == "memory":
+                _start_memory(room)
             elif room["game"] == "battleship":
                 _start_battleship(room)
             elif room["game"] == "four":
@@ -1666,6 +1739,64 @@ async def _handle_room_action(room, player_id, action, data):
         room["last_active"] = _now()
         return None
 
+    if room["game"] == "memory" and action == "memory_flip":
+        if not room.get("started") or room.get("finished"):
+            return "Партия ещё не началась или уже завершена."
+        if state.get("turn") != player_id:
+            return "Сейчас ход другого игрока."
+        try:
+            index = int(data.get("index"))
+        except (TypeError, ValueError):
+            return "Не удалось определить карточку."
+        cards = state.get("cards", [])
+        if not 0 <= index < len(cards):
+            return "Такой карточки нет."
+        opened = state.setdefault("opened", [])
+        matched = state.setdefault("matched", [])
+        if index in opened or index in matched:
+            return "Эта карточка уже открыта."
+        if len(opened) >= 2:
+            return "Подожди, пока карточки закроются."
+        opened.append(index)
+        room["last_active"] = _now()
+        if len(opened) == 1:
+            state["last_message"] = "Открой вторую карточку."
+            return None
+
+        first, second = opened
+        state["moves"] = int(state.get("moves", 0)) + 1
+        if cards[first] == cards[second]:
+            matched.extend([first, second])
+            state["opened"] = []
+            scores = state.setdefault("scores", {})
+            scores[player_id] = scores.get(player_id, 0) + 1
+            state["last_message"] = "Пара найдена! У тебя ещё один ход."
+            if len(matched) == len(cards):
+                ordered = sorted(
+                    room["players"],
+                    key=lambda item: scores.get(item["id"], 0),
+                    reverse=True,
+                )
+                first_score = scores.get(ordered[0]["id"], 0)
+                second_score = scores.get(ordered[1]["id"], 0)
+                if first_score == second_score:
+                    _set_result(room, draw=True, text="Ничья! Оба нашли одинаковое количество пар.")
+                else:
+                    winner = ordered[0]
+                    _set_result(
+                        room, winner["id"],
+                        text=f"{winner['name']} победил в игре «Память»!",
+                    )
+        else:
+            round_id = state.get("round_id")
+            asyncio.create_task(
+                _memory_hide_after_delay(
+                    room["id"], round_id, player_id, (first, second)
+                )
+            )
+            state["last_message"] = "Пары не совпали. Карточки скоро закроются."
+        return None
+
     if action == "rematch":
         if not room["finished"]:
             return "Сначала нужно закончить текущую партию."
@@ -1678,7 +1809,9 @@ async def _handle_room_action(room, player_id, action, data):
         ]
         if all(p["id"] in ready for p in required_players):
             room["rematch_ready"] = []
-            if room["game"] == "mafia":
+            if room["game"] == "memory":
+                _start_memory(room)
+            elif room["game"] == "mafia":
                 _start_mafia(room)
             elif room["game"] == "spy":
                 _start_spy(room)
@@ -1733,6 +1866,8 @@ async def _handle_room_action(room, player_id, action, data):
         if room["started"]:
             return "Эта игра уже началась."
         humans = [p for p in room["players"] if not p.get("bot")]
+        if room["game"] == "memory" and len(humans) < 2:
+            return "Для игры «Память» нужен второй игрок. Пригласи друга по ссылке."
         solo_bot_counts = {
             "ttt": 1, "rps": 1, "dice": 1, "coin": 1, "animal": 1,
             "mafia": 3, "crocodile": 1, "spy": 2, "four": 1,
@@ -1769,6 +1904,8 @@ async def _handle_room_action(room, player_id, action, data):
             room["finished"] = False
         elif game == "ludo":
             _start_ludo(room)
+        elif game == "memory":
+            _start_memory(room)
         elif game == "territory":
             _start_territory(room)
             _ensure_territory_loop(room["id"])

@@ -1417,7 +1417,7 @@ function showGamePanel(){
   $('gamePanel').classList.remove('hidden');
   $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
-const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','mafia','crocodile','skribbl','spy','four','battleship','canvas','blackwhite','colorwheel','ludo','territory'];
+const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','memory','mafia','crocodile','skribbl','spy','four','battleship','canvas','blackwhite','colorwheel','ludo','territory'];
 function startLobbyGame(game){
   if(!roomId||!playerId||!roomState||roomState.ai_mode){notify('Сначала создай лобби с другом.');return;}
   if(roomState.you!==roomState.host){notify('Выбрать следующую игру может создатель лобби.');return;}
@@ -1441,6 +1441,13 @@ function openGame(game){
     $('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
     $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Рисуй и угадывай вместе с друзьями</div><p>Создай отдельную комнату, отправь приглашение и начинайте игру. Настройки раундов и слов появятся в лобби.</p><div class="ai-mode-actions"><button class="primary" onclick="startCreate(\'skribbl\',false)">Создать комнату</button></div></div>';
+    return;
+  }
+  if(game==='memory'){
+    currentGame=game;showGamePanel();
+    $('gameName').textContent=labels[game][0];$('gameSubtitle').textContent=labels[game][1];
+    $('players').innerHTML='';$('shareArea').innerHTML='';
+    $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Сыграй против ИИ или создай комнату и найди пары вместе с другом.</p><div class="ai-mode-actions"><button class="primary" onclick="startMemory()">🤖 Играть с ИИ</button><button class="secondary" onclick="startCreate(\'memory\',false)">👥 Играть с другом</button></div></div>';
     return;
   }
   if(MULTIPLAYER_GAMES.includes(game)){
@@ -1762,6 +1769,7 @@ function renderRoom(){
   if(currentGame==='dice')renderDice(s);
   if(currentGame==='coin')renderCoin(s);
   if(currentGame==='animal')renderAnimal(s);
+  if(currentGame==='memory')renderMemoryRoom(s);
   if(currentGame==='mafia')renderMafia(s);
   if(currentGame==='crocodile')renderCrocodile(s);
   if(currentGame==='skribbl')renderSkribbl(s);
@@ -1779,8 +1787,10 @@ function renderPartyLobby(){
   if(currentGame==='skribbl'){renderSkribblLobby();return;}
   const manualStart=MULTIPLAYER_GAMES.includes(currentGame);
   let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков. Для старта достаточно одного.</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
-  if(manualStart&&isHost){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})">▶ ${count===1?'Начать одному':'Начать игру'}</button></div>`;}
-  if(count===1){html+='<div class="notice">Можно запускать одному. В режимах с соперником подключится UGRAX ИИ, а остальные откроются как одиночная тренировка.</div>';}
+  const memoryNeedsOpponent=currentGame==='memory'&&count<2;
+  if(manualStart&&isHost&&!memoryNeedsOpponent){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})">▶ ${count===1?'Начать одному':'Начать игру'}</button></div>`;}
+  if(memoryNeedsOpponent){html+='<div class="notice">Для игры «Память» нужен второй игрок. Отправь другу ссылку на комнату — партия начнётся автоматически.</div>';}
+  else if(count===1){html+='<div class="notice">Можно запускать одному. В режимах с соперником подключится UGRAX ИИ, а остальные откроются как одиночная тренировка.</div>';}
   else if(count>1&&!isHost){html+='<div class="notice">Ожидаем, пока ведущий запустит игру.</div>';}
   $('gameArea').innerHTML=html;
 }
@@ -2614,6 +2624,28 @@ function rememberMemoryCard(index){
   const value=memoryCards[index];
   if(!memoryKnown[value])memoryKnown[value]=[];
   if(!memoryKnown[value].includes(index))memoryKnown[value].push(index);
+}
+function renderMemoryRoom(s){
+  const cards=Array.isArray(s.cards)?s.cards:[];
+  const opened=Array.isArray(s.opened)?s.opened:[];
+  const matched=Array.isArray(s.matched)?s.matched:[];
+  const scores=s.scores||{};
+  const players=roomState.players||[];
+  const myTurn=s.turn===roomState.you;
+  const waiting=opened.length>=2;
+  const done=!!roomState.finished;
+  const roster=players.map(player=>'<span>'+escapeHtml(player.name)+(player.id===roomState.you?' · ты':'')+': <b>'+Number(scores[player.id]||0)+'</b> пар</span>').join('');
+  let html='<div class="mini-stat">'+roster+'</div><div class="mini-stat"><span>Ходы: '+Number(s.moves||0)+'</span><span>Найдено: '+(matched.length/2)+'/8</span></div><div class="memory-grid">';
+  cards.forEach((card,index)=>{
+    const shown=card!==null||opened.includes(index)||matched.includes(index);
+    const disabled=done||!myTurn||waiting||matched.includes(index)||opened.includes(index);
+    html+='<button class="memory-tile" '+(disabled?'disabled':'')+' onclick="action({action:\'memory_flip\',index:'+index+'})">'+(shown?escapeHtml(card||''):'?')+'</button>';
+  });
+  const activePlayer=players.find(player=>player.id===s.turn);
+  const notice=done?'Все пары найдены.':myTurn?(waiting?'Пара не совпала — ждём переключения хода.':opened.length===1?'Открой вторую карточку.':(s.last_message||'Твой ход: открой две карточки.')):'Ходит '+escapeHtml(activePlayer?.name||'соперник')+'.';
+  html+='</div><div class="notice">'+notice+'</div>';
+  if(done)html+=renderEnd(s);
+  $('gameArea').innerHTML=html;
 }
 function renderMemory(){
   const done=memoryMatched.length===16;
