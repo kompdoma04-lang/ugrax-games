@@ -13,7 +13,7 @@
 #top{position:fixed;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;z-index:5}.glass{background:#0b111bd9;border:1px solid #ffffff20;backdrop-filter:blur(14px);box-shadow:0 10px 30px #0005;border-radius:15px}.brand{padding:10px 13px;font-weight:850;letter-spacing:.08em}.progress{padding:9px 12px;color:#d8e3f1;font-size:12px}.progress b{color:#b5a7ff}
 #hint{position:fixed;top:calc(env(safe-area-inset-top) + 66px);left:50%;transform:translateX(-50%);padding:9px 14px;max-width:calc(100vw - 28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dce8f6;font-size:12px;z-index:5;pointer-events:none}
 #interact{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 28px);z-index:8;border:1px solid #c2b7ff77;border-radius:17px;padding:16px 19px;background:linear-gradient(145deg,#8e7aff,#6152b7);color:white;font-weight:850;box-shadow:0 12px 35px #0008;display:none;touch-action:manipulation}
-#stick{position:fixed;left:22px;bottom:calc(env(safe-area-inset-bottom) + 26px);width:122px;height:122px;border-radius:50%;border:1px solid #ffffff35;background:#0b1425a8;backdrop-filter:blur(8px);z-index:8;touch-action:none}
+#stick{position:fixed;left:22px;user-select:none;-webkit-user-select:none;bottom:calc(env(safe-area-inset-bottom) + 26px);width:122px;height:122px;border-radius:50%;border:1px solid #ffffff35;background:#0b1425a8;backdrop-filter:blur(8px);z-index:8;touch-action:none}
 #nub{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:linear-gradient(145deg,#c4baff,#7665db);border:1px solid #ffffff80;box-shadow:0 5px 20px #0008;pointer-events:none}
 #panel{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 164px);max-height:42vh;overflow:auto;padding:17px 18px;z-index:10;display:none}
 #panel h2{margin:0 30px 8px 0;font-size:18px}#panel p{margin:0;color:#c3cedd;line-height:1.5;font-size:13px}#close{position:absolute;right:10px;top:9px;border:0;background:#ffffff14;color:#fff;border-radius:10px;width:32px;height:32px;font-size:20px}
@@ -291,11 +291,21 @@
  window.addEventListener("keyup",e=>{keys[e.code]=false;});
  window.addEventListener("blur",()=>{Object.keys(keys).forEach(k=>keys[k]=false);moveX=moveY=0;});
  let origin={x:0,y:0};
- stick.addEventListener("pointerdown",e=>{e.preventDefault();if(stickPointer!==null)return;stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);const r=stick.getBoundingClientRect();origin={x:r.left+r.width/2,y:r.top+r.height/2};moveStick(e);});
- stick.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer){e.preventDefault();moveStick(e);}});
- function moveStick(e){let dx=e.clientX-origin.x,dy=e.clientY-origin.y,len=Math.hypot(dx,dy),max=38;if(len>max){dx=dx/len*max;dy=dy/len*max;}moveX=dx/max;moveY=-dy/max;nub.style.transform="translate("+dx+"px,"+dy+"px)";}
+ stick.addEventListener("pointerdown",e=>{
+  e.preventDefault();e.stopPropagation();if(stickPointer!==null)return;
+  stickPointer=e.pointerId;
+  const r=stick.getBoundingClientRect();origin={x:r.left+r.width/2,y:r.top+r.height/2};
+  try{stick.setPointerCapture(e.pointerId);}catch(_){}
+  moveStick(e);
+ },{passive:false});
+ // Track the active thumb at window level as a fallback for Telegram's Android WebView,
+ // where pointer capture can be interrupted when the finger slides beyond the joystick.
+ window.addEventListener("pointermove",e=>{if(e.pointerId===stickPointer){e.preventDefault();moveStick(e);}},{passive:false});
+ function moveStick(e){let dx=e.clientX-origin.x,dy=e.clientY-origin.y,len=Math.hypot(dx,dy),max=43;if(len>max){dx=dx/len*max;dy=dy/len*max;}moveX=dx/max;moveY=-dy/max;nub.style.transform="translate("+dx+"px,"+dy+"px)";}
  function releaseStick(e){if(e.pointerId!==stickPointer)return;stickPointer=null;moveX=moveY=0;nub.style.transform="translate(0,0)";}
- stick.addEventListener("pointerup",releaseStick);stick.addEventListener("pointercancel",releaseStick);
+ window.addEventListener("pointerup",releaseStick);
+ window.addEventListener("pointercancel",releaseStick);
+ stick.addEventListener("lostpointercapture",releaseStick);
  function look(dx,dy){yaw-=dx*.0032;pitch=Math.max(-1.2,Math.min(1.2,pitch-dy*.0027));}
  document.getElementById("scene").addEventListener("pointerdown",e=>{if(e.pointerType==="mouse"){if(renderer&&document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.();return;}if(e.clientX<innerWidth*.42||opened||votePanel.style.display==="block")return;lookPointer=e.pointerId;origin={x:e.clientX,y:e.clientY};document.getElementById("scene").setPointerCapture(e.pointerId);});
  document.getElementById("scene").addEventListener("pointermove",e=>{if(e.pointerId===lookPointer){look(e.clientX-origin.x,e.clientY-origin.y);origin={x:e.clientX,y:e.clientY};}});
