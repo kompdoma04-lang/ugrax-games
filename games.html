@@ -1387,6 +1387,7 @@ function action(data){send({action:data.action,...data})}
 
 // Territory capture — server-authoritative Paper.io-style arena.
 let territoryCanvasRoom=null,territoryLatestState=null,territoryAnimationFrame=null,territorySwipeStart=null;
+let territoryPreviousHeads=null,territoryHeadTweenStart=0,territoryLastTick=null;
 const TERRITORY_COLORS=['#4ed5ad','#ff6689'];
 function territoryTurn(dx,dy){
   if(currentGame==='territory'&&roomState&&!roomState.finished)action({action:'territory_turn',dx,dy});
@@ -1405,6 +1406,7 @@ function stopTerritoryUi(){
   if(territoryAnimationFrame!==null){cancelAnimationFrame(territoryAnimationFrame);territoryAnimationFrame=null;}
   window.removeEventListener('keydown',territoryKeydown);
   territoryCanvasRoom=null;territoryLatestState=null;territorySwipeStart=null;
+  territoryPreviousHeads=null;territoryHeadTweenStart=0;territoryLastTick=null;
 }
 function territoryDrawLoop(){
   territoryAnimationFrame=requestAnimationFrame(territoryDrawLoop);
@@ -1419,6 +1421,7 @@ function territoryDrawLoop(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   const width=Number(state.width)||48,height=Number(state.height)||28;
   const cellW=rect.width/width,cellH=rect.height/height;
+  const tween=territoryHeadTweenStart?Math.max(0,Math.min(1,(performance.now()-territoryHeadTweenStart)/120)):1;
   ctx.clearRect(0,0,rect.width,rect.height);
   ctx.fillStyle='#09131f';ctx.fillRect(0,0,rect.width,rect.height);
   ctx.strokeStyle='rgba(167,196,226,.075)';ctx.lineWidth=1;
@@ -1437,19 +1440,23 @@ function territoryDrawLoop(){
   order.forEach((pid,seat)=>{
     const color=TERRITORY_COLORS[seat]||'#fff';
     const trail=state.trails&&Array.isArray(state.trails[pid])?state.trails[pid]:[];
+    const head=state.heads&&state.heads[pid];
+    if(!head||!state.alive||!state.alive[pid])return;
+    const previous=territoryPreviousHeads&&territoryPreviousHeads[pid];
+    const visualX=previous?previous.x+(head.x-previous.x)*tween:head.x;
+    const visualY=previous?previous.y+(head.y-previous.y)*tween:head.y;
     if(trail.length){
       ctx.save();ctx.strokeStyle=color;ctx.lineWidth=Math.max(4,Math.min(cellW,cellH)*.58);
       ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor=color;ctx.shadowBlur=10;
       ctx.beginPath();
       trail.forEach((index,i)=>{
-        const x=(index%width+.5)*cellW,y=(Math.floor(index/width)+.5)*cellH;
+        const x=i===trail.length-1?(visualX+.5)*cellW:(index%width+.5)*cellW;
+        const y=i===trail.length-1?(visualY+.5)*cellH:(Math.floor(index/width)+.5)*cellH;
         if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
       });
       ctx.stroke();ctx.restore();
     }
-    const head=state.heads&&state.heads[pid];
-    if(!head||!state.alive||!state.alive[pid])return;
-    const cx=(head.x+.5)*cellW,cy=(head.y+.5)*cellH,r=Math.max(4,Math.min(cellW,cellH)*.42);
+    const cx=(visualX+.5)*cellW,cy=(visualY+.5)*cellH,r=Math.max(4,Math.min(cellW,cellH)*.42);
     const direction=(state.directions&&state.directions[pid])||[1,0];
     ctx.save();ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=13;
     ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
@@ -1485,6 +1492,12 @@ function renderTerritory(state){
     window.addEventListener('keydown',territoryKeydown);
     territoryAnimationFrame=requestAnimationFrame(territoryDrawLoop);
   }
+  if(territoryLastTick!==null&&Number(state.tick)!==territoryLastTick&&territoryLatestState){
+    territoryPreviousHeads=territoryLatestState.heads?JSON.parse(JSON.stringify(territoryLatestState.heads)):null;
+    territoryHeadTweenStart=performance.now();
+  }
+  territoryLastTick=Number(state.tick)||0;
+  if(!territoryPreviousHeads)territoryHeadTweenStart=0;
   territoryLatestState=state;
   const players=Array.isArray(roomState.players)?roomState.players:[];
   const order=Array.isArray(state.order)?state.order:players.map(player=>player.id);
