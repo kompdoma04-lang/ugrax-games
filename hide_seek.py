@@ -31,7 +31,7 @@ def _snapshot(room, viewer):
         players.append({"id":p["id"],"name":p["name"],"x":p["x"],"z":p["z"],"yaw":p["yaw"],"role":p["role"],"caught":p["caught"]})
     remaining = max(0, int(room["deadline"]-now)) if room["deadline"] else 0
     return {"type":"state","room":room["id"],"phase":room["phase"],"remaining":remaining,
-        "you":{"id":me["id"],"role":me["role"],"caught":me["caught"]} if me else None,
+        "you":{"id":me["id"],"role":me["role"],"caught":me["caught"],"x":me["x"],"z":me["z"],"yaw":me["yaw"]} if me else None,
         "players":players,"count":len(room["players"]),"max":MAX_PLAYERS,
         "host":room["host"],"message":room.get("message",""),
         "hiders_left":sum(1 for p in room["players"] if p["role"]=="hider" and not p["caught"])}
