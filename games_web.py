@@ -2185,30 +2185,37 @@ async def _handle_room_action(room, player_id, action, data):
         return None
 
     if room["game"] == "crocodile":
-        if action == "draw_line":
+        if action in {"draw_line", "draw_lines"}:
             if state.get("phase") != "drawing" or state.get("drawer") != player_id:
                 return "Рисовать может только тот, кому показано слово."
-            raw = data.get("line") or {}
-            try:
-                line = {
-                    "x1": max(0.0, min(1.0, float(raw.get("x1")))),
-                    "y1": max(0.0, min(1.0, float(raw.get("y1")))),
-                    "x2": max(0.0, min(1.0, float(raw.get("x2")))),
-                    "y2": max(0.0, min(1.0, float(raw.get("y2")))),
-                    "color": str(raw.get("color", "#ffffff")),
-                    "width": max(0.002, min(0.03, float(raw.get("width", 0.006)))),
-                }
-            except (TypeError, ValueError):
-                return "Неверная линия рисунка."
-            allowed_colors = {"#ffffff", "#111111", "#ff5d73", "#ffbd4a", "#70d6a0", "#5ed8e6", "#8d79ff", "#3b82f6"}
-            if line["color"] not in allowed_colors:
-                line["color"] = "#ffffff"
+            raw_lines = data.get("lines") if action == "draw_lines" else [data.get("line") or {}]
+            if not isinstance(raw_lines, list) or not raw_lines or len(raw_lines) > 48:
+                return "Некорректный пакет линий."
             strokes = state.setdefault("strokes", [])
-            if len(strokes) >= 1800:
+            if len(strokes) + len(raw_lines) > 1800:
                 return "Слишком много линий. Очисти холст и продолжай."
-            strokes.append(line)
+            allowed_colors = {"#ffffff", "#111111", "#ff5d73", "#ffbd4a", "#70d6a0", "#5ed8e6", "#8d79ff", "#3b82f6"}
+            lines = []
+            for raw in raw_lines:
+                if not isinstance(raw, dict):
+                    return "Неверная линия рисунка."
+                try:
+                    line = {
+                        "x1": max(0.0, min(1.0, float(raw.get("x1")))),
+                        "y1": max(0.0, min(1.0, float(raw.get("y1")))),
+                        "x2": max(0.0, min(1.0, float(raw.get("x2")))),
+                        "y2": max(0.0, min(1.0, float(raw.get("y2")))),
+                        "color": str(raw.get("color", "#ffffff")),
+                        "width": max(0.002, min(0.03, float(raw.get("width", 0.006)))),
+                    }
+                except (TypeError, ValueError):
+                    return "Неверная линия рисунка."
+                if line["color"] not in allowed_colors:
+                    line["color"] = "#ffffff"
+                lines.append(line)
+            strokes.extend(lines)
             room["last_active"] = _now()
-            return {"draw_line": line}
+            return {"draw_lines": lines} if action == "draw_lines" else {"draw_line": lines[0]}
 
         if action == "clear_canvas":
             if state.get("phase") != "drawing" or state.get("drawer") != player_id:
