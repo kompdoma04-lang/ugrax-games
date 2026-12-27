@@ -182,6 +182,8 @@ def _render(game):
         lines.extend(["", "📂 Собранные улики:"])
         for index in game["found"]:
             lines.append(f"• {case['clues'][index][1]}")
+    if game.get("result") and game["status"] == "playing":
+        lines.extend(["", game["result"]])
     if game["status"] == "waiting":
         lines.extend([
             "",
@@ -266,6 +268,18 @@ async def handle_detective_start(message: Message, game_id: str):
     game["names"][str(uid)] = _name(message.from_user)
     game["status"] = "playing"
     game["turn"] = game["players"][0]
+    first_uid = game["players"][0]
+    first_panel = game.get("panels", {}).get(str(first_uid))
+    if first_panel:
+        try:
+            await _bot.edit_message_text(
+                chat_id=first_uid,
+                message_id=int(first_panel),
+                text="🤝 Напарник присоединился! Открываю общую доску расследования.",
+                reply_markup=None,
+            )
+        except Exception as error:
+            print(f"Detective lobby update failed: {error}")
     await message.answer("🤝 Ты присоединился к расследованию! Сейчас открою общую доску дела.")
     await _send_panels(_bot, game_id, game)
 
