@@ -1420,8 +1420,8 @@ function renderEnd(s){
       : pointsChange.type==='win'
         ? '<div class="notice">🏆 +10 очков за победу! Баланс: '+profilePoints.toLocaleString('ru-RU')+'.</div>'
         : (pointsChange.amount>0
-          ? '<div class="notice">−'+pointsChange.amount+' очков за поражение (штраф 10). Баланс: '+profilePoints.toLocaleString('ru-RU')+'.</div>'
-          : '<div class="notice">Штраф 10 очков за поражение, но баланс уже равен 0.</div>'))
+          ? '<div class="notice">−'+pointsChange.amount+' очков за поражение. Баланс: '+profilePoints.toLocaleString('ru-RU')+'.</div>'
+          : '<div class="notice">Поражение. Баланс уже равен 0.</div>'))
     : '';
   const ready=roomState.rematch_ready||[];
   const mine=ready.includes(roomState.you);
