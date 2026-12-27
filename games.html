@@ -1081,13 +1081,13 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
 }
 
 
-/* Dice roll animation */
-.dice-roll-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:132px;margin:12px auto;color:#aeb8ce;font-size:12px}
-.dice-roll-cube{display:block;font-size:82px;line-height:1;transform-origin:center;animation:dice-tumble .22s linear infinite;filter:drop-shadow(0 12px 12px #0005)}
+/* Dice roll animation: rapid changing faces, a short hop and a firm landing */
+.dice-roll-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:154px;margin:12px auto;color:#aeb8ce;font-size:12px}
+.dice-roll-number{display:grid;place-items:center;width:88px;height:88px;border:1px solid #a99aff88;border-radius:23px;background:linear-gradient(145deg,#343052,#171d30);color:#e5ddff;font-size:49px;font-weight:950;line-height:1;box-shadow:0 15px 32px #0006,inset 0 2px 0 #ffffff28;animation:dice-hop .34s cubic-bezier(.2,.75,.25,1) infinite;will-change:transform}
 .dice-roll-stage small{letter-spacing:.08em;font-weight:800}
-@keyframes dice-tumble{0%{transform:translateY(-13px) rotate(-18deg) scale(.92)}25%{transform:translateY(4px) rotate(72deg) scale(1.05)}50%{transform:translateY(-8px) rotate(174deg) scale(.96)}75%{transform:translateY(3px) rotate(270deg) scale(1.04)}100%{transform:translateY(-13px) rotate(342deg) scale(.92)}}
-.dice-landed{animation:dice-land .35s cubic-bezier(.2,.8,.2,1) both}
-@keyframes dice-land{0%{transform:scale(1.35) rotate(12deg);opacity:.35}70%{transform:scale(.94) rotate(-3deg)}100%{transform:scale(1);opacity:1}}
+@keyframes dice-hop{0%,100%{transform:translateY(4px) rotate(-7deg) scale(.94)}35%{transform:translateY(-19px) rotate(8deg) scale(1.06)}65%{transform:translateY(-5px) rotate(-4deg) scale(1.01)}}
+.dice-landed{animation:dice-land .42s cubic-bezier(.16,.85,.25,1) both}
+@keyframes dice-land{0%{transform:translateY(-24px) rotate(18deg) scale(1.22);opacity:.3}55%{transform:translateY(5px) rotate(-5deg) scale(.92)}78%{transform:translateY(-3px) rotate(2deg) scale(1.04)}100%{transform:translateY(0) rotate(0) scale(1);opacity:1}}
 .dice-duel{display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap;margin:18px 0}
 .dice-player-roll{min-width:110px;text-align:center}.dice-player-roll>small{color:var(--muted);font-size:12px}
 </style>
@@ -1391,15 +1391,27 @@ function renderEnd(s){
 function renderTtt(s){const board=s.board||Array(9).fill(null),role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mark=role===0?'X':'O';let html=`<div class="notice">${roomState.finished?((s.result||{}).text):`Сейчас ход: ${s.turn==='X'?'❌':'⭕'} · Ты играешь за ${mark==='X'?'❌':'⭕'}`}</div><div class="board">`;board.forEach((v,i)=>{const disabled=!!v||roomState.finished||!roomState.started||(s.turn!==mark);html+=`<button class="cell" ${disabled?'disabled':''} onclick="action({action:'move',index:${i}})">${v==='X'?'❌':v==='O'?'⭕':''}</button>`});html+='</div>';html+=renderEnd(s);$('gameArea').innerHTML=html}
 function renderRps(s){const picks=s.picks||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=picks[String(role)],names=['Камень','Бумага','Ножницы'],vals=['rock','paper','scissors'],em=['🪨','📄','✂️'];let html=roomState.finished?renderEnd(s):`<div class="notice">${mine?'Твой выбор принят. Ждём соперника.':'Выбери один вариант:'}</div><div class="choices">${vals.map((v,i)=>`<button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'${v}'})">${em[i]}<br><small>${names[i]}</small></button>`).join('')}</div>`;$('gameArea').innerHTML=html}
 const diceRollStarted={};
+const diceRollIntervals={};
 function diceVisual(key,value){
   if(value===undefined||value===null)return '';
   const stamp=key+':'+value;
+  const visualId='dice-roll-'+String(key).replace(/[^a-z0-9_-]/gi,'');
   if(!diceRollStarted[stamp])diceRollStarted[stamp]=Date.now();
   const elapsed=Date.now()-diceRollStarted[stamp];
   if(elapsed<1050){
     const remaining=1050-elapsed;
-    if(!diceRollStarted[stamp+'_timer'])diceRollStarted[stamp+'_timer']=setTimeout(()=>{delete diceRollStarted[stamp+'_timer'];if(currentGame==='dice'&&roomState)renderDice(roomState.state||{});},remaining+30);
-    return '<div class="dice-roll-stage" aria-label="Кубик бросается"><span class="dice-roll-cube">🎲</span><small>Бросок…</small></div>';
+    if(!diceRollIntervals[stamp]){
+      diceRollIntervals[stamp]=setInterval(()=>{
+        const face=document.getElementById(visualId);
+        if(face)face.textContent=String(Math.floor(Math.random()*12)+1);
+      },75);
+    }
+    if(!diceRollStarted[stamp+'_timer'])diceRollStarted[stamp+'_timer']=setTimeout(()=>{
+      delete diceRollStarted[stamp+'_timer'];
+      if(diceRollIntervals[stamp]){clearInterval(diceRollIntervals[stamp]);delete diceRollIntervals[stamp];}
+      if(currentGame==='dice'&&roomState)renderDice(roomState.state||{});
+    },remaining+30);
+    return '<div class="dice-roll-stage" aria-label="Кубик бросается"><span class="dice-roll-number" id="'+visualId+'">'+(Math.floor(Math.random()*12)+1)+'</span><small>Бросок…</small></div>';
   }
   return '<div class="dice-result dice-landed">'+value+'</div>';
 }
