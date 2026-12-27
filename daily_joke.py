@@ -61,21 +61,53 @@ def _get_daily_joke(user_id: int) -> str:
                 PRIMARY KEY (user_id, day)
             )
         """)
+        db.execute("""
+            CREATE TABLE IF NOT EXISTS daily_joke_recent (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                joke TEXT NOT NULL
+            )
+        """)
+
+        # Блокируем параллельный выбор, чтобы два человека не получили
+        # одну и ту же шутку подряд из-за одновременного нажатия.
+        db.execute("BEGIN IMMEDIATE")
         db.execute("DELETE FROM daily_jokes WHERE day < ?", (day,))
-        db.execute(
-            """
-            INSERT OR IGNORE INTO daily_jokes (user_id, day, joke)
-            VALUES (?, ?, ?)
-            """,
-            (user_id, day, random.choice(JOKES)),
-        )
-        row = db.execute(
+
+        existing = db.execute(
             "SELECT joke FROM daily_jokes WHERE user_id = ? AND day = ?",
             (user_id, day),
         ).fetchone()
-        db.commit()
-    return row[0]
+        if existing:
+            db.commit()
+            return existing[0]
 
+        recent = {
+            row[0] for row in db.execute(
+                "SELECT joke FROM daily_joke_recent ORDER BY id DESC LIMIT 10"
+            ).fetchall()
+        }
+        available = [joke for joke in JOKES if joke not in recent]
+        if not available:
+            available = JOKES[:]
+
+        joke = random.SystemRandom().choice(available)
+        db.execute(
+            "INSERT INTO daily_jokes (user_id, day, joke) VALUES (?, ?, ?)",
+            (user_id, day, joke),
+        )
+        db.execute(
+            "INSERT INTO daily_joke_recent (joke) VALUES (?)",
+            (joke,),
+        )
+        db.execute("""
+            DELETE FROM daily_joke_recent
+            WHERE id NOT IN (
+                SELECT id FROM daily_joke_recent ORDER BY id DESC LIMIT 10
+            )
+        """)
+        db.commit()
+
+    return joke
 
 def register_daily_joke(dp):
     @dp.inline_query(
