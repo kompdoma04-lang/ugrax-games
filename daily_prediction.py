@@ -134,10 +134,7 @@ def register_daily_prediction(dp):
             prediction = _get_daily_prediction(call.from_user.id)
         except Exception as error:
             print(f"Daily prediction error: {error}")
-            await call.answer(
-                "Не удалось получить предсказание. Попробуй ещё раз.",
-                show_alert=True,
-            )
+            await call.answer("Не удалось получить предсказание. Попробуй ещё раз.")
             return
 
         # Inline-сообщение редактируется прямо в чате вместо всплывающего окна.
