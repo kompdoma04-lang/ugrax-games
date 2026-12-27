@@ -350,6 +350,30 @@ async def get_inline_results(query: InlineQuery):
     if not raw:
         return None
 
+    # Публичный запрос на виртуальный поцелуй: @UGRAXGamesBot поцеловать
+    if raw.lower() in ("поцеловать", "поцелуй"):
+        sender = query.from_user
+        sender_name = (sender.first_name or sender.username or "Игрок").strip()
+        sender_username = (sender.username or "").lower()
+        gid = uuid.uuid4().hex[:10]
+        now = time.time()
+        with _connect() as db:
+            db.execute(
+                """INSERT INTO action_requests
+                (id, sender_id, sender_username, target_username, action, status, created)
+                VALUES (?, ?, ?, '', '😘 Виртуальный поцелуй', 'pending', ?)""",
+                (gid, sender.id, sender_username, now),
+            )
+            db.commit()
+        message = f"😘 | {sender_name} хочет отправить виртуальный поцелуй"
+        return [_article(
+            f"act_{gid}",
+            "😘 Запрос на поцелуй",
+            f"{sender_name} ждёт ответа",
+            message,
+            _keyboard(gid),
+        )]
+
     # Формат: действие (я | Имя отправителя она Имя получателя).
     quick_match = re.fullmatch(
         r"(.+?)\s*\(\s*я\s*\|\s*(.+?)\s+она\s+(.+?)\s*\)",
@@ -457,20 +481,23 @@ async def action_callback(call: CallbackQuery):
 
     with _connect() as db:
         row = db.execute(
-            "SELECT sender_username, target_username, action, status, created FROM action_requests WHERE id = ?",
+            "SELECT sender_id, sender_username, target_username, action, status, created FROM action_requests WHERE id = ?",
             (gid,),
         ).fetchone()
         if not row:
             await call.answer("Этот вызов уже недоступен.", show_alert=True)
             return
-        sender_username, target, action, status, created = row
+        sender_id, sender_username, target, action, status, created = row
         if time.time() - created > TTL:
             db.execute("DELETE FROM action_requests WHERE id = ?", (gid,))
             db.commit()
             await call.answer("Срок действия вызова истёк.", show_alert=True)
             return
-        if username != target:
+        if target and username != target:
             await call.answer("Ответить может только указанный получатель.", show_alert=True)
+            return
+        if not target and call.from_user.id == sender_id:
+            await call.answer("Нельзя принять или отклонить собственный запрос.", show_alert=True)
             return
         if status != "pending":
             await call.answer("На этот вызов уже ответили.", show_alert=True)
@@ -485,19 +512,27 @@ async def action_callback(call: CallbackQuery):
             await call.answer("На этот вызов уже ответили.", show_alert=True)
             return
 
+    responder = call.from_user.full_name or call.from_user.username or "Пользователь"
     if choice == "yes":
+        if target:
+            result_line = f"🎉 @{target} согласился!"
+        else:
+            result_line = f"🎉 {responder} принял(а) запрос!"
         text = (
-            "✅ Действие принято!\n\n"
-            f"👤 @{sender_username} предложил действие пользователю @{target}.\n"
-            f"✨ {action}\n\n🎉 @{target} согласился!"
+            "✅ Запрос принят!\\n\\n"
+            f"😘 @{sender_username or 'пользователь'} отправляет виртуальный поцелуй.\\n"
+            f"{result_line}"
         )
         await call.answer("Принято! 🎉")
     else:
+        if target:
+            result_line = f"@{target} отказался."
+        else:
+            result_line = f"{responder} отклонил(а) запрос."
         text = (
-            "❌ От действия отказались.\n\n"
-            f"👤 Предложение от @{sender_username} для @{target}.\n"
-            f"✨ {action}\n\n"
-            f"@{target} отказался. Ничего страшного — решение уважаем."
+            "❌ Запрос отклонён.\\n\\n"
+            f"😘 Запрос от @{sender_username or 'пользователя'}.\\n"
+            f"{result_line} Решение уважаем."
         )
         await call.answer("Отказ отправлен.")
 
