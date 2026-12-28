@@ -4199,7 +4199,7 @@ function renderBlockBlast(s){
  }else if(finished){
    html+='<div class="blockblast-waiting">Твоя доска заполнена. Друг продолжает игру, пока не закончит свою партию.</div>';
  }else{
-   html+='<div class="blockblast-help">Выбери фигуру, затем нажми клетку, где будет её верхний левый угол.</div><div class="blockblast-tray">';
+   html+='<div class="blockblast-help">Вы играете одновременно: размещай фигуры в своём темпе, не дожидаясь друга.</div><div class="blockblast-tray">';
    html+=pieces.map((shapeId,slot)=>{
      const shape=BLOCKBLAST_SHAPES[shapeId]||[];
      const disabled=used.includes(slot);
@@ -4209,7 +4209,7 @@ function renderBlockBlast(s){
    if(blockBlastSelectedSlot!==null&&blockBlastSelectedSlot>=0&&!used.includes(blockBlastSelectedSlot)){
      html+='<div id="blockBlastHeldPiece" class="blockblast-held-piece" style="left:'+(blockBlastPointerX||window.innerWidth/2)+'px;top:'+(blockBlastPointerY||window.innerHeight/2)+'px">'+blockBlastPiecePreview(BLOCKBLAST_SHAPES[pieces[blockBlastSelectedSlot]])+'</div>';
    }
-   if(used.length===pieces.length)html+='<div class="blockblast-waiting">Все три фигуры использованы. Ждём, пока друг закончит свой набор.</div>';
+   if(used.length===pieces.length)html+='<div class="blockblast-waiting">Набор готов. Ты уже можешь продолжать — друг играет независимо.</div>';
    else if(opponent&&finishedPlayers.includes(opponent.id))html+='<div class="blockblast-waiting">Друг уже закончил. Продолжай, чтобы определить победителя.</div>';
  }
  html+='</div>';
@@ -6367,7 +6367,7 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 .blockblast-round{font-size:14px;margin:16px 0}
 .blockblast-board{width:min(100%,640px);gap:5px;padding:10px;border-radius:18px;margin:16px auto}
 .blockblast-cell{border-radius:6px;touch-action:manipulation}
-.blockblast-cell.placed{animation:blockBlastPlace .32s cubic-bezier(.2,.85,.25,1) both}
+.blockblast-cell.placed{animation:blockBlastPlace .12s cubic-bezier(.2,.85,.25,1) both}
 @keyframes blockBlastPlace{0%{transform:scale(.35);opacity:.25;background:#fff}65%{transform:scale(1.13);opacity:1;background:#fff}100%{transform:scale(1);opacity:1;background:#ededed}}
 .blockblast-tray{gap:12px;margin:18px 0}
 .blockblast-piece{min-height:118px;padding:14px 8px;border-radius:15px;gap:10px;touch-action:none;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
