@@ -4153,7 +4153,7 @@ function blockBlastSelect(slot){
 function blockBlastCell(row,col){
  const state=roomState?.state||{};
  const used=state.used?.[roomState.you]||[];
- if(blockBlastSelectedSlot===null||used.includes(blockBlastSelectedSlot)){
+ if(blockBlastSelectedSlot===null||blockBlastSelectedSlot<0||used.includes(blockBlastSelectedSlot)){
    blockBlastSelectedSlot=(state.pieces||[]).findIndex((_,i)=>!used.includes(i));
  }
  if(blockBlastSelectedSlot<0||blockBlastSelectedSlot===null){notify('Сначала выбери доступную фигуру.');return;}
@@ -4173,7 +4173,7 @@ function renderBlockBlast(s){
  const finished=finishedPlayers.includes(mine);
  const used=(s.used||{})[mine]||[];
  const pieces=s.pieces||[];
- if(blockBlastSelectedSlot===null||used.includes(blockBlastSelectedSlot)){
+ if(blockBlastSelectedSlot===null||blockBlastSelectedSlot<0||used.includes(blockBlastSelectedSlot)){
    blockBlastSelectedSlot=pieces.findIndex((_,i)=>!used.includes(i));
  }
  const cells=board.map((value,index)=>{
