@@ -935,7 +935,7 @@ def _switch_room_game(room, game):
 
     if game in COLLAB_GAMES:
         room["started"] = True
-    elif game in TWO_PLAYER_GAMES and len(room["players"]) == 2:
+    elif game in TWO_PLAYER_GAMES and game != "animal" and len(room["players"]) == 2:
         if game in DUEL_GAMES:
             _start_classic(room)
         elif game == "territory":
@@ -1165,7 +1165,7 @@ def _safe_state(room, player_id):
         "finished": room["finished"],
         "ai_mode": bool(room.get("ai_mode")),
         "solo_ai_mode": bool(room.get("solo_ai_mode")),
-        "min_players": 2 if game in ({"memory"} | MONOPOLY_GAMES) else 1,
+        "min_players": 2 if game in ({"animal", "memory"} | MONOPOLY_GAMES) else 1,
         "max_players": room.get("max_players", MAX_PLAYERS),
         "rematch_ready": list(room.get("rematch_ready", [])),
         "state": state,
@@ -2660,7 +2660,7 @@ async def _handle_join(ws, data, name):
         pid = _new_id(12)
         room["players"].append({"id": pid, "name": name[:32] or f"Игрок {len(room['players']) + 1}", "ws": ws})
         room["last_active"] = _now()
-        if room["game"] in TWO_PLAYER_GAMES and len(room["players"]) == MAX_PLAYERS:
+        if room["game"] in TWO_PLAYER_GAMES and room["game"] != "animal" and len(room["players"]) == MAX_PLAYERS:
             if room["game"] in DUEL_GAMES:
                 _start_classic(room)
             elif room["game"] == "territory":
@@ -2918,6 +2918,8 @@ async def _handle_room_action(room, player_id, action, data):
         humans = [p for p in room["players"] if not p.get("bot")]
         if room["game"] == "memory" and len(humans) < 2:
             return "Для игры «Память» нужен второй игрок. Пригласи друга по ссылке."
+        if room["game"] == "animal" and len(humans) < 2:
+            return "Для «Угадай животного» нужен второй игрок. Дождись, пока друг появится в лобби."
         if room["game"] in CARD_GAMES and not 1 <= len(humans) <= CARD_GAME_MAX_PLAYERS:
             return "Для «Пиздабола» можно играть одному с ИИ или с 2–6 участниками."
         if room["game"] in (CLASSIC_GAMES | LUDO_GAMES) and len(humans) < 2:
@@ -2988,6 +2990,8 @@ async def _handle_room_action(room, player_id, action, data):
             room["state"] = _initial_game_state(game)
             room["started"] = True
             room["finished"] = False
+            if game == "animal":
+                secrets.SystemRandom().shuffle(room["players"])
             if game == "four":
                 human_id = next((p["id"] for p in room["players"] if not p.get("bot")), room["players"][0]["id"])
                 opponent = next((p["id"] for p in room["players"] if p.get("id") != human_id), None)
