@@ -3896,75 +3896,86 @@ async def games_websocket(request):
                 room = ROOMS[current_room]
                 lock = ROOM_LOCKS[current_room]
                 async with lock:
-                    outcome = await _handle_room_action(room, current_player, action, data)
-                    croc_visible_before_ai = None
-                    if room.get("game") == "crocodile" and isinstance(outcome, dict) and (
-                        "draw_line" in outcome or "draw_lines" in outcome
-                    ):
-                        croc_state = room["state"]
-                        croc_visible_before_ai = (
-                            croc_state.get("phase"),
-                            croc_state.get("last_guess"),
-                            dict(croc_state.get("scores", {})),
-                            croc_state.get("deadline"),
-                            croc_state.get("round_result"),
-                        )
-                    if not isinstance(outcome, str):
-                        _advance_ai(room)
-                    if room.get("finished"):
-                        result = room.get("state", {}).get("result")
-                        if isinstance(result, dict):
-                            result.setdefault("result_id", secrets.token_hex(8))
-                    if isinstance(outcome, str):
-                        await _send(ws, {"type": "error", "message": outcome})
-                    elif isinstance(outcome, dict) and outcome.get("territory_direction"):
-                        # Direction is consumed by the next 50 ms input poll.
-                        # Avoid serializing and broadcasting the full 72×42 board per key.
-                        pass
-                    elif isinstance(outcome, dict) and "canvas_background" in outcome:
-                        await _broadcast(room)
-                    elif isinstance(outcome, dict) and "draw_fill" in outcome:
-                        payload = {
-                            "type": "draw_fill",
-                            "fill": outcome["draw_fill"],
-                            "from": current_player,
-                        }
-                        for participant in tuple(room["players"]):
-                            _schedule_send(participant.get("ws"), payload)
-                    elif isinstance(outcome, dict) and (
-                        "draw_line" in outcome or "draw_lines" in outcome
-                    ):
-                        # Drawing is rendered locally immediately. Send compact batches
-                        # to peers without blocking the room lock on network writes.
-                        lines = outcome.get("draw_lines") or [outcome.get("draw_line")]
-                        payload = {
-                            "type": "draw_lines",
-                            "lines": lines,
-                            "from": current_player,
-                        }
-                        for participant in tuple(room["players"]):
-                            if room.get("game") == "crocodile" and participant.get("id") == current_player:
-                                continue
-                            _schedule_send(participant.get("ws"), payload)
-                        if room.get("game") == "crocodile":
+                    try:
+                        outcome = await _handle_room_action(room, current_player, action, data)
+                        croc_visible_before_ai = None
+                        if room.get("game") == "crocodile" and isinstance(outcome, dict) and (
+                            "draw_line" in outcome or "draw_lines" in outcome
+                        ):
                             croc_state = room["state"]
-                            croc_visible_after_ai = (
+                            croc_visible_before_ai = (
                                 croc_state.get("phase"),
                                 croc_state.get("last_guess"),
                                 dict(croc_state.get("scores", {})),
                                 croc_state.get("deadline"),
                                 croc_state.get("round_result"),
                             )
-                            if croc_visible_after_ai != croc_visible_before_ai:
-                                await _broadcast(room)
-                        elif room.get("game") not in {"canvas", "skribbl"}:
+                        if not isinstance(outcome, str):
+                            _advance_ai(room)
+                        if room.get("finished"):
+                            result = room.get("state", {}).get("result")
+                            if isinstance(result, dict):
+                                result.setdefault("result_id", secrets.token_hex(8))
+                        if isinstance(outcome, str):
+                            await _send(ws, {"type": "error", "message": outcome})
+                        elif isinstance(outcome, dict) and outcome.get("territory_direction"):
+                            # Direction is consumed by the next 50 ms input poll.
+                            # Avoid serializing and broadcasting the full 72×42 board per key.
+                            pass
+                        elif isinstance(outcome, dict) and "canvas_background" in outcome:
                             await _broadcast(room)
-                    elif isinstance(outcome, dict) and outcome.get("clear_canvas"):
-                        for participant in tuple(room["players"]):
-                            _schedule_send(participant.get("ws"), {"type": "clear_canvas"})
-                        await _broadcast(room)
-                    else:
-                        await _broadcast(room)
+                        elif isinstance(outcome, dict) and "draw_fill" in outcome:
+                            payload = {
+                                "type": "draw_fill",
+                                "fill": outcome["draw_fill"],
+                                "from": current_player,
+                            }
+                            for participant in tuple(room["players"]):
+                                _schedule_send(participant.get("ws"), payload)
+                        elif isinstance(outcome, dict) and (
+                            "draw_line" in outcome or "draw_lines" in outcome
+                        ):
+                            # Drawing is rendered locally immediately. Send compact batches
+                            # to peers without blocking the room lock on network writes.
+                            lines = outcome.get("draw_lines") or [outcome.get("draw_line")]
+                            payload = {
+                                "type": "draw_lines",
+                                "lines": lines,
+                                "from": current_player,
+                            }
+                            for participant in tuple(room["players"]):
+                                if room.get("game") == "crocodile" and participant.get("id") == current_player:
+                                    continue
+                                _schedule_send(participant.get("ws"), payload)
+                            if room.get("game") == "crocodile":
+                                croc_state = room["state"]
+                                croc_visible_after_ai = (
+                                    croc_state.get("phase"),
+                                    croc_state.get("last_guess"),
+                                    dict(croc_state.get("scores", {})),
+                                    croc_state.get("deadline"),
+                                    croc_state.get("round_result"),
+                                )
+                                if croc_visible_after_ai != croc_visible_before_ai:
+                                    await _broadcast(room)
+                            elif room.get("game") not in {"canvas", "skribbl"}:
+                                await _broadcast(room)
+                        elif isinstance(outcome, dict) and outcome.get("clear_canvas"):
+                            for participant in tuple(room["players"]):
+                                _schedule_send(participant.get("ws"), {"type": "clear_canvas"})
+                            await _broadcast(room)
+                        else:
+                            await _broadcast(room)
+                    except Exception:
+                        import logging
+                        logging.exception(
+                            "UGRAX WebSocket action failed: room=%s player=%s action=%s",
+                            current_room, current_player, action,
+                        )
+                        await _send(ws, {
+                            "type": "error",
+                            "message": "Не удалось выполнить действие. Соединение сохранено — попробуй ещё раз.",
+                        })
         elif msg.type == WSMsgType.ERROR:
             break
 
