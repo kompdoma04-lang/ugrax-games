@@ -2469,16 +2469,19 @@ async def _handle_room_action(room, player_id, action, data):
 
         if action == "battleship_place_ship":
             ship_lengths = (3, 2, 1)
-            if len(own) >= len(ship_lengths):
+            used_lengths = {len(ship) for ship in own}
+            available_lengths = [size for size in ship_lengths if size not in used_lengths]
+            if not available_lengths:
                 return "Все корабли уже размещены. Нажми «Готов к бою»."
-            expected_length = ship_lengths[len(own)]
             try:
                 length = int(data.get("length"))
             except (TypeError, ValueError):
                 return "Не удалось определить размер корабля."
+            if length not in available_lengths:
+                return "Выбери один из ещё не размещённых кораблей."
             cells = data.get("cells")
-            if length != expected_length or not _valid_battleship_ship(cells, expected_length):
-                return f"Поставь следующий корабль длиной {expected_length} клетки ровно по горизонтали или вертикали."
+            if not _valid_battleship_ship(cells, length):
+                return f"Корабль длиной {length} должен стоять ровно по горизонтали или вертикали."
             occupied = {cell for ship in own for cell in ship}
             if occupied.intersection(cells):
                 return "Корабли не должны пересекаться. Выбери другие клетки."
@@ -2493,7 +2496,7 @@ async def _handle_room_action(room, player_id, action, data):
             room["last_active"] = _now()
             return None
 
-        if len(own) != 3:
+        if sorted(len(ship) for ship in own) != [1, 2, 3]:
             return "Сначала размести все три корабля: 3, 2 и 1 клетка."
         ready[player_id] = True
         player_ids = [p["id"] for p in players]
