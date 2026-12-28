@@ -2724,7 +2724,7 @@ async def _handle_create(ws, data, name):
         return None
     vs_ai = bool(data.get("vs_ai"))
     solo_mode = bool(data.get("solo")) and game == "blockblast"
-    if vs_ai and game in ({"colorwheel", "ludo", "monopoly", "territory", "lobby", "skribbl"} | (CLASSIC_GAMES - {"chess"})):
+    if vs_ai and game in ({"colorwheel", "ludo", "monopoly", "territory", "lobby", "skribbl", "strawberry"} | (CLASSIC_GAMES - {"chess"})):
         await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
         return None
 
