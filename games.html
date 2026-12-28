@@ -4403,6 +4403,8 @@ function renderStrawberry(state){
     return;
   }
   if(roomState.finished){$('gameArea').innerHTML=renderEnd(state);return;}
+  // eaten is keyed by the owner of the field where a berry was taken.
+  // My field therefore uses eaten[me], opponent's field uses eaten[opponent].
   const myEaten=eaten[me]||[];
   const theirEaten=eaten[opponent?.id]||[];
   const myTurn=state.turn===me;
@@ -4411,14 +4413,14 @@ function renderStrawberry(state){
   for(const p of players)html+='<div><b>'+escapeHtml(p.name)+'</b><span>Яда съедено: '+(counts[p.id]||0)+'/3</span></div>';
   html+='</div><div class="strawberry-turn">'+escapeHtml(state.last_message||'Выбирай ягоду на поле соперника.')+'</div><div class="strawberry-board-label">ТВОЁ ПОЛЕ</div><div class="strawberry-grid">';
   for(let i=0;i<9;i++){
-    const wasEaten=theirEaten.includes(i);
+    const wasEaten=myEaten.includes(i);
     const isPoison=myPoison.includes(i);
     const known=(revealed[me]||{})[String(i)];
     html+='<button class="strawberry-berry own '+(wasEaten?'eaten':'')+'" disabled>'+(wasEaten?(known?'☠':'✓'):(isPoison?'☠':'🍓'))+'</button>';
   }
   html+='</div><div class="strawberry-board-label">'+escapeHtml(opponent?.name||'Соперник').toUpperCase()+' · ВЫБЕРИ ЯГОДУ</div><div class="strawberry-grid">';
   for(let i=0;i<9;i++){
-    const wasEaten=myEaten.includes(i);
+    const wasEaten=theirEaten.includes(i);
     const known=(revealed[opponent?.id]||{})[String(i)];
     html+='<button class="strawberry-berry '+(wasEaten?'eaten':'')+'" '+(!myTurn||wasEaten?'disabled':'')+' onclick="action({action:\'strawberry_eat\',index:'+i+'})">'+(wasEaten?(known?'☠':'✓'):'🍓')+'</button>';
   }
