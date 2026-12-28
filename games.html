@@ -1782,6 +1782,10 @@ body{
 }
 @media(prefers-reduced-motion:reduce){.pizdabol-card,.pizdabol-reveal,.pizdabol-player{animation:none!important;transition:none!important}}
 </style>
+<style id="ugrax-hide-hero-in-game">
+/* Показываем главный баннер только в каталоге, не во время игры. */
+body:has(#gameStage.game-active) #hero{display:none!important}
+</style>
 </head>
 <body data-theme-mode="night"><svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
 <symbol id="vg-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
