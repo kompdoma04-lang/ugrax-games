@@ -1975,7 +1975,7 @@ async def _handle_room_action(room, player_id, action, data):
         room["last_active"] = _now()
         return None
 
-    if room["game"] in (TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | MONOPOLY_GAMES | SKRIBBL_GAMES) and action == "start_party":
+    if room["game"] in (TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | CLASSIC_GAMES | MONOPOLY_GAMES | SKRIBBL_GAMES) and action == "start_party":
         if room.get("host") != player_id:
             return "Начать игру может только создатель комнаты."
         if room["started"]:

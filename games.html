@@ -2022,6 +2022,7 @@ function setGameTitle(game){
   $('gameTitleIcon').innerHTML=svgIcon(gameIconIds[game]||'grid');
 }
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
+let lobbySwitchTimer=null,lobbySwitchTarget=null;
 let lastPlayersMarkup=null;
 let lastColorWheelAnimationKey=null;
 let blackWhiteAnimationKey=null,blackWhiteSpinDoneKey=null,blackWhiteSpinTimer=null;
@@ -2155,9 +2156,10 @@ function showGamePanel(){
   $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','memory','mafia','skribbl','four','battleship','canvas','blackwhite','colorwheel','monopoly','territory','chess','checkers','dominoes','ludo','dots'];
-function startLobbyGame(game){
+async function startLobbyGame(game){
   if(!roomId||!playerId||!roomState||roomState.ai_mode){notify('Сначала создай лобби с другом.');return;}
   if(roomState.you!==roomState.host){notify('Выбрать следующую игру может создатель лобби.');return;}
+  const targetRoom=roomId,targetPlayer=playerId,previousGame=roomState.game;
   stopMiniTimers();stopTerritoryUi();
   if(blackWhiteSpinTimer){clearTimeout(blackWhiteSpinTimer);blackWhiteSpinTimer=null;}
   currentGame=game;
@@ -2166,7 +2168,31 @@ function startLobbyGame(game){
   $('gameSubtitle').textContent='Постоянное лобби · участники остаются на месте';
   $('players').innerHTML='';
   $('gameArea').innerHTML='<div class="notice">Переключаем лобби на новую игру…</div>';
-  send({action:'switch_game',game});
+  if(lobbySwitchTimer){clearTimeout(lobbySwitchTimer);lobbySwitchTimer=null;}
+  lobbySwitchTarget=game;
+  try{
+    await connect();
+    if(!socket||socket.readyState!==WebSocket.OPEN)throw new Error('Нет соединения с сервером.');
+    const savedName=localStorage.getItem('ugrax:name')||'Игрок';
+    // Re-associate this websocket with the existing room before sending the
+    // switch command. Both frames are processed in order by the server.
+    socket.send(JSON.stringify({action:'join',room:targetRoom,pid:targetPlayer,name:savedName}));
+    socket.send(JSON.stringify({action:'switch_game',game}));
+    lobbySwitchTimer=setTimeout(()=>{
+      if(roomId===targetRoom&&lobbySwitchTarget===game&&roomState?.game!==game){
+        lobbySwitchTimer=null;lobbySwitchTarget=null;
+        currentGame=previousGame||roomState?.game||'lobby';
+        renderRoom();
+        notify('Сервер не подтвердил переключение. Попробуй ещё раз.');
+      }
+    },8000);
+  }catch(error){
+    if(lobbySwitchTimer){clearTimeout(lobbySwitchTimer);lobbySwitchTimer=null;}
+    lobbySwitchTarget=null;
+    currentGame=previousGame||roomState?.game||'lobby';
+    renderRoom();
+    notify(error?.message||'Не удалось подключиться к комнате.');
+  }
 }
 function openGame(game){
   if(['guess','crocodile','spy'].includes(game)){notify('Этот режим больше недоступен.');return;}
@@ -2253,11 +2279,12 @@ function handleMessage(m){
     $('shareArea').innerHTML='';
     showGameCatalog();refreshLobbyList();notify('Ты вышел из лобби.');return;
   }
-  if(m.type==='error'){if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;refreshLobbyList();playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));setGameTitle(currentGame);$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button></div>`;
+  if(m.type==='error'){if(lobbySwitchTimer){clearTimeout(lobbySwitchTimer);lobbySwitchTimer=null;}lobbySwitchTarget=null;if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;refreshLobbyList();playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));setGameTitle(currentGame);$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button></div>`;
     if(currentGame==='lobby')showGameCatalog();
     renderLobbyDock();
     return}if(m.type==='state'){
     const previousState=roomState;
+    if(lobbySwitchTimer&&m.game===lobbySwitchTarget){clearTimeout(lobbySwitchTimer);lobbySwitchTimer=null;lobbySwitchTarget=null;}
     const gameWasChanged=!!previousState&&m.game_revision!==previousState.game_revision;
     const gameJustStarted=!!previousState&&!previousState.started&&!!m.started;
     roomState=m;
@@ -2513,6 +2540,8 @@ function renderTerritory(state){
 
 function renderRoom(){
   if(!roomState)return;
+  const gameAreaRoot=$('gameArea');
+  if(gameAreaRoot)gameAreaRoot.dataset.game=currentGame||roomState.game||'';
   const s=roomState.state||{},players=roomState.players||[];
   const playersMarkup=players.map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.you?' · ты':''}${p.alive===false?' · выбыл':''}${p.online?'':' · не в сети'}</span>`).join('');
   if(playersMarkup!==lastPlayersMarkup){$('players').innerHTML=playersMarkup;lastPlayersMarkup=playersMarkup;}
@@ -5487,7 +5516,7 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 /* Filled, high-contrast chess silhouettes. */
 .chess-square{overflow:visible}
 .chess-piece{display:block;width:88%;height:88%;overflow:visible;line-height:1;filter:drop-shadow(0 2px 2px #0008);user-select:none;pointer-events:none}
-.chess-piece-shape{stroke:var(--chess-piece-edge);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.chess-piece-shape{fill:currentColor;stroke:var(--chess-piece-edge);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .chess-piece.white{color:#f7f5ed;--chess-piece-edge:#252525;filter:drop-shadow(0 2px 2px #000b)}
 .chess-piece.black{color:#242424;--chess-piece-edge:#f1f1f1;filter:drop-shadow(0 2px 2px #000c)}
 .checker-piece{position:relative;isolation:isolate;display:grid;place-items:center;overflow:visible;font-size:0;line-height:1}
@@ -5498,6 +5527,55 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 .checker-piece.king.white:after{color:#9a751e;text-shadow:0 1px 1px #fff,0 0 3px #0008}
 @media(max-width:520px){.chess-piece{width:90%;height:90%}.checker-piece.king:after{font-size:clamp(15px,4.7vw,22px)}}
 @media(prefers-reduced-motion:reduce){.chess-piece,.checker-piece{transition:none!important}}
+</style>
+
+<style id="ugrax-rest-game-animations">
+/* Lightweight motion polish for the rest of the catalogue. Keep game logic untouched. */
+#gameArea[data-game="ttt"] .cell:not(:empty){animation:ugrax-ttt-mark .24s cubic-bezier(.2,.8,.2,1) both;text-shadow:0 2px 8px #fff3}
+#gameArea[data-game="rps"] .choice{animation:ugrax-choice-in .32s cubic-bezier(.2,.8,.2,1) both}
+#gameArea[data-game="rps"] .choice:nth-child(2){animation-delay:55ms}
+#gameArea[data-game="rps"] .choice:nth-child(3){animation-delay:110ms}
+#gameArea[data-game="coin"] .choice{animation:ugrax-choice-in .32s cubic-bezier(.2,.8,.2,1) both}
+#gameArea[data-game="coin"] .magic-answer{animation:ugrax-result-flip .5s cubic-bezier(.2,.8,.2,1) both}
+#gameArea[data-game="animal"] .animal{animation:ugrax-animal-in .24s ease both}
+#gameArea[data-game="animal"] .animal:nth-child(4n+2){animation-delay:25ms}
+#gameArea[data-game="animal"] .animal:nth-child(4n+3){animation-delay:50ms}
+#gameArea[data-game="animal"] .animal:nth-child(4n){animation-delay:75ms}
+#gameArea[data-game="animal"] .animal.eliminated{animation:ugrax-animal-out .2s ease both}
+#gameArea[data-game="memory"] .memory-tile{transition:transform .18s ease,filter .18s ease,background .18s ease}
+#gameArea[data-game="memory"] .memory-tile:not(:disabled):hover{transform:translateY(-3px) rotate(-1deg);filter:brightness(1.18)}
+#gameArea[data-game="memory"] .memory-tile:disabled{animation:ugrax-memory-lock .22s ease both}
+#gameArea[data-game="spy"] .role-card{animation:ugrax-role-reveal .48s cubic-bezier(.2,.8,.2,1) both}
+#gameArea[data-game="crocodile"] .role-card{animation:ugrax-role-reveal .42s ease both}
+#gameArea[data-game="crocodile"] .draw-canvas{animation:ugrax-canvas-open .35s ease both}
+#gameArea[data-game="canvas"] .shared-canvas-wrap{animation:ugrax-canvas-open .38s ease both}
+#gameArea[data-game="skribbl"] .skribbl-board{animation:ugrax-canvas-open .35s ease both}
+#gameArea[data-game="skribbl"] .skribbl-topline{animation:ugrax-choice-in .25s ease both}
+#gameArea[data-game="dots"] .dots-line.drawn{animation:ugrax-dots-line .22s ease both}
+#gameArea[data-game="dots"] .dots-box.claimed{animation:ugrax-dots-box .38s cubic-bezier(.2,.8,.2,1) both}
+#gameArea[data-game="monopoly"] .mp-token{animation:ugrax-token-hop .28s cubic-bezier(.2,.8,.2,1) both}
+#gameArea[data-game="blackwhite"] .blackwhite-result{animation:ugrax-result-flip .48s cubic-bezier(.2,.8,.2,1) both}
+#gameArea[data-game="reaction"] #reactionBox{animation:ugrax-signal-in .2s ease both}
+#gameArea[data-game="magic"] .magic-answer{animation:ugrax-result-flip .5s cubic-bezier(.2,.8,.2,1) both}
+#gameArea[data-game="checkers"] .checkers-square.last-move{animation:ugrax-square-mark .35s ease both}
+#gameArea[data-game="checkers"] .checker-piece{transition:transform .18s ease,filter .18s ease}
+#gameArea[data-game="checkers"] .checker-piece.king{animation:ugrax-role-reveal .32s ease both}
+@keyframes ugrax-ttt-mark{0%{opacity:0;transform:scale(.35) rotate(-12deg)}75%{opacity:1;transform:scale(1.14) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes ugrax-choice-in{0%{opacity:0;transform:translateY(12px) scale(.94)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ugrax-result-flip{0%{opacity:0;transform:perspective(500px) rotateX(-65deg) scale(.9)}70%{opacity:1;transform:perspective(500px) rotateX(7deg) scale(1.03)}100%{transform:perspective(500px) rotateX(0) scale(1)}}
+@keyframes ugrax-animal-in{0%{opacity:0;transform:translateY(8px) scale(.96)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes ugrax-animal-out{0%{transform:scale(1)}60%{transform:scale(.94) rotate(-2deg)}100%{transform:scale(1)}}
+@keyframes ugrax-memory-lock{0%{transform:rotateY(70deg);filter:brightness(1.35)}100%{transform:rotateY(0);filter:brightness(1)}}
+@keyframes ugrax-role-reveal{0%{opacity:0;transform:perspective(700px) rotateY(-32deg) translateY(8px)}100%{opacity:1;transform:perspective(700px) rotateY(0) translateY(0)}}
+@keyframes ugrax-canvas-open{0%{opacity:0;transform:scale(.985)}100%{opacity:1;transform:scale(1)}}
+@keyframes ugrax-dots-line{0%{opacity:.5;transform:scale(.55)}70%{opacity:1;transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes ugrax-dots-box{0%{filter:brightness(1)}45%{filter:brightness(1.8)}100%{filter:brightness(1)}}
+@keyframes ugrax-token-hop{0%{transform:translateY(0) scale(.8)}55%{transform:translateY(-7px) scale(1.06)}100%{transform:translateY(0) scale(1)}}
+@keyframes ugrax-square-mark{0%{filter:brightness(1)}50%{filter:brightness(1.5)}100%{filter:brightness(1)}}
+@keyframes ugrax-signal-in{0%{transform:scale(.985)}70%{transform:scale(1.015)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ #gameArea[data-game] *,#gameArea[data-game] *:before,#gameArea[data-game] *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style>
 </body>
 </html>

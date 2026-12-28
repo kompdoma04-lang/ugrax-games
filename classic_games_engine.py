@@ -394,7 +394,22 @@ def _chess_ai_child(state, player_id, move):
     captured = board[to[0]][to[1]]
     if move.get("en_passant"):
         captured = "p" if moving.isupper() else "P"
-    new_board = _chess_apply_board(board, move)
+    new_board = [row[:] for row in board]
+    fr_row, fr_col = fr
+    to_row, to_col = to
+    moving_piece = new_board[fr_row][fr_col]
+    new_board[fr_row][fr_col] = None
+    if move.get("en_passant"):
+        new_board[fr_row][to_col] = None
+    if move.get("castle"):
+        if to_col == 6:
+            new_board[to_row][5], new_board[to_row][7] = new_board[to_row][7], None
+        else:
+            new_board[to_row][3], new_board[to_row][0] = new_board[to_row][0], None
+    if moving_piece and moving_piece.lower() == "p" and to_row in (0, 7):
+        moving_piece = ("q" if moving_piece.isupper() else "q")
+        moving_piece = moving_piece.upper() if board[fr_row][fr_col].isupper() else moving_piece
+    new_board[to_row][to_col] = moving_piece
     rights = set(state.get("castling", []))
     if moving == "K":
         rights.difference_update({"K", "Q"})
@@ -563,8 +578,13 @@ def choose_chess_move(state: dict, player_id: str):
 
     best_move = _chess_ai_order_moves(state, player_id, legal_moves)[0]
     opponent = _other(state["order"], player_id)
+    # Share one compact budget and transposition-ordering table across depths.
+    # This avoids paying the full node allowance four times on every human move.
+    context = {"nodes": 0, "max_nodes": 3200, "aborted": False, "table": {}}
     for depth in (1, 2, 3, 4):
-        context = {"nodes": 0, "max_nodes": 8000, "aborted": False, "table": {}}
+        if context["nodes"] >= context["max_nodes"]:
+            break
+        context["aborted"] = False
         alpha, beta = -_CHESS_AI_INF, _CHESS_AI_INF
         iteration_best = None
         iteration_score = -_CHESS_AI_INF
