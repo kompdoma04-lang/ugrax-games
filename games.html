@@ -2920,7 +2920,7 @@ function renderPartyLobby(){
   // Use the server's room snapshot as the source of truth after reconnects.
   if(roomState.game)currentGame=roomState.game;
   const count=(roomState.players||[]).length;
-  const min=currentGame==='mafia'?4:(['animal','memory','monopoly','colorwheel','chess','checkers','dominoes','ludo','dots','pizdabol','blockblast'].includes(currentGame)?2:1);
+  const min=currentGame==='mafia'?4:(['animal','memory','monopoly','colorwheel','chess','checkers','dominoes','ludo','dots','pizdabol','blockblast','strawberry'].includes(currentGame)?2:1);
   const max=roomState.max_players||8;
   const hostMember=(roomState.players||[]).find(p=>String(p.id)===String(roomState.host));
   const isHost=String(roomState.you)===String(roomState.host);
