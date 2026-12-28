@@ -4225,7 +4225,18 @@ function blockBlastStartDrag(event,slot){
 function blockBlastMoveDrag(event){
  if(!blockBlastDrag||event.pointerId!==blockBlastDrag.pointerId)return;
  blockBlastPositionHeld(event);
- const target=document.elementFromPoint(event.clientX,event.clientY);
+ const shapeId=(roomState?.state?.pieces||[])[blockBlastDrag.slot];
+ const shape=BLOCKBLAST_SHAPES[shapeId]||[];
+ const height=Math.max(1,...shape.map(p=>p[0]+1));
+ const width=Math.max(1,...shape.map(p=>p[1]+1));
+ const dot=24,gap=4;
+ const pieceWidth=width*dot+(width-1)*gap;
+ const pieceHeight=height*dot+(height-1)*gap;
+ // The visible piece is lifted above the finger. Use that same visible
+ // position for the board preview and final placement, not the finger point.
+ const previewX=event.clientX-pieceWidth/2+dot/2;
+ const previewY=Math.max(8,event.clientY-pieceHeight-30)+dot/2;
+ const target=document.elementFromPoint(previewX,previewY);
  const cell=target?.closest?.('.blockblast-cell');
  const boardEl=$('gameArea')?.querySelector('.blockblast-board');
  if(!cell||!boardEl||!boardEl.contains(cell)){
