@@ -1269,6 +1269,18 @@ def _schedule_send(ws, payload):
         WS_SEND_TASKS[ws_id] = asyncio.create_task(_flush_send_queue(ws, ws_id))
 
 
+def _cleanup_ws_send_state(ws):
+    """Release per-connection send resources after its WebSocket handler exits."""
+    if ws is None:
+        return
+    ws_id = id(ws)
+    task = WS_SEND_TASKS.pop(ws_id, None)
+    if task is not None and not task.done():
+        task.cancel()
+    WS_SEND_QUEUES.pop(ws_id, None)
+    WS_SEND_LOCKS.pop(ws_id, None)
+
+
 async def _broadcast(room, exclude_ws=None):
     # Build immutable snapshots now, but never wait for client network writes
     # while the caller may still hold the room lock.
@@ -4095,6 +4107,7 @@ async def games_websocket(request):
                     changed = True
             if changed and ROOMS.get(room_id) is room:
                 await _broadcast(room)
+    _cleanup_ws_send_state(ws)
     return ws
 
 
