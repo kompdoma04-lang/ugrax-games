@@ -2127,7 +2127,7 @@ const labels={
  blackwhite:['Чёрное и белое','2–3 игрока. Выбирайте чёрный или белый цвет — за совпадение +1 очко.'],
  monopoly:['Монополия','2–6 игроков. Покупай участки, строй дома, собирай аренду и управляй городом.'],
  territory:['Захват территории','Собирай область, замыкай контур и перережь след соперника.'],
- blockblast:['Block Blast','Одинаковые фигуры для обоих игроков. Собирай линии и набирай очки.']
+ blockblast:['Block Blast','Собирай линии на поле 8×8 и набирай очки.']
 };
 const gameIconIds={lobby:'users',ttt:'grid',rps:'hand',dice:'dice',coin:'coins',animal:'paw',magic:'sparkles',memory:'brain',reaction:'zap',mafia:'user-search',pizdabol:'four',skribbl:'pencil',canvas:'brush',four:'four',battleship:'ship',chess:'grid',checkers:'four',dominoes:'four',ludo:'dice',dots:'grid',colorwheel:'palette',blackwhite:'contrast',monopoly:'grid',territory:'map',blockblast:'grid'};
 function svgIcon(name,cls='ui-vector'){
@@ -2138,7 +2138,7 @@ function setGameTitle(game){
   $('gameTitleIcon').innerHTML=svgIcon(gameIconIds[game]||'grid');
 }
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
-let roomCreateTimer=null,pendingCreateGame=null,pendingCreateVsAi=false;
+let roomCreateTimer=null,pendingCreateGame=null,pendingCreateVsAi=false,pendingCreateSolo=false;
 let roomJoinTimer=null,pendingJoinRoom=null,pendingJoinAcknowledged=false;
 let lobbySwitchTimer=null,lobbySwitchTarget=null;
 let lastPlayersMarkup=null;
@@ -2268,11 +2268,11 @@ function getClientId(){
   return id;
 }
 function createLobby(){startCreate('lobby',false)}
-async function startCreate(game,versusAi=false){
+async function startCreate(game,versusAi=false,soloMode=false){
   if(pendingCreateGame){notify('Комната уже создаётся. Подожди подтверждения.');return;}
   try{
     if(roomCreateTimer){clearTimeout(roomCreateTimer);roomCreateTimer=null;}
-    pendingCreateGame=game;pendingCreateVsAi=!!versusAi;
+    pendingCreateGame=game;pendingCreateVsAi=!!versusAi;pendingCreateSolo=!!soloMode;
     await connect();
     if(game==='battleship'){battleshipOrientation='horizontal';battleshipSelectedLength=3;battleshipClearPreview();}
     currentGame=game;roomState=null;
@@ -2284,7 +2284,7 @@ async function startCreate(game,versusAi=false){
     $('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';
     $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
     if(!socket||socket.readyState!==WebSocket.OPEN)throw new Error('Соединение с сервером закрылось. Попробуй ещё раз.');
-    socket.send(JSON.stringify({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty,client_id:getClientId()}));
+    socket.send(JSON.stringify({action:'create',game,name,vs_ai:!!versusAi,solo:!!soloMode,ai_difficulty:aiDifficulty,client_id:getClientId()}));
     roomCreateTimer=setTimeout(()=>{
       if(pendingCreateGame!==game)return;
       pendingCreateGame=null;roomCreateTimer=null;
@@ -2301,7 +2301,7 @@ async function startCreate(game,versusAi=false){
 function retryRoomCreate(){
   const game=pendingCreateGame||currentGame||'pizdabol';
   if(roomId&&playerId){startJoin(roomId);return;}
-  startCreate(game,pendingCreateVsAi);
+  startCreate(game,pendingCreateVsAi,pendingCreateSolo);
 }
 async function startJoin(id){
   id=String(id||'').trim().toUpperCase();
@@ -2502,6 +2502,10 @@ function openGame(game){
     currentGame=game;showGamePanel();
     setGameTitle(game);$('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
+    if(game==='blockblast'){
+      $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Играй в одиночку и набирай рекорд или создай комнату для игры с другом.</p><div class="ai-mode-actions"><button class="primary" onclick="startCreate(\'blockblast\',false,true)">Играть одному</button><button class="secondary" onclick="startCreate(\'blockblast\',false,false)">Играть с другом</button></div></div>';
+      return;
+    }
     const aiAllowed=!['colorwheel','monopoly','territory','skribbl','checkers','dominoes','ludo','dots','blockblast'].includes(game);
     const inviteOnlyText=game==='pizdabol'?'Для «Пиздабола» нужно от 2 до 6 игроков.':game==='monopoly'?'Для «Монополии» нужно минимум 2 игрока.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':game==='colorwheel'?'Для «Цветовой барабана» нужно минимум 2 игрока.':game==='blockblast'?'Для Block Blast нужны ровно 2 игрока.':(game==='chess'||game==='checkers')?'Для этой игры нужны 2 игрока.':'Для этой игры нужно от 2 до 4 игроков.';
     const aiIntro=game==='pizdabol'
