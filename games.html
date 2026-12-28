@@ -4274,6 +4274,7 @@ function blockBlastEndDrag(event){
  if(blockBlastHeldNode){blockBlastHeldNode.remove();blockBlastHeldNode=null;}
  if(drag.valid&&drag.row!==null&&drag.col!==null){
    action({action:'blockblast_place',slot:drag.slot,row:drag.row,col:drag.col});
+   action({action:'blockblast_drag',phase:'cancel',slot:drag.slot});
    blockBlastSelectedSlot=null;
  }else{
    action({action:'blockblast_drag',phase:'cancel',slot:drag.slot});
