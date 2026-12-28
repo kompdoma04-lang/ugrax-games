@@ -4124,6 +4124,84 @@ function renderColorWheel(s){
   $('gameArea').innerHTML=html;
 }
 
+
+const BLOCKBLAST_SHAPES=[
+ [[0,0]],[[0,0],[0,1]],[[0,0],[1,0]],
+ [[0,0],[0,1],[0,2]],[[0,0],[1,0],[2,0]],
+ [[0,0],[0,1],[0,2],[0,3]],[[0,0],[1,0],[2,0],[3,0]],
+ [[0,0],[0,1],[1,0],[1,1]],
+ [[0,0],[1,0],[1,1]],[[0,1],[1,0],[1,1]],
+ [[0,0],[0,1],[1,1]],[[0,0],[1,0],[1,1],[2,1]],
+ [[0,1],[1,1],[2,0],[2,1]],[[0,0],[1,0],[2,0],[2,1]],
+ [[0,0],[0,1],[0,2],[1,1]],[[0,1],[1,0],[1,1],[1,2]],
+ [[0,0],[1,0],[2,0],[2,1],[2,2]],
+ [[0,0],[0,1],[0,2],[1,0],[2,0]],
+ [[0,0],[0,1],[1,1],[1,2]],[[0,1],[1,0],[1,1],[2,0]]
+];
+let blockBlastSelectedSlot=null;
+function blockBlastPiecePreview(shape){
+ const height=Math.max(...shape.map(p=>p[0]))+1,width=Math.max(...shape.map(p=>p[1]))+1;
+ const filled=new Set(shape.map(p=>p.join(':')));
+ let html='';
+ for(let r=0;r<height;r++)for(let c=0;c<width;c++)html+='<i class="blockblast-piece-dot '+(filled.has(r+':'+c)?'':'empty')+'"></i>';
+ return '<span class="blockblast-piece-preview" style="grid-template-columns:repeat('+width+',12px);grid-template-rows:repeat('+height+',12px)">'+html+'</span>';
+}
+function blockBlastSelect(slot){
+ blockBlastSelectedSlot=slot;
+ renderBlockBlast(roomState?.state||{});
+}
+function blockBlastCell(row,col){
+ const state=roomState?.state||{};
+ const used=state.used?.[roomState.you]||[];
+ if(blockBlastSelectedSlot===null||used.includes(blockBlastSelectedSlot)){
+   blockBlastSelectedSlot=(state.pieces||[]).findIndex((_,i)=>!used.includes(i));
+ }
+ if(blockBlastSelectedSlot<0||blockBlastSelectedSlot===null){notify('Сначала выбери доступную фигуру.');return;}
+ action({action:'blockblast_place',slot:blockBlastSelectedSlot,row:row,col:col});
+}
+function renderBlockBlast(s){
+ const players=roomState.players||[];
+ const mine=roomState.you;
+ const opponent=players.find(p=>p.id!==mine);
+ const scores=s.scores||{};
+ const finishedPlayers=s.finished_players||[];
+ const scoreHtml='<div class="blockblast-scoreboard">'+players.map(p=>{
+   const status=finishedPlayers.includes(p.id)?'Партия завершена':'В игре';
+   return '<div class="blockblast-score"><b>'+escapeHtml(p.name)+(p.id===mine?' · ТЫ':'')+'</b><small>'+status+'</small><strong>'+((scores[p.id]||0).toLocaleString('ru-RU'))+'</strong></div>';
+ }).join('')+'</div>';
+ const board=(s.boards||{})[mine]||Array(64).fill(0);
+ const finished=finishedPlayers.includes(mine);
+ const used=(s.used||{})[mine]||[];
+ const pieces=s.pieces||[];
+ if(blockBlastSelectedSlot===null||used.includes(blockBlastSelectedSlot)){
+   blockBlastSelectedSlot=pieces.findIndex((_,i)=>!used.includes(i));
+ }
+ const cells=board.map((value,index)=>{
+   const row=Math.floor(index/8),col=index%8;
+   return '<button type="button" class="blockblast-cell '+(value?'filled':'')+'" '+(finished||roomState.finished?'disabled':'')+' onclick="blockBlastCell('+row+','+col+')" aria-label="Строка '+(row+1)+', столбец '+(col+1)+'"></button>';
+ }).join('');
+ let html='<div class="blockblast-wrap">'+scoreHtml;
+ html+='<div class="blockblast-round"><span>Раунд '+(s.round||1)+'</span><span>Блок: 10 очков · линия: +100</span></div>';
+ html+='<div class="blockblast-board" role="group" aria-label="Твоё поле 8 на 8">'+cells+'</div>';
+ if(roomState.finished){
+   html+='<div class="blockblast-result-scores">'+players.map(p=>'<div class="blockblast-score"><b>'+escapeHtml(p.name)+'</b><strong>'+((scores[p.id]||0).toLocaleString('ru-RU'))+' очков</strong></div>').join('')+'</div>'+renderEnd(s);
+ }else if(finished){
+   html+='<div class="blockblast-waiting">Твоя доска заполнена. Друг продолжает игру, пока не закончит свою партию.</div>';
+ }else{
+   html+='<div class="blockblast-help">Выбери фигуру, затем нажми клетку, где будет её верхний левый угол.</div><div class="blockblast-tray">';
+   html+=pieces.map((shapeId,slot)=>{
+     const shape=BLOCKBLAST_SHAPES[shapeId]||[];
+     const disabled=used.includes(slot);
+     return '<button type="button" class="blockblast-piece '+(blockBlastSelectedSlot===slot?'selected':'')+'" '+(disabled?'disabled':'')+' onclick="blockBlastSelect('+slot+')">'+blockBlastPiecePreview(shape)+'<small>'+(disabled?'Использована':blockBlastSelectedSlot===slot?'Выбрана':'Выбрать')+'</small></button>';
+   }).join('');
+   html+='</div>';
+   if(used.length===pieces.length)html+='<div class="blockblast-waiting">Все три фигуры использованы. Ждём, пока друг закончит свой набор.</div>';
+   else if(opponent&&finishedPlayers.includes(opponent.id))html+='<div class="blockblast-waiting">Друг уже закончил. Продолжай, чтобы определить победителя.</div>';
+ }
+ html+='</div>';
+ $('gameArea').innerHTML=html;
+}
+
 function renderBlackWhite(s){
   const players=roomState.players||[];
   const ranking=players.slice().sort((a,b)=>(b.score||0)-(a.score||0));
