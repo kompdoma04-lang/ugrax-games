@@ -2392,7 +2392,7 @@ function renderLobbyDock(){
   const players=roomState.players||[];
   const host=roomState.host===roomState.you;
   const gameName=roomState.game==='lobby'?'Выбираем игру':(labels[roomState.game]?.[0]||'Игра');
-  const roster=players.map(p=>`<span class="lobby-member ${p.id===roomState.you?'is-me':''}"><i class="${p.online?'online':'offline'}"></i>${escapeHtml(p.name)}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}</span>`).join('');
+  const roster=players.map(p=>`<span class="lobby-member ${p.id===roomState.you?'is-me':''}"><i class="${p.online?'online':'offline'}"></i>${escapeHtml(p.name)}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}${p.ready?' · ✓ готов':''}</span>`).join('');
   const canReturn=host&&roomState.game!=='lobby';
   const markup=`
     <div class="lobby-dock-main">
@@ -2412,7 +2412,8 @@ function renderLobbyDock(){
           <button type="button" onclick="sendRoomReaction('❤️')">❤️</button>
           <button type="button" onclick="sendRoomReaction('🤔')">🤔</button>
         </div>
-        \${host&&roomState.game==='lobby'?'<div class="lobby-settings"><span>Видимость комнаты</span><button type="button" class="secondary" onclick="toggleLobbyVisibility()">'+(roomState.is_public===false?'🔒 Закрытая':'🌐 Открытая')+'</button></div>':''}
+        ${roomState.game==='lobby'?'<div class="lobby-settings"><span>Готовность</span><button type="button" class="secondary" onclick="toggleLobbyReady()">'+((roomState.players||[]).find(p=>p.id===roomState.you)?.ready?'✓ Ты готов':'Отметить готовность')+'</button></div>':''}
+        ${host&&roomState.game==='lobby'?'<div class="lobby-settings"><span>Видимость комнаты</span><button type="button" class="secondary" onclick="toggleLobbyVisibility()">'+(roomState.is_public===false?'🔒 Закрытая':'🌐 Открытая')+'</button></div>':''}
       </div>
       <div class="lobby-dock-actions">
         <button class="primary" type="button" onclick="copyInvite()">↗ Пригласить друга</button>
@@ -2430,6 +2431,11 @@ function renderLobbyDock(){
 function sendRoomReaction(emoji){
   if(!roomId||!playerId||!roomState)return;
   action({action:'reaction',emoji});
+}
+function toggleLobbyReady(){
+  if(!roomState||roomState.game!=='lobby')return;
+  const me=(roomState.players||[]).find(p=>p.id===roomState.you);
+  action({action:'lobby_ready',ready:!(me&&me.ready)});
 }
 function toggleLobbyVisibility(){
   if(!roomState||roomState.you!==roomState.host||roomState.game!=='lobby')return;
