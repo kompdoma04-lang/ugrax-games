@@ -1648,6 +1648,36 @@ body{
 }
 </style>
 
+<style id="ugrax-classic-games-ui">
+.classic-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;width:min(100%,560px);aspect-ratio:1;margin:18px auto;padding:7px;border:1px solid #444;border-radius:13px;background:#171717}
+.classic-square{position:relative;display:grid;place-items:center;min-width:0;min-height:0;aspect-ratio:1;border:0;border-radius:2px;padding:0}
+.classic-square.light{background:#d7d7d7;color:#111}.classic-square.dark{background:#575757;color:#fff}
+.classic-square:disabled{opacity:1;cursor:default}.classic-square:not(:disabled):hover{filter:brightness(1.13)}
+.classic-square.selected{outline:3px solid #fff;outline-offset:-3px;z-index:1}
+.classic-square.legal-target:after{content:"";position:absolute;width:25%;height:25%;border-radius:50%;background:#15151588;pointer-events:none}
+.classic-square.legal-target:has(.chess-piece):after{width:88%;height:88%;border:3px solid #111;background:transparent}
+.classic-square.last-move{box-shadow:inset 0 0 0 3px #8f8f8f}
+.chess-piece{position:relative;z-index:1;font-family:"Segoe UI Symbol",serif;font-size:clamp(23px,6.8vw,48px);line-height:1;user-select:none}
+.chess-piece.white{color:#fff;text-shadow:0 1px 2px #111,0 0 3px #111}.chess-piece.black{color:#111;text-shadow:0 1px 1px #fff8}
+.checker-piece{display:grid;place-items:center;width:78%;height:78%;border-radius:50%;font-size:clamp(24px,6vw,43px);line-height:1;box-shadow:inset 0 2px 3px #fff6,inset 0 -4px 5px #0005,0 2px 3px #0008}
+.checker-piece.white{background:linear-gradient(145deg,#fff,#bdbdbd);color:#333;border:2px solid #777}.checker-piece.black{background:linear-gradient(145deg,#555,#111);color:#eee;border:2px solid #888}
+.checker-piece.king{outline:2px solid #ddd;outline-offset:-7px}
+.dots-board{display:grid;width:min(100%,570px);aspect-ratio:1;margin:18px auto;padding:5px;border:1px solid #333;border-radius:12px;background:#111;overflow:hidden}
+.dots-dot{align-self:center;justify-self:center;width:42%;height:42%;border-radius:50%;background:#eee;box-shadow:0 1px 3px #000}
+.dots-line{min-width:0;min-height:0;border:0;border-radius:4px;padding:0;background:#292929}.dots-line:not(:disabled):hover{background:#8c8c8c}
+.dots-line:disabled{opacity:1;cursor:default}.dots-line.drawn{background:#e5e5e5}
+.dots-horizontal{align-self:center;width:100%;height:34%;min-height:5px}.dots-vertical{justify-self:center;width:34%;height:100%;min-width:5px}
+.dots-box{display:grid;place-items:center;min-width:0;min-height:0;background:#161616}.dots-box.claimed{background:#555;box-shadow:inset 0 0 0 1px #777}
+.dots-box b{color:#fff;font-size:clamp(11px,2.4vw,20px)}
+.domino-area{margin:12px 0;padding:13px;border:1px solid #333;border-radius:13px;background:#121212}
+.domino-caption{margin-bottom:10px;color:#a8a8a8;font-size:12px;text-align:center}
+.domino-chain{display:flex;align-items:center;gap:6px;min-height:58px;overflow-x:auto;padding:5px 2px;scrollbar-width:thin}
+.domino-hand{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:12px auto}
+.domino-tile{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:58px;min-height:42px;padding:7px 8px;border:1px solid #666;border-radius:9px;background:linear-gradient(145deg,#f1f1f1,#bfbfbf);color:#101010;font-weight:900;font-size:15px;box-shadow:0 2px 5px #0005;cursor:pointer}
+.domino-tile i{width:1px;height:24px;background:#555}.domino-tile:disabled{opacity:.42;cursor:default}
+.domino-tile.selected{outline:2px solid #fff;outline-offset:3px}.domino-tile.played{flex:0 0 auto;cursor:default}
+@media(max-width:520px){.classic-board{gap:1px;padding:4px}.chess-piece{font-size:clamp(21px,8vw,37px)}.checker-piece{font-size:clamp(22px,7vw,34px)}.domino-hand{gap:6px}.domino-tile{min-width:52px;padding:6px}}
+</style>
 </head>
 <body data-theme-mode="night"><svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
 <symbol id="vg-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
@@ -1698,7 +1728,7 @@ body{
       <div class="hero-core"><b>U</b><small>PLAY TOGETHER</small></div>
       <div class="float-card float-card-one"><span><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-dice"></use></svg></span><b>Твой ход</b><small>Бросай и побеждай</small></div>
       <div class="float-card float-card-two"><span><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>На двоих</b><small>Пригласи друга</small></div>
-      <div class="float-card float-card-three"><span><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brain"></use></svg></span><b>Для компании</b><small><span id="heroGameCount">17</span> игр в каталоге</small></div>
+      <div class="float-card float-card-three"><span><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brain"></use></svg></span><b>Для компании</b><small><span id="heroGameCount">22</span> игр в каталоге</small></div>
       <div class="visual-spark spark-one">✦</div><div class="visual-spark spark-two">✧</div>
     </div>
   </section>
@@ -1708,7 +1738,7 @@ body{
     <div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div>
     <div class="catalog-head-actions">
       <button class="primary lobby-create-button" type="button" onclick="createLobby()">+ Создать лобби</button>
-      <span class="game-count"><b id="gameCatalogTotal">17</b> игр <i>·</i> выбери и начни</span>
+      <span class="game-count"><b id="gameCatalogTotal">22</b> игр <i>·</i> выбери и начни</span>
     </div>
   </div>
   <section class="public-lobbies" id="publicLobbies" aria-live="polite">
@@ -1733,7 +1763,7 @@ body{
         <input id="gameSearch" type="search" placeholder="Найти игру по названию..." autocomplete="off" aria-label="Найти игру по названию или описанию">
         <button id="clearGameSearch" type="button" aria-label="Очистить поиск" title="Очистить поиск" hidden>×</button>
       </label>
-      <span class="catalog-results" id="gameCatalogCount" role="status" aria-live="polite">17 игр</span>
+      <span class="catalog-results" id="gameCatalogCount" role="status" aria-live="polite">22 игры</span>
     </div>
     <div class="catalog-filters" role="group" aria-label="Фильтр игр">
       <button class="catalog-filter is-active" type="button" data-filter="all" aria-pressed="true">Все игры</button>
@@ -1760,6 +1790,11 @@ body{
     <button class="card" data-categories="party" onclick="openGame('colorwheel')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-palette"></use></svg></span><b>Барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
     <button class="card" data-categories="party" onclick="openGame('blackwhite')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-contrast"></use></svg></span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
     <button class="card" data-categories="party" onclick="openGame('monopoly')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Монополия</b><small>2–6 игроков · Покупай участки и собирай аренду</small></button>
+    <button class="card" data-categories="duel" onclick="openGame('chess')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Шахматы</b><small>2 игрока · Шах, мат и рокировка</small></button>
+    <button class="card" data-categories="duel" onclick="openGame('checkers')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-four"></use></svg></span><b>Шашки</b><small>2 игрока · Обязательное взятие и дамки</small></button>
+    <button class="card" data-categories="party duel" onclick="openGame('dominoes')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-four"></use></svg></span><b>Домино</b><small>2–4 игрока · Собирай цепочку костяшек</small></button>
+    <button class="card" data-categories="party duel" onclick="openGame('ludo')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-dice"></use></svg></span><b>Лудо</b><small>2–4 игрока · Гонка к финишу</small></button>
+    <button class="card" data-categories="party duel" onclick="openGame('dots')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Точки и квадраты</b><small>2–4 игрока · Замыкай квадраты линиями</small></button>
     <button class="card" data-categories="duel" onclick="openGame('territory')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-map"></use></svg></span><b>Захват территории</b><small>2 игрока · Рисуй границы и захватывай поле</small></button>
   </section>
   <div class="catalog-empty" id="catalogEmpty" role="status" hidden>
@@ -1953,8 +1988,8 @@ function applyProfileResultPoints(s){
   return change;
 }
 updateProfilePointsDisplay();
-const labels={lobby:['Лобби','Пригласи друзей, а затем выбери игру из каталога.'],ttt:['Крестики-нолики','Собери три символа в ряд.'],rps:['Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['Орёл или решка','Выбери сторону и узнай результат.'],animal:['Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['Магический шар','Задай вопрос и получи случайный ответ.'],memory:['Память','Открывай карточки и находи одинаковые пары.'],reaction:['Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['Мафия','Соберите компанию от 4 до 8 игроков.'],skribbl:['Skribbl.io','2–20 игроков. По очереди выбирайте слово, рисуйте и угадывайте его в чате.'],canvas:['Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['Морской бой','Найди все три корабля соперника.'],colorwheel:['Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],monopoly:['Монополия','2–6 игроков. Покупай участки, строй дома, собирай аренду и управляй городом.'],territory:['Захват территории','Собирай область, замыкай контур и перережь след соперника.']};
-const gameIconIds={lobby:'users',ttt:'grid',rps:'hand',dice:'dice',coin:'coins',animal:'paw',magic:'sparkles',memory:'brain',reaction:'zap',mafia:'user-search',skribbl:'pencil',canvas:'brush',four:'four',battleship:'ship',colorwheel:'palette',blackwhite:'contrast',monopoly:'grid',territory:'map'};
+const labels={lobby:['Лобби','Пригласи друзей, а затем выбери игру из каталога.'],ttt:['Крестики-нолики','Собери три символа в ряд.'],rps:['Камень, ножницы, бумага','Сделай свой выбор одновременно с другом.'],dice:['Кубик','У каждого игрока один бросок от 1 до 12.'],coin:['Орёл или решка','Выбери сторону и узнай результат.'],animal:['Угадай животное','Первый игрок загадывает, второй убирает варианты.'],magic:['Магический шар','Задай вопрос и получи случайный ответ.'],memory:['Память','Открывай карточки и находи одинаковые пары.'],reaction:['Тест реакции','Нажми, когда экран станет зелёным.'],mafia:['Мафия','Соберите компанию от 4 до 8 игроков.'],skribbl:['Skribbl.io','2–20 игроков. По очереди выбирайте слово, рисуйте и угадывайте его в чате.'],canvas:['Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],four:['Четыре в ряд','Соедини четыре фишки в линию.'],battleship:['Морской бой','Найди все три корабля соперника.'],chess:['Шахматы','Классическая партия на двоих. Рокировка, шах и мат.'],checkers:['Шашки','Обязательное взятие и дамки. Для двух игроков.'],dominoes:['Домино','Классическое домино для 2–4 игроков. Соединяй одинаковые числа.'],ludo:['Лудо','Гонка фишек для 2–4 игроков. Первым приведи все фишки домой.'],dots:['Точки и квадраты','Рисуйте линии, замыкайте квадраты и набирайте очки. 2–4 игрока.'],colorwheel:['Барабан','Выбирай цвет или сектор и набирай обычные очки в 10 раундах.'],blackwhite:['Чёрное / Белое','2–3 игрока. Выберите чёрный или белый цвет — за правильный ответ +1 очко.'],monopoly:['Монополия','2–6 игроков. Покупай участки, строй дома, собирай аренду и управляй городом.'],territory:['Захват территории','Собирай область, замыкай контур и перережь след соперника.']};
+const gameIconIds={lobby:'users',ttt:'grid',rps:'hand',dice:'dice',coin:'coins',animal:'paw',magic:'sparkles',memory:'brain',reaction:'zap',mafia:'user-search',skribbl:'pencil',canvas:'brush',four:'four',battleship:'ship',chess:'grid',checkers:'four',dominoes:'four',ludo:'dice',dots:'grid',colorwheel:'palette',blackwhite:'contrast',monopoly:'grid',territory:'map'};
 function svgIcon(name,cls='ui-vector'){
   return '<svg class="'+cls+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-'+name+'"></use></svg>';
 }
@@ -2095,7 +2130,7 @@ function showGamePanel(){
   $('gamePanel').classList.remove('hidden');
   $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
-const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','memory','mafia','skribbl','four','battleship','canvas','blackwhite','colorwheel','monopoly','territory'];
+const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','memory','mafia','skribbl','four','battleship','canvas','blackwhite','colorwheel','monopoly','territory','chess','checkers','dominoes','ludo','dots'];
 function startLobbyGame(game){
   if(!roomId||!playerId||!roomState||roomState.ai_mode){notify('Сначала создай лобби с другом.');return;}
   if(roomState.you!==roomState.host){notify('Выбрать следующую игру может создатель лобби.');return;}
@@ -2133,7 +2168,7 @@ function openGame(game){
     currentGame=game;showGamePanel();
     setGameTitle(game);$('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
-    const aiAllowed=game!=='colorwheel'&&game!=='monopoly'&&game!=='territory'&&game!=='skribbl';
+    const aiAllowed=!['colorwheel','monopoly','territory','skribbl','chess','checkers','dominoes','ludo','dots'].includes(game);
     $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Позови компьютерного соперника или создай комнату для игры с другом.</p>'+ 
       '<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>'+ 
       '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'<button class="secondary" disabled>ИИ недоступен</button>')+ 
@@ -2465,12 +2500,17 @@ function renderRoom(){
   if(currentGame==='colorwheel')renderColorWheel(s);
   if(currentGame==='blackwhite')renderBlackWhite(s);
   if(currentGame==='monopoly')renderMonopoly(s);
+  if(currentGame==='ludo')renderLudo(s);
+  if(currentGame==='chess')renderChess(s);
+  if(currentGame==='checkers')renderCheckers(s);
+  if(currentGame==='dominoes')renderDominoes(s);
+  if(currentGame==='dots')renderDots(s);
   if(currentGame==='territory')renderTerritory(s);
   if(currentGame==='canvas')renderSharedCanvas(s);
 }
 function renderPartyLobby(){
   const count=(roomState.players||[]).length;
-  const min=currentGame==='mafia'?4:(['memory','monopoly','colorwheel'].includes(currentGame)?2:1);
+  const min=currentGame==='mafia'?4:(['memory','monopoly','colorwheel','chess','checkers','dominoes','ludo','dots'].includes(currentGame)?2:1);
   const max=roomState.max_players||8,isHost=roomState.you===roomState.host;
   if(currentGame==='skribbl'){renderSkribblLobby();return;}
   const manualStart=MULTIPLAYER_GAMES.includes(currentGame);
@@ -2869,6 +2909,128 @@ function monopolySpaceDetails(state,index,players){
   if(space.kind==='utility')rentHtml='<div class="mp-rent-table"><div class="mp-rent-row"><span>Одна служба</span><b>×4 от кубиков</b></div><div class="mp-rent-row"><span>Две службы</span><b>×10 от кубиков</b></div></div>';
   return '<section id="mp-inspector" class="mp-inspector"><i class="mp-inspector-band" style="--band-color:'+(colours[space.group]||'#82918d')+'"></i><div class="mp-inspector-content"><div class="mp-inspector-top"><span class="mp-kicker">'+(space.kind==='station'?'ТРАНСПОРТ':space.kind==='utility'?'ИНФРАСТРУКТУРА':space.kind==='card'?'СОБЫТИЕ':'ГОРОДСКАЯ КЛЕТКА')+'</span><span class="mp-owner-state">'+status+'</span></div><h3>'+escapeHtml(space.name)+'</h3><div class="mp-inspector-meta">'+meta.join('')+'</div>'+rentHtml+'<p class="mp-inspector-description">'+description+'</p></div></section>';
 }
+
+let selectedChessCell=null, selectedCheckersCell=null, selectedDominoIndex=null;
+function chessCell(row,col){
+ const s=roomState?.state||{},board=s.board||[];
+ if(roomState.finished||s.turn!==roomState.you)return;
+ const piece=board[row]?.[col],side=s.color_by_player?.[roomState.you];
+ const mine=piece&&(side==='w'?piece===piece.toUpperCase():piece===piece.toLowerCase());
+ if(selectedChessCell){
+  const from=selectedChessCell;
+  const legal=(s.legal_moves||[]).some(m=>m.from[0]===from[0]&&m.from[1]===from[1]&&m.to[0]===row&&m.to[1]===col);
+  if(legal){selectedChessCell=null;action({action:'chess_move',from,to:[row,col]});return;}
+ }
+ selectedChessCell=mine?[row,col]:null;renderChess(s);
+}
+function renderChess(s){
+ const board=s.board||[],legal=s.legal_moves||[],me=roomState.you,myTurn=s.turn===me&&!roomState.finished;
+ if(!myTurn)selectedChessCell=null;
+ const side=s.color_by_player?.[me]==='w'?'белыми':'чёрными';
+ const current=(roomState.players||[]).find(p=>p.id===s.turn);
+ const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+ let html='<div class="notice">'+(roomState.finished?'Партия завершена.':myTurn?'Твой ход. Ты играешь '+side+'.':'Ходит '+escapeHtml(current?.name||'соперник')+'.')+(s.check?' Шах!':'')+'</div><div class="classic-board chess-board" role="grid" aria-label="Шахматная доска">';
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const p=board[r]?.[c],light=(r+c)%2===0;
+  const selected=selectedChessCell&&selectedChessCell[0]===r&&selectedChessCell[1]===c;
+  const target=selectedChessCell&&legal.some(m=>m.from[0]===selectedChessCell[0]&&m.from[1]===selectedChessCell[1]&&m.to[0]===r&&m.to[1]===c);
+  const last=s.last_move&&(s.last_move.from[0]===r&&s.last_move.from[1]===c||s.last_move.to[0]===r&&s.last_move.to[1]===c);
+  html+='<button type="button" class="classic-square chess-square '+(light?'light':'dark')+(selected?' selected':'')+(target?' legal-target':'')+(last?' last-move':'')+'" onclick="chessCell('+r+','+c+')" '+(!myTurn?'disabled':'')+' aria-label="Клетка '+String.fromCharCode(97+c)+(8-r)+'">'+(p?'<span class="chess-piece '+(p===p.toUpperCase()?'white':'black')+'">'+glyph[p]+'</span>':'')+'</button>';
+ }
+ html+='</div><div class="notice">Правила: обычные ходы, взятия, рокировка, взятие на проходе и превращение пешки в ферзя.</div>';
+ html+=renderEnd(s);$('gameArea').innerHTML=html;
+}
+function checkersCell(row,col){
+ const s=roomState?.state||{},board=s.board||[];
+ if(roomState.finished||s.turn!==roomState.you)return;
+ const piece=board[row]?.[col],side=s.side_by_player?.[roomState.you],mine=piece&&piece.toLowerCase()===side;
+ if(selectedCheckersCell){
+  const from=selectedCheckersCell;
+  const legal=(s.legal_moves||[]).some(m=>m.from[0]===from[0]&&m.from[1]===from[1]&&m.to[0]===row&&m.to[1]===col);
+  if(legal){selectedCheckersCell=null;action({action:'checkers_move',from,to:[row,col]});return;}
+ }
+ if(mine){
+  if(s.forced_piece&&(s.forced_piece[0]!==row||s.forced_piece[1]!==col)){notify('Продолжай взятие той же шашкой.');return;}
+  selectedCheckersCell=[row,col];
+ }else selectedCheckersCell=null;
+ renderCheckers(s);
+}
+function renderCheckers(s){
+ const board=s.board||[],legal=s.legal_moves||[],myTurn=s.turn===roomState.you&&!roomState.finished;
+ if(!myTurn)selectedCheckersCell=null;
+ const current=(roomState.players||[]).find(p=>p.id===s.turn);
+ let html='<div class="notice">'+(roomState.finished?'Партия завершена.':myTurn?'Твой ход. '+(s.forced_piece?'Продолжай серию взятий той же шашкой.':'Выбери шашку или клетку для хода.'):'Ходит '+escapeHtml(current?.name||'соперник')+'.')+'</div><div class="classic-board checkers-board" role="grid" aria-label="Доска для шашек">';
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const dark=(r+c)%2===1,p=board[r]?.[c];
+  const selected=selectedCheckersCell&&selectedCheckersCell[0]===r&&selectedCheckersCell[1]===c;
+  const target=selectedCheckersCell&&legal.some(m=>m.from[0]===selectedCheckersCell[0]&&m.from[1]===selectedCheckersCell[1]&&m.to[0]===r&&m.to[1]===c);
+  html+='<button type="button" class="classic-square checkers-square '+(dark?'dark':'light')+(selected?' selected':'')+(target?' legal-target':'')+'" onclick="checkersCell('+r+','+c+')" '+(!myTurn||!dark?'disabled':'')+'>'+(p?'<span class="checker-piece '+(p.toLowerCase()==='w'?'white':'black')+' '+(p===p.toUpperCase()?'king':'')+'">'+(p===p.toUpperCase()?'♛':'●')+'</span>':'')+'</button>';
+ }
+ html+='</div><div class="notice">Бить обязательно. После взятия продолжай ход той же шашкой, если доступно новое взятие. На последней линии шашка становится дамкой.</div>';
+ html+=renderEnd(s);$('gameArea').innerHTML=html;
+}
+function dotsLine(orientation,row,col){
+ if(roomState?.finished||roomState?.state?.turn!==roomState?.you)return;
+ action({action:'dots_line',orientation,row,col});
+}
+function renderDots(s){
+ const rows=s.rows||5,cols=s.cols||5,lines=new Set(s.lines||[]),boxes=s.boxes||{};
+ const players=roomState.players||[],order=s.order||players.map(p=>p.id),myTurn=s.turn===roomState.you&&!roomState.finished;
+ const current=players.find(p=>p.id===s.turn);
+ const scores=order.map((id,i)=>'<span class="score-chip">'+escapeHtml(players.find(p=>p.id===id)?.name||'Игрок '+(i+1))+': <b>'+(s.scores?.[id]||0)+'</b></span>').join('');
+ let html='<div class="notice">'+(roomState.finished?'Партия завершена.':myTurn?'Твой ход. Нажми на свободную линию.':'Ходит '+escapeHtml(current?.name||'соперник')+'.')+'</div><div class="scoreboard">'+scores+'</div><div class="dots-board" style="grid-template-columns:repeat('+(cols*2+1)+',minmax(0,1fr))" aria-label="Поле точек и квадратов">';
+ for(let r=0;r<rows*2+1;r++)for(let c=0;c<cols*2+1;c++){
+  if(r%2===0&&c%2===0){html+='<span class="dots-dot"></span>';continue;}
+  if(r%2===0){
+   const rr=r/2,cc=(c-1)/2,key='h:'+rr+':'+cc,drawn=lines.has(key);
+   html+='<button type="button" class="dots-line dots-horizontal '+(drawn?'drawn':'')+'" onclick="dotsLine(\'h\','+rr+','+cc+')" '+(!myTurn||drawn?'disabled':'')+' aria-label="Горизонтальная линия"></button>';continue;
+  }
+  if(c%2===0){
+   const rr=(r-1)/2,cc=c/2,key='v:'+rr+':'+cc,drawn=lines.has(key);
+   html+='<button type="button" class="dots-line dots-vertical '+(drawn?'drawn':'')+'" onclick="dotsLine(\'v\','+rr+','+cc+')" '+(!myTurn||drawn?'disabled':'')+' aria-label="Вертикальная линия"></button>';continue;
+  }
+  const owner=boxes[((r-1)/2)+':'+((c-1)/2)],seat=order.indexOf(owner);
+  html+='<div class="dots-box '+(owner?'claimed':'')+'" '+(owner?'style="--dots-seat:'+seat+'"':'')+'>'+(owner?'<b>'+(seat+1)+'</b>':'')+'</div>';
+ }
+ html+='</div><div class="notice">Замкнул квадрат — получи очко и дополнительный ход. Побеждает тот, кто закроет больше квадратов.</div>';
+ html+=renderEnd(s);$('gameArea').innerHTML=html;
+}
+function dominoCanPlace(tile,s){
+ if(!Array.isArray(tile))return false;
+ if(!(s.board||[]).length)return Array.isArray(s.my_opening_tile)&&tile[0]===s.my_opening_tile[0]&&tile[1]===s.my_opening_tile[1];
+ return tile.includes(s.left_end)||tile.includes(s.right_end);
+}
+function dominoSelect(index){
+ const s=roomState?.state||{},hand=s.my_hand||[];
+ if(roomState.finished||s.turn!==roomState.you||!hand[index])return;
+ const tile=hand[index],board=s.board||[];
+ if(!dominoCanPlace(tile,s)){notify('Эта костяшка сейчас не подходит.');return;}
+ if(!board.length){selectedDominoIndex=null;action({action:'domino_play',index,side:'right'});return;}
+ const canLeft=tile.includes(s.left_end),canRight=tile.includes(s.right_end);
+ if(canLeft&&canRight){selectedDominoIndex=index;renderDominoes(s);return;}
+ selectedDominoIndex=null;action({action:'domino_play',index,side:canLeft?'left':'right'});
+}
+function dominoPlaySide(side){
+ if(selectedDominoIndex===null)return;
+ const index=selectedDominoIndex;selectedDominoIndex=null;
+ action({action:'domino_play',index,side});
+}
+function renderDominoes(s){
+ const players=roomState.players||[],order=s.order||players.map(p=>p.id),hand=s.my_hand||[],board=s.board||[];
+ const myTurn=s.turn===roomState.you&&!roomState.finished;
+ if(!myTurn)selectedDominoIndex=null;
+ const current=players.find(p=>p.id===s.turn),canPlay=hand.some(tile=>dominoCanPlace(tile,s));
+ const counts=order.map((id,i)=>'<span class="score-chip">'+escapeHtml(players.find(p=>p.id===id)?.name||'Игрок '+(i+1))+': <b>'+(s.hand_counts?.[id]??0)+'</b></span>').join('');
+ const tileHtml=(tile,idx,disabled)=>'<button type="button" class="domino-tile '+(selectedDominoIndex===idx?'selected':'')+'" onclick="dominoSelect('+idx+')" '+(disabled?'disabled':'')+'><span>'+tile[0]+'</span><i></i><span>'+tile[1]+'</span></button>';
+ let html='<div class="notice">'+(roomState.finished?'Партия завершена.':myTurn?'Твой ход. Выложи подходящую костяшку.':'Ходит '+escapeHtml(current?.name||'соперник')+'.')+'</div><div class="scoreboard">'+counts+'</div>';
+ html+='<div class="domino-area"><div class="domino-caption">Цепочка на столе · осталось в базаре: '+(s.draw_count||0)+'</div><div class="domino-chain">'+(board.length?board.map(tile=>'<div class="domino-tile played"><span>'+tile[0]+'</span><i></i><span>'+tile[1]+'</span></div>').join(''):'<span class="muted">Первый игрок выкладывает старший дубль.</span>')+'</div></div>';
+ html+='<div class="notice">Твоя рука · '+hand.length+' костяшек</div><div class="domino-hand">'+hand.map((tile,idx)=>tileHtml(tile,idx,!myTurn||!dominoCanPlace(tile,s))).join('')+'</div>';
+ if(selectedDominoIndex!==null)html+='<div class="choices"><button class="secondary" onclick="dominoPlaySide(\'left\')">Положить слева</button><button class="primary" onclick="dominoPlaySide(\'right\')">Положить справа</button><button class="ghost" onclick="selectedDominoIndex=null;renderDominoes(roomState.state)">Отмена</button></div>';
+ if(myTurn&&!canPlay&&s.draw_count>0)html+='<div class="choices"><button class="primary" onclick="action({action:\'domino_draw\'})">Взять костяшку</button></div>';
+ if(myTurn&&!canPlay&&s.draw_count===0)html+='<div class="choices"><button class="secondary" onclick="action({action:\'domino_pass\'})">Пас</button></div>';
+ html+=renderEnd(s);$('gameArea').innerHTML=html;
+}
+
 function renderMonopoly(state){
   latestMonopolyState=state;
   const players=Array.isArray(roomState.players)?roomState.players:[];
