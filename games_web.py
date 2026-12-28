@@ -2747,6 +2747,8 @@ async def _handle_create(ws, data, name):
         for existing_room in tuple(ROOMS.values()):
             if (
                 existing_room.get("owner_client_id") != client_id
+                or existing_room.get("game") != game
+                or bool(existing_room.get("solo_mode")) != solo_mode
                 or existing_room.get("finished")
                 or _now() - existing_room.get("last_active", existing_room.get("created", 0)) > ROOM_TTL
             ):
