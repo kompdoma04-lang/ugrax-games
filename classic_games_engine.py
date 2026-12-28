@@ -615,6 +615,19 @@ def choose_chess_move(state: dict, player_id: str):
         center_distance = abs(target_col - 3.5) + abs(target_row - 3.5)
         bonus = 0
 
+        # Give each match personality a recognizable first response to 1.e4.
+        # All listed moves are legal from the normal starting position.
+        if not moving_white and int(position.get("fullmove_number", 1)) == 1:
+            opening_moves = {
+                "development": ((0, 6), (2, 5)),  # Nf6
+                "central": ((1, 3), (3, 3)),      # d5
+                "aggressive": ((1, 2), (3, 2)),   # c5
+                "flank": ((1, 6), (2, 6)),        # g6
+                "solid": ((1, 4), (2, 4)),        # e6
+            }
+            if (tuple(fr), tuple(to)) == opening_moves.get(style):
+                bonus += 360
+
         if style == "development":
             if kind in {"n", "b"} and fr[0] == home_row and target_row != home_row:
                 bonus += 82
@@ -670,6 +683,24 @@ def choose_chess_move(state: dict, player_id: str):
     quick.sort(key=lambda item: item[0], reverse=True)
     # A wider candidate set lets different styles choose genuinely different plans.
     candidates = quick[:18]
+    if not moving_white and int(state.get("fullmove_number", 1)) == 1:
+        opening_moves = {
+            "development": ((0, 6), (2, 5)),
+            "central": ((1, 3), (3, 3)),
+            "aggressive": ((1, 2), (3, 2)),
+            "flank": ((1, 6), (2, 6)),
+            "solid": ((1, 4), (2, 4)),
+        }
+        preferred = opening_moves.get(style)
+        preferred_item = next(
+            (
+                item for item in quick
+                if (tuple(item[1]["from"]), tuple(item[1]["to"])) == preferred
+            ),
+            None,
+        )
+        if preferred_item is not None and preferred_item not in candidates:
+            candidates.append(preferred_item)
     evaluated = []
 
     for static_score, move, child in candidates:
