@@ -1689,6 +1689,20 @@ body{
 .domino-tile.selected{outline:2px solid #fff;outline-offset:3px}.domino-tile.played{flex:0 0 auto;cursor:default}
 @media(max-width:520px){.classic-board{gap:1px;padding:4px}.chess-piece{font-size:clamp(21px,8vw,37px)}.checker-piece{font-size:clamp(22px,7vw,34px)}.domino-hand{gap:6px}.domino-tile{min-width:52px;padding:6px}}
 </style>
+<style id="ugrax-battleship-real-ships">
+/* One continuous top-down ship silhouette per vessel, spanning its occupied cells. */
+.sea-grid{position:relative}
+.sea-grid>.sea-cell{position:relative;z-index:1}
+.sea-grid>.sea-cell.hit{z-index:3}
+.sea-grid>.sea-cell.placement-preview,.sea-grid>.sea-cell.placement-preview-invalid{z-index:4}
+.sea-grid>.sea-ship-overlay{display:block;align-self:stretch;justify-self:stretch;width:100%;height:100%;min-width:0;min-height:0;overflow:visible;pointer-events:none;z-index:2;filter:drop-shadow(0 3px 4px #000b)}
+.sea-ship-hull{fill:#173c57;stroke:#d9f3ff;stroke-width:3.5;stroke-linejoin:round}
+.sea-ship-deck{fill:#5798bd;stroke:#b8e4fb;stroke-width:2.2;stroke-linejoin:round}
+.sea-ship-rail{fill:none;stroke:#d9f4ff;stroke-width:2;stroke-linecap:round;opacity:.85}
+.sea-ship-cabin{fill:#dff3ff;stroke:#17415e;stroke-width:2.5}
+.sea-ship-window{fill:#285774}
+.sea-ship-turret{fill:#e6f7ff;stroke:#1c4968;stroke-width:2}
+</style>
 </head>
 <body data-theme-mode="night"><svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
 <symbol id="vg-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
@@ -3447,10 +3461,32 @@ function battleshipShipPartMap(placements){
   });
   return parts;
 }
-function battleshipShipMarkup(part){
-  return part
-    ? '<span class="sea-ship-piece '+part.axis+' '+part.part+'" aria-hidden="true"><i></i></span>'
-    : '<span class="sea-cell-mark">🚢</span>';
+function battleshipShipOverlayMarkup(placements){
+  let html='';
+  (Array.isArray(placements)?placements:[]).forEach(raw=>{
+    const cells=(Array.isArray(raw)?raw:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<25).sort((a,b)=>a-b);
+    if(!cells.length)return;
+    const length=cells.length;
+    const vertical=length>1&&cells[1]-cells[0]===5;
+    const start=cells[0],row=Math.floor(start/5)+1,col=start%5+1;
+    const width=length*100;
+    const hull=length===1
+      ? 'M 5 50 L 25 13 Q 30 8 39 8 H 75 Q 95 8 95 50 Q 95 92 75 92 H 39 Q 30 92 25 87 Z'
+      : `M 3 50 L 31 12 Q 36 7 45 7 H ${width-28} Q ${width-7} 7 ${width-7} 28 V 72 Q ${width-7} 93 ${width-28} 93 H 45 Q 36 93 31 88 Z`;
+    const deck=length===1
+      ? 'M 27 50 L 41 19 H 72 Q 84 19 84 37 V 63 Q 84 81 72 81 H 41 Z'
+      : `M 29 50 L 43 19 H ${width-36} Q ${width-18} 19 ${width-18} 37 V 63 Q ${width-18} 81 ${width-36} 81 H 43 Z`;
+    const cabinWidth=length===1?18:28;
+    const cabinHeight=length===1?25:30;
+    const cabinX=width/2-cabinWidth/2;
+    const cabinY=50-cabinHeight/2;
+    const viewBox=vertical?`0 0 100 ${width}`:`0 0 ${width} 100`;
+    const transform=vertical?'transform="translate(100 0) rotate(90)"':'';
+    const column=vertical?String(col):`${col} / span ${length}`;
+    const gridRow=vertical?`${row} / span ${length}`:String(row);
+    html+=`<svg class="sea-ship-overlay ${vertical?'vertical':'horizontal'} ${length===1?'single':''}" role="img" aria-label="Корабль длиной ${length}" viewBox="${viewBox}" preserveAspectRatio="none" style="grid-column:${column};grid-row:${gridRow}"><g ${transform}><path class="sea-ship-hull" d="${hull}"/><path class="sea-ship-deck" d="${deck}"/><path class="sea-ship-rail" d="M ${length===1?38:45} 25 H ${width-(length===1?38:45)} M ${length===1?38:45} 75 H ${width-(length===1?38:45)}"/><rect class="sea-ship-cabin" x="${cabinX}" y="${cabinY}" width="${cabinWidth}" height="${cabinHeight}" rx="5"/><rect class="sea-ship-window" x="${cabinX+5}" y="${cabinY+5}" width="${cabinWidth-10}" height="7" rx="2"/><circle class="sea-ship-turret" cx="${length===1?50:Math.max(58,width*.25)}" cy="50" r="${length===1?5:7}"/><circle class="sea-ship-turret" cx="${length===1?50:Math.min(width-58,width*.75)}" cy="50" r="${length===1?3:5}"/></g></svg>`;
+  });
+  return html;
 }
 function battleshipPlace(index){
   const s=roomState?.state||{};
@@ -3496,8 +3532,9 @@ function renderBattleship(s){
     html+='<div class="sea-grid sea-placement-grid" onmouseleave="battleshipClearPreview()">';
     for(let i=0;i<25;i++){
       const occupied=ships.has(i);
-      html+=`<button type="button" class="sea-cell ${occupied?'ship':'water'}" data-sea-cell="${i}" aria-label="Ряд ${Math.floor(i/5)+1}, столбец ${i%5+1}${occupied?', корабль':''}" onmouseenter="battleshipPreview(${i})" onclick="battleshipPlace(${i})" ${ready||!selectedLength?'disabled':''}>${occupied?battleshipShipMarkup(shipParts.get(i)):''}</button>`;
+      html+=`<button type="button" class="sea-cell ${occupied?'ship':'water'}" style="grid-column:${i%5+1};grid-row:${Math.floor(i/5)+1}" data-sea-cell="${i}" aria-label="Ряд ${Math.floor(i/5)+1}, столбец ${i%5+1}${occupied?', корабль':''}" onmouseenter="battleshipPreview(${i})" onclick="battleshipPlace(${i})" ${ready||!selectedLength?'disabled':''}></button>`;
     }
+    html+=battleshipShipOverlayMarkup(placements);
     html+='</div><div class="sea-legend"><span>Голубой — корабль</span><span>Подсветка — выбранное место</span><span>Красный — место занято или выходит за край</span></div><div class="sea-placement-actions">';
     html+=`<button class="secondary" onclick="battleshipUndo()" ${ready||!placements.length?'disabled':''}>↶ Отменить последний</button>`;
     html+=`<button class="primary" onclick="battleshipReady()" ${ready||placements.length!==3?'disabled':''}>✓ Готов к бою</button></div><div class="party-roster">${status}</div></div>`;
@@ -3533,10 +3570,11 @@ function renderBattleship(s){
     const mark=state==='hit'
       ? (incomingSunk.has(i)?'<span class="sea-sunk-mark">⚓</span>':'<span class="'+(recent?'sea-hit-burst':'sea-hit-mark')+'">✖</span>')
       : state==='miss' ? '<span class="sea-miss-mark">•</span>'
-      : state==='ship' ? battleshipShipMarkup(ownShipParts.get(i)) : '';
+      : '';
     const title=state==='hit'?'Попадание по твоему кораблю':state==='miss'?'Соперник промахнулся':state==='ship'?'Твой корабль':'Море';
-    html+=`<button class="sea-cell ${state} ${recent?'sea-shot-impact':''}" disabled title="${title}">${mark}</button>`;
+    html+=`<button class="sea-cell ${state} ${recent?'sea-shot-impact':''}" style="grid-column:${i%5+1};grid-row:${Math.floor(i/5)+1}" disabled title="${title}">${mark}</button>`;
   }
+  html+=battleshipShipOverlayMarkup(s.my_ship_groups||s.my_placements||[]);
   html+='</div><div class="sea-board-foot"><span>Попадания по тебе: '+hitsReceived+'/6</span></div></section>';
   html+='<section class="sea-board-card"><div class="sea-board-top"><h3>🎯 Поле соперника</h3><span class="sea-board-tag">АТАКА</span></div><div class="sea-grid">';
   for(let i=0;i<25;i++){
