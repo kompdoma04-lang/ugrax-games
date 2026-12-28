@@ -4250,6 +4250,11 @@ function blockBlastMoveDrag(event){
  if(!cell||!boardEl||!boardEl.contains(cell)){
    blockBlastClearPreview();
    blockBlastDrag.row=null;blockBlastDrag.col=null;blockBlastDrag.valid=false;
+   const now=Date.now();
+   if(now-blockBlastLastDragSentAt>75){
+    blockBlastLastDragSentAt=now;
+    action({action:'blockblast_drag',phase:'move',slot:blockBlastDrag.slot,row:null,col:null});
+   }
    return;
  }
  const index=Array.prototype.indexOf.call(boardEl.children,cell);
@@ -4341,7 +4346,7 @@ function renderBlockBlast(s){
  if(roomState.finished){
    html+='<div class="blockblast-result-scores">'+players.map(p=>'<div class="blockblast-score"><b>'+escapeHtml(p.name)+'</b><strong>'+((scores[p.id]||0).toLocaleString('ru-RU'))+' очков</strong></div>').join('')+'</div>'+renderEnd(s);
  }else if(finished){
-   html+='<div class="blockblast-waiting">Твоя доска заполнена. Друг продолжает игру, пока не закончит свою партию.</div>';
+   html+='<div class="blockblast-waiting">На общем поле больше нет доступных ходов.</div>';
  }else{
    html+='<div class="blockblast-help">'+(remoteDrags.length?escapeHtml((opponent?.name||'Друг')+' держит фигурку и показывает место установки.'):'Поле и набор фигур общие для вас обоих. Зажми фигурку и веди её на поле.')+' Когда линия заполнится, подсветится целиком.</div><div class="blockblast-tray">';
    html+=pieces.map((shapeId,slot)=>{
@@ -4352,8 +4357,8 @@ function renderBlockBlast(s){
      return '<button type="button" class="blockblast-piece" '+(disabled?'disabled':'')+' onpointerdown="blockBlastStartDrag(event,'+slot+')">'+blockBlastPiecePreview(shape)+'<small>'+label+'</small></button>';
    }).join('');
    html+='</div>';
-   if(used.length===pieces.length)html+='<div class="blockblast-waiting">Набор готов. Ты уже можешь продолжать — друг играет независимо.</div>';
-   else if(opponent&&finishedPlayers.includes(opponent.id))html+='<div class="blockblast-waiting">Друг уже закончил. Продолжай, чтобы определить победителя.</div>';
+   if(used.length===pieces.length)html+='<div class="blockblast-waiting">Все три фигурки использованы. Ждём следующий общий набор.</div>';
+   else if(opponent&&finishedPlayers.includes(opponent.id))html+='<div class="blockblast-waiting"></div>';
  }
  html+='</div>';
  $('gameArea').innerHTML=html;
