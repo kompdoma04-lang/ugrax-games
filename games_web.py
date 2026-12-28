@@ -926,7 +926,9 @@ def _blockblast_finish_match(room):
     state = room["state"]
     players = [player for player in room["players"] if not player.get("bot")]
     ranked = sorted(players, key=lambda player: state["scores"].get(player["id"], 0), reverse=True)
-    if not ranked:
+    if room.get("solo_mode") and ranked:
+        _set_result(room, ranked[0]["id"], text=f'Игра окончена! Твой результат: {state["scores"].get(ranked[0]["id"], 0)} очков.')
+    elif not ranked:
         _set_result(room, draw=True, text="Партия завершена.")
     elif len(ranked) < 2 or state["scores"].get(ranked[0]["id"], 0) == state["scores"].get(ranked[-1]["id"], 0):
         _set_result(room, draw=True, text="Ничья! Очки игроков совпали.")
@@ -965,8 +967,9 @@ def _blockblast_advance(room, player_id):
 
 def _start_blockblast(room):
     player_ids = [player["id"] for player in room["players"] if not player.get("bot")]
-    if len(player_ids) != 2:
-        return "Для Block Blast нужны ровно два игрока."
+    expected_players = 1 if room.get("solo_mode") else 2
+    if len(player_ids) != expected_players:
+        return "Для одиночного Block Blast нужен один игрок." if expected_players == 1 else "Для Block Blast нужны ровно два игрока."
     room["state"] = _initial_game_state("blockblast")
     state = room["state"]
     first_pieces = [secrets.randbelow(len(BLOCKBLAST_SHAPES)) for _ in range(3)]
@@ -2672,6 +2675,7 @@ async def _handle_create(ws, data, name):
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
     vs_ai = bool(data.get("vs_ai"))
+    solo_mode = bool(data.get("solo")) and game == "blockblast"
     if vs_ai and game in ({"colorwheel", "ludo", "monopoly", "territory", "lobby", "skribbl"} | (CLASSIC_GAMES - {"chess"})):
         await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
         return None
@@ -2711,13 +2715,22 @@ async def _handle_create(ws, data, name):
                 return current_room["id"], owner_id
 
     room = _new_room(game)
+    if solo_mode:
+        room["solo_mode"] = True
+        room["max_players"] = 1
+        room["is_public"] = False
     pid = _new_id(12)
     room["host"] = pid
     room["owner_client_id"] = client_id
     room["owner_player_id"] = pid
     room["players"].append({"id": pid, "name": name[:32] or "Игрок 1", "ws": ws, "bot": False})
 
-    if vs_ai:
+    if solo_mode:
+        error = _start_blockblast(room)
+        if error:
+            await _send(ws, {"type": "error", "message": error})
+            return None
+    elif vs_ai:
         room["ai_mode"] = True
         room["ai_difficulty"] = "hard" if game in {"ttt", "chess"} else str(data.get("ai_difficulty", "medium"))
         if room["ai_difficulty"] not in {"easy", "medium", "hard"}:
