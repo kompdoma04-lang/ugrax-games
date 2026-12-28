@@ -1997,7 +1997,7 @@ body:has(#gameStage.game-active) #hero{display:none!important}
     <button class="card" data-categories="party duel" onclick="openGame('ludo')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-dice"></use></svg></span><b>Гонка фишек</b><small>2–4 игрока · Приведи все фишки к финишу</small></button>
     <button class="card" data-categories="party duel" onclick="openGame('dots')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Точки и квадраты</b><small>2–4 игрока · Замыкай квадраты линиями</small></button>
     <button class="card" data-categories="duel" onclick="openGame('territory')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-map"></use></svg></span><b>Захват территории</b><small>2 игрока · Замыкай контуры и захватывай поле</small></button>
-    <button class="card" data-categories="duel" onclick="openGame('blockblast')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Block Blast</b><small>2 игрока · Одинаковые фигуры, разные поля</small></button>
+    <button class="card" data-categories="duel" onclick="openGame('blockblast')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Block Blast</b><small>Один или 2 игрока · Собирай линии на поле 8×8</small></button>
   </section>
   <div class="catalog-empty" id="catalogEmpty" role="status" hidden>
     <b>Игры не найдены</b>
@@ -4405,10 +4405,13 @@ function renderBlockBlast(s){
  const opponent=players.find(p=>p.id!==mine);
  const scores=s.scores||{};
  const finishedPlayers=s.finished_players||[];
- const scoreHtml='<div class="blockblast-scoreboard">'+players.map(p=>{
-   const status=finishedPlayers.includes(p.id)?'Партия завершена':'В игре';
-   return '<div class="blockblast-score"><b>'+escapeHtml(p.name)+(p.id===mine?' · ТЫ':'')+'</b><small>'+status+'</small><strong>'+((scores[p.id]||0).toLocaleString('ru-RU'))+'</strong></div>';
- }).join('')+'</div>';
+ const soloMode=players.length===1&&!s.shared_board;
+ const scoreHtml=soloMode
+   ?'<div class="blockblast-scoreboard"><div class="blockblast-score"><b>ТВОЙ СЧЁТ</b><small>Личная игра</small><strong>'+((scores[mine]||0).toLocaleString('ru-RU'))+'</strong></div></div>'
+   :'<div class="blockblast-scoreboard">'+players.map(p=>{
+     const status=finishedPlayers.includes(p.id)?'Партия завершена':'В игре';
+     return '<div class="blockblast-score"><b>'+escapeHtml(p.name)+(p.id===mine?' · ТЫ':'')+'</b><small>'+status+'</small><strong>'+((scores[p.id]||0).toLocaleString('ru-RU'))+'</strong></div>';
+   }).join('')+'</div>';
  const board=(s.boards||{})[mine]||Array(64).fill(0);
  const finished=finishedPlayers.includes(mine);
  const used=(s.used||{})[mine]||[];
@@ -4443,7 +4446,7 @@ function renderBlockBlast(s){
  }else if(finished){
    html+='<div class="blockblast-waiting">На общем поле больше нет доступных ходов.</div>';
  }else{
-   html+='<div class="blockblast-help">'+(remoteDrags.length?escapeHtml((opponent?.name||'Друг')+' держит фигурку и показывает место установки.'):'Поле и набор фигур общие для вас обоих. Зажми фигурку и веди её на поле.')+' Когда линия заполнится, подсветится целиком.</div><div class="blockblast-tray">';
+   html+='<div class="blockblast-help">'+(soloMode?'Расставляй фигуры, заполняй линии и набирай как можно больше очков. Зажми фигурку и веди её на поле.':(remoteDrags.length?escapeHtml((opponent?.name||'Друг')+' держит фигурку и показывает место установки.'):'Поле и набор фигур общие для вас обоих. Зажми фигурку и веди её на поле.'))+' Когда линия заполнится, подсветится целиком.</div><div class="blockblast-tray">';
    html+=pieces.map((shapeId,slot)=>{
      const shape=BLOCKBLAST_SHAPES[shapeId]||[];
      const heldByFriend=remoteDrags.some(d=>d.slot===slot);
