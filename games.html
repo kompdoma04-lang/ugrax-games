@@ -4291,7 +4291,7 @@ function renderBlockBlast(s){
    html+=pieces.map((shapeId,slot)=>{
      const shape=BLOCKBLAST_SHAPES[shapeId]||[];
      const disabled=used.includes(slot);
-     return '<button type="button" class="blockblast-piece '+(blockBlastSelectedSlot===slot?'selected':'')+'" '+(disabled?'disabled':'')+' onpointerdown="blockBlastStartDrag(event,'+slot+')" onclick="blockBlastSelect('+slot+')">'+blockBlastPiecePreview(shape)+'<small>'+(disabled?'Использована':blockBlastSelectedSlot===slot?'Взята':'Зажми и перетащи')+'</small></button>';
+     return '<button type="button" class="blockblast-piece" '+(disabled?'disabled':'')+' onpointerdown="blockBlastStartDrag(event,'+slot+')">'+blockBlastPiecePreview(shape)+'<small>'+(disabled?'Использована':'Зажми и веди пальцем')+'</small></button>';
    }).join('');
    html+='</div>';
    if(used.length===pieces.length)html+='<div class="blockblast-waiting">Набор готов. Ты уже можешь продолжать — друг играет независимо.</div>';
