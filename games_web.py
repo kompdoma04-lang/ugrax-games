@@ -3864,6 +3864,22 @@ async def games_websocket(request):
                     current_room, current_player = created
                 continue
             if action == "join":
+                active_room = ROOMS.get(current_room) if current_room else None
+                active_player = _player(active_room, current_player) if active_room and current_player else None
+                if active_player and active_player.get("ws") is ws:
+                    requested_room = str(data.get("room", "")).strip().upper()
+                    if requested_room != current_room:
+                        await _send(ws, {
+                            "type": "error",
+                            "message": f"Ты уже находишься в комнате {current_room}. Выйди из неё перед входом в другую.",
+                        })
+                    else:
+                        await _send(ws, {
+                            "type": "joined", "room": current_room,
+                            "you": current_player, "game": active_room["game"],
+                        })
+                        await _send(ws, _safe_state(active_room, current_player))
+                    continue
                 joined = await _handle_join(ws, data, name)
                 if joined:
                     current_room, current_player = joined
@@ -3920,8 +3936,13 @@ async def games_websocket(request):
                 await _send(ws, {"type": "magic_ball_result", "answer": secrets.choice(MAGIC_ANSWERS)})
                 continue
             if current_room and current_player and current_room in ROOMS:
-                room = ROOMS[current_room]
-                lock = ROOM_LOCKS[current_room]
+                room = ROOMS.get(current_room)
+                lock = ROOM_LOCKS.get(current_room)
+                if room is None or lock is None:
+                    current_room = None
+                    current_player = None
+                    await _send(ws, {"type": "error", "message": "Комната уже закрыта. Создай новую или войди по актуальному коду."})
+                    continue
                 async with lock:
                     player = _player(room, current_player)
                     if player is None or player.get("ws") is not ws:
@@ -4048,12 +4069,23 @@ async def games_websocket(request):
         elif msg.type == WSMsgType.ERROR:
             break
 
-    if current_room and current_room in ROOMS:
-        player = _player(ROOMS[current_room], current_player)
-        if player and player.get("ws") is ws:
-            player["ws"] = None
-            ROOMS[current_room]["last_active"] = _now()
-            await _broadcast(ROOMS[current_room])
+    if current_room:
+        room_id = current_room
+        room = ROOMS.get(room_id)
+        lock = ROOM_LOCKS.get(room_id)
+        changed = False
+        if room is not None and lock is not None:
+            async with lock:
+                # A reconnect or room cleanup may have replaced this room while
+                # the socket was closing. Only detach this exact live session.
+                current_room_state = ROOMS.get(room_id)
+                player = _player(current_room_state, current_player) if current_room_state is room else None
+                if player and player.get("ws") is ws:
+                    player["ws"] = None
+                    room["last_active"] = _now()
+                    changed = True
+            if changed and ROOMS.get(room_id) is room:
+                await _broadcast(room)
     return ws
 
 
