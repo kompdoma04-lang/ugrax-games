@@ -1005,7 +1005,7 @@ def _new_room(game):
             else PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES)
             else MONOPOLY_MAX_PLAYERS if game in MONOPOLY_GAMES
             else CLASSIC_GAME_CAPACITIES.get(game, MAX_PLAYERS) if game in CLASSIC_GAMES
-            else 4 if game in LUDO_GAMES else (3 if game in THREE_PLAYER_GAMES else MAX_PLAYERS)
+            else 4 if game in LUDO_GAMES else (3 if game in THREE_PLAYER_GAMES else (2 if game == "blockblast" else MAX_PLAYERS))
         ),
         "started": False,
         "finished": False,
@@ -1044,6 +1044,7 @@ def _switch_room_game(room, game):
         else CLASSIC_GAME_CAPACITIES.get(game, MAX_PLAYERS) if game in CLASSIC_GAMES
         else 4 if game in LUDO_GAMES
         else 3 if game in THREE_PLAYER_GAMES
+        else 2 if game == "blockblast"
         else MAX_PLAYERS
     )
     if len(room["players"]) > capacity:
@@ -2840,7 +2841,9 @@ async def _handle_join(ws, data, name):
             "client_id": client_id,
         })
         room["last_active"] = _now()
-        if room["game"] in TWO_PLAYER_GAMES and room["game"] != "animal" and len(room["players"]) == MAX_PLAYERS:
+        if room["game"] in TWO_PLAYER_GAMES and room["game"] != "animal" and (
+            len(room["players"]) == (2 if room["game"] == "blockblast" else MAX_PLAYERS)
+        ):
             if room["game"] == "blockblast":
                 _start_blockblast(room)
             elif room["game"] in DUEL_GAMES:
@@ -3100,6 +3103,8 @@ async def _handle_room_action(room, player_id, action, data):
         if room["started"]:
             return "Эта игра уже началась."
         humans = [p for p in room["players"] if not p.get("bot")]
+        if room["game"] == "blockblast" and len(humans) != 2:
+            return "Для Block Blast нужны ровно 2 игрока. Сейчас в комнате: " + str(len(humans)) + "."
         if room["game"] == "memory" and len(humans) < 2:
             return "Для игры «Память» нужен второй игрок. Пригласи друга по ссылке."
         if room["game"] == "animal" and len(humans) < 2:
