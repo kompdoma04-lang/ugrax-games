@@ -1928,6 +1928,8 @@ async def _handle_room_action(room, player_id, action, data):
 
         if room["game"] == "mafia" and len(room["players"]) < 4:
             return "Для «Мафии» нужно минимум 4 игрока. Пригласи ещё друзей или начни игру с ИИ."
+        if room["game"] == "colorwheel" and len(humans) < 2:
+            return "Для «Барабана» нужно минимум 2 игрока. Пригласи друга по ссылке."
 
         game = room["game"]
         if game == "mafia":
