@@ -1254,45 +1254,56 @@ def _ai_random_fleet():
     return fleet
 
 
-def _ai_ttt_move(board, difficulty="medium"):
+def _ai_ttt_move(board, difficulty="hard"):
+    """Choose an optimal Tic Tac Toe move; difficulty is intentionally ignored."""
+    if len(board) != 9:
+        return None
     empty = [i for i, value in enumerate(board) if value is None]
     if not empty:
         return None
-    if difficulty == "easy":
-        return secrets.choice(empty)
-    for mark in ("O", "X"):
-        for index in empty:
-            trial = list(board)
-            trial[index] = mark
-            winner, _ = _winner_ttt(trial)
-            if winner == mark:
-                return index
-    if difficulty == "hard":
-        def minimax(current, turn):
-            winner, _ = _winner_ttt(current)
-            if winner == "O": return 10
-            if winner == "X": return -10
-            if all(current): return 0
-            values = []
-            for i, cell in enumerate(current):
-                if cell is not None: continue
-                nxt = list(current)
-                nxt[i] = turn
-                values.append(minimax(nxt, "X" if turn == "O" else "O"))
-            return (max(values) if turn == "O" else min(values)) if values else 0
-        best_move, best_score = empty[0], -10_000
-        for index in empty:
-            trial = list(board)
-            trial[index] = "O"
-            score = minimax(trial, "X")
-            if score > best_score:
-                best_move, best_score = index, score
-        return best_move
-    for index in (4, 0, 2, 6, 8, 1, 3, 5, 7):
-        if board[index] is None:
-            return index
-    return empty[0]
 
+    # Perfect minimax: prefer faster wins, draws over losses, and delay
+    # unavoidable losses for as long as possible.
+    priority = (4, 0, 2, 6, 8, 1, 3, 5, 7)
+    memo = {}
+
+    def minimax(current, turn, depth):
+        winner, _ = _winner_ttt(current)
+        if winner == "O":
+            return 10 - depth
+        if winner == "X":
+            return depth - 10
+        if all(current):
+            return 0
+
+        key = (tuple(current), turn, depth)
+        if key in memo:
+            return memo[key]
+
+        scores = []
+        next_turn = "X" if turn == "O" else "O"
+        for index in priority:
+            if current[index] is not None:
+                continue
+            trial = list(current)
+            trial[index] = turn
+            scores.append(minimax(trial, next_turn, depth + 1))
+
+        result = max(scores) if turn == "O" else min(scores)
+        memo[key] = result
+        return result
+
+    best_move = None
+    best_score = -10_000
+    for index in priority:
+        if board[index] is not None:
+            continue
+        trial = list(board)
+        trial[index] = "O"
+        score = minimax(trial, "X", 1)
+        if score > best_score:
+            best_move, best_score = index, score
+    return best_move
 
 def _ai_four_move(room, bot_id):
     board = room["state"]["board"]
@@ -1352,7 +1363,7 @@ def _advance_ai(room):
     difficulty = room.get("ai_difficulty", "medium")
 
     if game == "ttt" and state.get("turn") == "O":
-        index = _ai_ttt_move(state["board"], difficulty)
+        index = _ai_ttt_move(state["board"], "hard")
         if index is not None:
             state["board"][index] = "O"
             winner, line = _winner_ttt(state["board"])
@@ -1614,7 +1625,7 @@ async def _handle_create(ws, data, name):
 
     if vs_ai:
         room["ai_mode"] = True
-        room["ai_difficulty"] = str(data.get("ai_difficulty", "medium"))
+        room["ai_difficulty"] = "hard" if game == "ttt" else str(data.get("ai_difficulty", "medium"))
         if room["ai_difficulty"] not in {"easy", "medium", "hard"}:
             room["ai_difficulty"] = "medium"
 
@@ -1951,7 +1962,7 @@ async def _handle_room_action(room, player_id, action, data):
         bot_count = solo_bot_counts.get(room["game"], 0)
         if len(humans) == 1 and bot_count and not room.get("ai_mode"):
             room["solo_ai_mode"] = True
-            room["ai_difficulty"] = "medium"
+            room["ai_difficulty"] = "hard" if room["game"] == "ttt" else "medium"
             for index in range(bot_count):
                 bot_name = "UGRAX ИИ" if bot_count == 1 else f"UGRAX ИИ {index + 1}"
                 room["players"].append({
