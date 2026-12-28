@@ -2128,21 +2128,28 @@ function renderRoom(){
   if(currentGame==='canvas')renderSharedCanvas(s);
 }
 function renderPartyLobby(){
-  const count=(roomState.players||[]).length,min=roomState.min_players||2,max=roomState.max_players||8,isHost=roomState.you===roomState.host;
+  const count=(roomState.players||[]).length;
+  const min=currentGame==='mafia'?4:(roomState.min_players||2);
+  const max=roomState.max_players||8,isHost=roomState.you===roomState.host;
   if(currentGame==='skribbl'){renderSkribblLobby();return;}
   const manualStart=MULTIPLAYER_GAMES.includes(currentGame);
-  const needsTwo=currentGame==='monopoly'||currentGame==='memory';
-  const canStart=count>=(needsTwo?2:min);
-  let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков.${currentGame==='monopoly'?' Для старта нужно минимум 2 игрока.':''}</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
+  const soloStartGames=['ttt','rps','dice','coin','animal','mafia','four','battleship','blackwhite','territory'];
+  const canStart=count>=min||(count===1&&soloStartGames.includes(currentGame));
+  let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков.${currentGame==='monopoly'?' Для старта нужно минимум 2 игрока.':currentGame==='mafia'?' Для «Мафии» нужно минимум 4 игрока.':''}</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
   const memoryNeedsOpponent=currentGame==='memory'&&count<2;
   if(manualStart&&isHost&&canStart&&!memoryNeedsOpponent){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})">▶ Начать игру</button></div>`;}
   if(memoryNeedsOpponent){html+='<div class="notice">Для игры «Память» нужен второй игрок. Отправь другу ссылку на комнату.</div>';}
   else if(currentGame==='monopoly'&&count<2){html+='<div class="notice">Пригласи хотя бы одного друга по ссылке, чтобы начать партию.</div>';}
-  else if(count===1&&currentGame!=='monopoly'){html+='<div class="notice">Можно запускать одному. В режимах с соперником подключится UGRAX ИИ, а остальные откроются как одиночная тренировка.</div>';}
+  else if(currentGame==='mafia'&&count>1&&count<4){html+='<div class="notice">Для «Мафии» нужно минимум 4 игрока. Пригласи ещё друзей или вернись и выбери игру с ИИ.</div>';}
+  else if(count===1&&soloStartGames.includes(currentGame)){
+    html+=currentGame==='territory'
+      ?'<div class="notice">Можно начать одиночную тренировку или пригласить друга.</div>'
+      :'<div class="notice">Можно начать одному: к тебе подключится UGRAX ИИ.</div>';
+  }
+  else if(count===1){html+='<div class="notice">Для этой игры нужен хотя бы один соперник. Отправь другу ссылку на комнату.</div>';}
   else if(count>1&&!isHost){html+='<div class="notice">Ожидаем, пока ведущий запустит игру.</div>';}
   $('gameArea').innerHTML=html;
 }
-
 function renderEnd(s){
   if(!roomState.finished)return '';
   const res=s.result||{};

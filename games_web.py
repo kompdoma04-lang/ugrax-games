@@ -1926,6 +1926,9 @@ async def _handle_room_action(room, player_id, action, data):
                     "id": _new_id(12), "name": bot_name, "ws": None, "bot": True,
                 })
 
+        if room["game"] == "mafia" and len(room["players"]) < 4:
+            return "Для «Мафии» нужно минимум 4 игрока. Пригласи ещё друзей или начни игру с ИИ."
+
         game = room["game"]
         if game == "mafia":
             _start_mafia(room)
