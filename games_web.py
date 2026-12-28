@@ -2655,7 +2655,17 @@ async def _handle_join(ws, data, name):
 
         pid = str(data.get("pid", ""))
         existing = _player(room, pid) if pid else None
+        client_id = str(data.get("client_id", "")).strip()
+        if not re.fullmatch(r"[A-Za-z0-9._-]{16,80}", client_id):
+            client_id = ""
+        if existing is None and client_id:
+            existing = next(
+                (participant for participant in room["players"]
+                 if not participant.get("bot") and participant.get("client_id") == client_id),
+                None,
+            )
         if existing:
+            pid = existing["id"]
             old_ws = existing.get("ws")
             existing["ws"] = ws
             room["last_active"] = _now()
@@ -2680,7 +2690,12 @@ async def _handle_join(ws, data, name):
             return None
 
         pid = _new_id(12)
-        room["players"].append({"id": pid, "name": name[:32] or f"Игрок {len(room['players']) + 1}", "ws": ws})
+        room["players"].append({
+            "id": pid,
+            "name": name[:32] or f"Игрок {len(room['players']) + 1}",
+            "ws": ws,
+            "client_id": client_id,
+        })
         room["last_active"] = _now()
         if room["game"] in TWO_PLAYER_GAMES and room["game"] != "animal" and len(room["players"]) == MAX_PLAYERS:
             if room["game"] in DUEL_GAMES:

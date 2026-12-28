@@ -2143,8 +2143,9 @@ let socketPromise=null;
 let roomReconnectTimer=null,reconnectingRoom=false,reliableFlushPending=false,reconnectAttempts=0,actionSequence=0;
 const reliableActionQueue=new Map();
 function scheduleRoomReconnect(){
-  if(roomReconnectTimer||!roomId||!playerId)return;
-  const savedRoom=roomId,savedPlayer=playerId;
+  if(roomReconnectTimer||!roomId||(!playerId&&!pendingJoinRoom))return;
+  const savedRoom=roomId;
+  const savedPlayer=playerId||localStorage.getItem('ugrax:'+roomId)||sessionStorage.getItem('ugrax:'+roomId)||'';
   const delay=Math.min(10000,800*Math.pow(2,Math.min(reconnectAttempts,4)));
   reconnectAttempts++;
   reconnectingRoom=true;
@@ -2152,13 +2153,13 @@ function scheduleRoomReconnect(){
   setStatus('Восстанавливаем соединение…');
   roomReconnectTimer=setTimeout(async()=>{
     roomReconnectTimer=null;
-    if(roomId!==savedRoom||playerId!==savedPlayer)return;
+    if(roomId!==savedRoom||(savedPlayer&&playerId&&playerId!==savedPlayer)||(!playerId&&!pendingJoinRoom))return;
     try{
       await connect();
-      if(roomId!==savedRoom||playerId!==savedPlayer||!socket||socket.readyState!==WebSocket.OPEN)return;
+      if(roomId!==savedRoom||(savedPlayer&&playerId&&playerId!==savedPlayer)||(!playerId&&!pendingJoinRoom)||!socket||socket.readyState!==WebSocket.OPEN)return;
       const savedName=localStorage.getItem('ugrax:name')||'Игрок';
       reconnectingRoom=true;
-      socket.send(JSON.stringify({action:'join',room:savedRoom,pid:savedPlayer,name:savedName}));
+      socket.send(JSON.stringify({action:'join',room:savedRoom,pid:savedPlayer,client_id:getClientId(),name:savedName}));
     }catch{
       scheduleRoomReconnect();
     }
@@ -2295,7 +2296,7 @@ async function startJoin(id){
     $('gameArea').innerHTML='<div class="notice">'+(acknowledged
       ?'Сервер подтвердил вход, но не прислал состояние комнаты.'
       :'Сервер не ответил на запрос комнаты.')+' Возможно, комната уже недоступна после перезапуска сервера.</div><div class="choices"><button class="primary" onclick="startJoin(\''+id+'\')">Повторить подключение</button></div>';
-  },15000);
+  },30000);
   try{
     await connect();
     if(pendingJoinRoom!==id)return;
@@ -2304,8 +2305,12 @@ async function startJoin(id){
     const savedName=localStorage.getItem('ugrax:name')||'';
     const name=savedName||prompt('Как тебя называть?')||'Игрок';
     localStorage.setItem('ugrax:name',name);
-    socket.send(JSON.stringify({action:'join',room:id,pid,name}));
+    socket.send(JSON.stringify({action:'join',room:id,pid,client_id:getClientId(),name}));
   }catch(e){
+    if(reconnectingRoom){
+      notify('Связь прервалась. Подключаемся к комнате повторно…');
+      return;
+    }
     if(roomJoinTimer){clearTimeout(roomJoinTimer);roomJoinTimer=null;}
     pendingJoinRoom=null;pendingJoinAcknowledged=false;
     notify(e.message);
