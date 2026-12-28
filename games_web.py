@@ -691,7 +691,7 @@ def _load_skribbl_word_bank():
 
 
 SKRIBBL_WORDS = _load_skribbl_word_bank()
-TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "memory", "four", "battleship", "territory", "chess", "checkers", "blockblast"}
+TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "memory", "four", "battleship", "territory", "chess", "checkers", "blockblast", "strawberry"}
 
 CROCODILE_WORDS = [
     "самолёт", "подводная лодка", "пингвин", "микрофон", "велосипед",
@@ -806,6 +806,8 @@ def _initial_game_state(game):
             "deadline": None, "started_at": None, "round_result": "",
             "settings": dict(SKRIBBL_DEFAULT_SETTINGS),
         }
+    if game == "strawberry":
+        return {"phase": "setup", "poison": {}, "ready": [], "turn": None, "poison_counts": {}, "eaten": {}, "revealed": {}}
     if game == "ttt":
         return {"board": [None] * 9, "turn": "X", "winner": None}
     if game == "four":
@@ -1166,6 +1168,10 @@ def _safe_state(room, player_id):
     if game in CARD_GAMES:
         state = _safe_pizdabol_state(room["state"], player_id)
 
+    if game == "strawberry":
+        raw = room["state"]
+        state.pop("poison", None)
+        state["my_poison"] = list(raw.get("poison", {}).get(player_id, []))
     if game == "memory":
         raw = room["state"]
         visible = set(raw.get("matched", [])) | set(raw.get("opened", []))
@@ -2950,6 +2956,75 @@ async def _handle_room_action(room, player_id, action, data):
         if not _claim_host_if_disconnected(room, player_id):
             return "Сменить игру может только ведущий комнаты. Текущий ведущий ещё в сети."
         return _switch_room_game(room, str(data.get("game", "")).strip())
+
+
+    if room["game"] == "strawberry" and action in {"strawberry_place", "strawberry_eat"}:
+        state = room["state"]
+        if room.get("finished") or state.get("phase") == "finished":
+            return "Партия уже завершена."
+        player_ids = [p["id"] for p in room["players"] if not p.get("bot")]
+        if len(player_ids) != 2:
+            return "Для игры нужны ровно два игрока."
+        opponent_id = next(pid for pid in player_ids if pid != player_id)
+        if action == "strawberry_place":
+            if state.get("phase") != "setup":
+                return "Расстановка уже завершена."
+            if player_id in state.setdefault("ready", []):
+                return "Ты уже расставил заражённые ягоды."
+            try:
+                berries = sorted(set(int(x) for x in data.get("berries", [])))
+            except (TypeError, ValueError):
+                return "Выбери ровно три клетки."
+            if len(berries) != 3 or any(x < 0 or x > 8 for x in berries):
+                return "Нужно выбрать ровно три клетки из девяти."
+            state.setdefault("poison", {})[player_id] = berries
+            state["ready"].append(player_id)
+            state.setdefault("poison_counts", {}).setdefault(player_id, 0)
+            state.setdefault("poison_counts", {}).setdefault(opponent_id, 0)
+            state.setdefault("eaten", {}).setdefault(player_id, [])
+            state.setdefault("eaten", {}).setdefault(opponent_id, [])
+            state.setdefault("revealed", {}).setdefault(player_id, {})
+            state.setdefault("revealed", {}).setdefault(opponent_id, {})
+            if len(state["ready"]) == 2:
+                state["phase"] = "play"
+                state["turn"] = player_ids[0]
+                state["last_message"] = "Оба поля готовы. Первый ход!"
+            else:
+                state["last_message"] = "Твоё поле готово. Ждём соперника."
+            room["last_active"] = _now()
+            return None
+
+        if state.get("phase") != "play":
+            return "Сначала оба игрока должны расставить ягоды."
+        if state.get("turn") != player_id:
+            return "Сейчас ход соперника."
+        try:
+            index = int(data.get("index"))
+        except (TypeError, ValueError):
+            return "Не удалось определить ягоду."
+        if not 0 <= index < 9:
+            return "Такой ягоды нет."
+        eaten = state.setdefault("eaten", {}).setdefault(opponent_id, [])
+        if index in eaten:
+            return "Эту ягоду уже съели."
+        poisoned = index in state.get("poison", {}).get(opponent_id, [])
+        eaten.append(index)
+        state.setdefault("revealed", {}).setdefault(opponent_id, {})[str(index)] = bool(poisoned)
+        if poisoned:
+            counts = state.setdefault("poison_counts", {})
+            counts[player_id] = int(counts.get(player_id, 0)) + 1
+            state["last_message"] = f"Ядовитая ягода! Съедено ядовитых: {counts[player_id]} из 3. Теперь обязательный ход соперника."
+            if counts[player_id] >= 3 and int(counts.get(opponent_id, 0)) >= 3:
+                _set_result(room, draw=True, text="Ничья! Оба игрока съели по три ядовитые ягоды.")
+                state["phase"] = "finished"
+            else:
+                state["turn"] = opponent_id
+        else:
+            winner = _player(room, player_id)
+            _set_result(room, player_id, text=f"{winner.get('name', 'Игрок')} съел обычную ягоду и победил!")
+            state["phase"] = "finished"
+        room["last_active"] = _now()
+        return None
 
     if room["game"] in CARD_GAMES and action.startswith("pizdabol_"):
         if not room.get("started") or room.get("finished"):
