@@ -540,7 +540,7 @@ def _chess_ai_negamax(state, player_id, depth, alpha, beta, ply, context):
         return -_CHESS_AI_MATE + ply if in_check else 0
     if depth <= 0:
         return _chess_ai_quiescence(
-            state, player_id, alpha, beta, ply, 1, context
+            state, player_id, alpha, beta, ply, 0, context
         )
 
     key = _chess_ai_key(state, player_id)
@@ -579,8 +579,8 @@ def choose_chess_move(state: dict, player_id: str):
     opponent = _other(state["order"], player_id)
     # Share one compact budget and transposition-ordering table across depths.
     # This avoids paying the full node allowance four times on every human move.
-    context = {"nodes": 0, "max_nodes": 650, "aborted": False, "table": {}}
-    for depth in (1, 2, 3):
+    context = {"nodes": 0, "max_nodes": 180, "aborted": False, "table": {}}
+    for depth in (1, 2):
         if context["nodes"] >= context["max_nodes"]:
             break
         context["aborted"] = False
