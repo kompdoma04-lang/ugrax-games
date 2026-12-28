@@ -1976,6 +1976,26 @@ body:has(#gameStage.game-active) #hero{display:none!important}
 }
 </style>
 
+<style id="ugrax-strawberry-catalog-glass">
+/* Карточка игры в каталоге — та же монохромная стеклянная тема. */
+#catalog .card[onclick*="strawberry"]{
+  border:1px solid rgba(255,255,255,.16)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.018))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.11),0 12px 30px rgba(0,0,0,.24)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(80%)!important;
+  backdrop-filter:blur(14px) saturate(80%)!important;
+}
+#catalog .card[onclick*="strawberry"] .emoji{
+  filter:grayscale(1) saturate(0)!important;
+  opacity:.88;
+  text-shadow:0 3px 12px rgba(255,255,255,.12);
+}
+#catalog .card[onclick*="strawberry"]:hover{
+  border-color:rgba(255,255,255,.34)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.035))!important;
+}
+</style>
+
 </head>
 <body data-theme-mode="night"><svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
 <symbol id="vg-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
