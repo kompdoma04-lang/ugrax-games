@@ -568,69 +568,107 @@ def _chess_ai_negamax(state, player_id, depth, alpha, beta, ply, context):
 
 
 def choose_chess_move(state: dict, player_id: str):
-    """Choose a strong move while randomizing between near-equal candidates."""
+    """Choose a quick, tactically safer move, with controlled variety."""
     if state.get("turn") != player_id:
-        return None
-    legal_moves = _chess_pseudo_moves(state, player_id)
-    if not legal_moves:
         return None
 
     opponent = _other(state["order"], player_id)
+    moving_white = state["color_by_player"][player_id] == "w"
+    opponent_white = not moving_white
     rng = secrets.SystemRandom()
-    ordered = _chess_ai_order_moves(state, player_id, legal_moves)
-    rng.shuffle(ordered)
 
-    # First score every legal move with a quick, consistent one-ply pass.
-    # This gives us a pool of genuinely competitive alternatives to vary.
-    context = {"nodes": 0, "max_nodes": 320, "aborted": False, "table": {}}
-    shallow_scores = []
-    for move in ordered:
+    def legal_moves(position, side_id):
+        side_white = position["color_by_player"][side_id] == "w"
+        result = []
+        for candidate in _chess_pseudo_moves(position, side_id):
+            preview = _chess_ai_child(position, side_id, candidate)
+            if not _chess_in_check(preview["board"], side_white):
+                result.append(candidate)
+        return result
+
+    def hanging_penalty(board, side_white):
+        penalty = 0
+        for row in range(8):
+            for col in range(8):
+                piece = board[row][col]
+                if not piece or _chess_white(piece) != side_white or piece.lower() == "k":
+                    continue
+                if (
+                    _chess_attacked(board, row, col, not side_white)
+                    and not _chess_attacked(board, row, col, side_white)
+                ):
+                    penalty += int(_CHESS_AI_VALUES[piece.lower()] * 0.32)
+        return penalty
+
+    moves = legal_moves(state, player_id)
+    if not moves:
+        return None
+
+    # Randomize ties before ranking, so move-generation order cannot decide
+    # the same opening response in every fresh game.
+    rng.shuffle(moves)
+    quick = []
+    for move in moves:
         child = _chess_ai_child(state, player_id, move)
-        score = -_chess_ai_negamax(
-            child, opponent, 0, -_CHESS_AI_INF, _CHESS_AI_INF, 1, context
-        )
-        if context["aborted"]:
-            break
-        shallow_scores.append((score, move))
+        score = _chess_ai_eval_for_turn(child, player_id)
+        if _chess_in_check(child["board"], opponent_white):
+            score += 24
+        quick.append((score, move, child))
 
-    if not shallow_scores:
-        move = ordered[0]
+    quick.sort(key=lambda item: item[0], reverse=True)
+    # Search the strongest-looking candidates, then let the opponent answer.
+    candidates = quick[:14]
+    evaluated = []
+
+    for static_score, move, child in candidates:
+        replies = legal_moves(child, opponent)
+        if not replies:
+            score = (
+                _CHESS_AI_MATE - 1
+                if _chess_in_check(child["board"], opponent_white)
+                else 0
+            )
+            evaluated.append((score, move))
+            continue
+
+        worst_reply = _CHESS_AI_INF
+        for reply in replies:
+            after_reply = _chess_ai_child(child, opponent, reply)
+            score = _chess_ai_eval_for_turn(after_reply, player_id)
+            # Penalize pieces that the opponent can leave hanging after its reply.
+            score -= hanging_penalty(after_reply["board"], moving_white)
+            if _chess_in_check(after_reply["board"], moving_white):
+                score -= 65
+            if score < worst_reply:
+                worst_reply = score
+
+        # Keep some value for long-term placement, but prioritize immediate safety.
+        final_score = int(worst_reply * 0.88 + static_score * 0.12)
+        # Small random tie-breaker adds variety without overriding clear tactics.
+        final_score += rng.randint(-12, 12)
+        evaluated.append((final_score, move))
+
+    if not evaluated:
+        move = rng.choice(moves)
         return {"from": list(move["from"]), "to": list(move["to"])}
 
-    shallow_scores.sort(key=lambda item: item[0], reverse=True)
-    shallow_best = shallow_scores[0][0]
-    shortlist = [
-        item for item in shallow_scores
-        if item[0] >= shallow_best - 170
-    ][:6]
-
-    # Spend the remaining search budget on a few leading candidates.
-    # Independent full windows make their scores comparable.
-    deep_scores = []
-    for _, move in shortlist:
-        if context["nodes"] >= context["max_nodes"]:
-            break
-        context["aborted"] = False
-        child = _chess_ai_child(state, player_id, move)
-        score = -_chess_ai_negamax(
-            child, opponent, 1, -_CHESS_AI_INF, _CHESS_AI_INF, 1, context
-        )
-        if context["aborted"]:
-            break
-        deep_scores.append((score, move))
-
-    # Prefer the deeper scores when several candidates completed; otherwise
-    # retain the fast shortlist so the AI still varies instead of defaulting
-    # to the first generated move.
-    pool = deep_scores if len(deep_scores) >= 2 else shortlist
-    pool.sort(key=lambda item: item[0], reverse=True)
-    best_score = pool[0][0]
+    evaluated.sort(key=lambda item: item[0], reverse=True)
+    best_score = evaluated[0][0]
     varied = [
-        move for score, move in pool
-        if score >= best_score - 110
+        move for score, move in evaluated
+        if score >= best_score - 155
     ][:6]
-    chosen = rng.choice(varied or [pool[0][1]])
+    if len(varied) < 3:
+        # A wider but still bounded pool avoids repeating one forced-looking move
+        # when several reasonable alternatives exist.
+        varied = [
+            move for score, move in evaluated
+            if score >= best_score - 260
+        ][:5]
+
+    chosen = rng.choice(varied or [evaluated[0][1]])
     return {"from": list(chosen["from"]), "to": list(chosen["to"])}
+
 
 # Checkers
 
