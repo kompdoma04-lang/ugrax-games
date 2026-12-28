@@ -4408,7 +4408,7 @@ function updateSkribblLiveState(next,previous){
   if(form&&state.my_guessed&&!old.my_guessed&&state.drawer!==roomState?.you){
     form.innerHTML='<div class="muted">✓ Ответ принят — ждём остальных игроков.</div>';
   }
-  if((state.background||"#ffffff")!==(old.background||"#ffffff")||(state.strokes||[]).length<(old.strokes||[]).length){
+  if((state.background||"#ffffff")!==(old.background||"#ffffff")||(state.strokes||[]).length!==(old.strokes||[]).length){
     skribblBackground=state.background||"#ffffff";
     redrawSkribblCanvas(state);
   }
@@ -4506,7 +4506,7 @@ function renderSkribbl(state){
       html+='<label class="skribbl-color-picker">Фон <input id="skribblBackgroundColor" type="color" value="'+(state.background||"#ffffff")+'" onchange="setSkribblBackground(this.value)"></label>';
       html+='<label class="skribbl-width">Размер <input type="range" min="2" max="50" value="'+Math.round(skribblWidth*1000)+'" oninput="setSkribblWidth(this.value)"><b id="skribblWidthValue">'+Math.round(skribblWidth*1000)+' px</b></label>';
       html+='</div><div class="skribbl-tool-actions">';
-      html+='<button class="secondary" onclick="action({action:\'skribbl_undo\'})">↶ Отменить</button><button class="secondary" onclick="action({action:\'skribbl_redo\'})">↷ Повторить</button><button class="secondary" onclick="action({action:\'clear_canvas\'})">Очистить холст</button>';
+      html+='<button class="secondary" onclick="action({action:\'skribbl_undo\'})">↶ Отменить штрих</button><button class="secondary" onclick="action({action:\'skribbl_redo\'})">↷ Повторить</button><button class="secondary" onclick="action({action:\'clear_canvas\'})">Очистить холст</button>';
       html+='</div></div>';
         }else if(state.my_guessed){
       html+='<div class="notice">✓ Ты уже угадал слово. Дождись следующего раунда.</div>';

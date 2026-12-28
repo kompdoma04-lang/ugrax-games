@@ -636,6 +636,23 @@ SKRIBBL_WORDS = [
     "баскетбольный мяч в кольце",
     "шахматный ферзь",
 ]
+
+def _load_skribbl_word_bank():
+    word_file = BASE_DIR / "assets" / "words" / "skribbl_words_ru.txt"
+    try:
+        extra_words = word_file.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        extra_words = []
+    unique = {}
+    for raw_word in list(SKRIBBL_WORDS) + extra_words:
+        word = str(raw_word).strip().casefold()
+        normalized = re.sub(r"[^a-zа-я0-9]+", "", word.replace("ё", "е"))
+        if normalized and normalized not in unique:
+            unique[normalized] = word
+    return list(unique.values())
+
+
+SKRIBBL_WORDS = _load_skribbl_word_bank()
 TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "memory", "four", "battleship", "territory", "chess", "checkers"}
 
 CROCODILE_WORDS = [
@@ -731,6 +748,7 @@ def _initial_game_state(game):
             "drawer": None, "word": "", "choices": [], "strokes": [],
             "redo_strokes": [], "background": "#ffffff",
             "scores": {}, "guessed": [], "chat": [], "revealed_positions": [],
+            "used_words": [],
             "deadline": None, "started_at": None, "round_result": "",
             "settings": dict(SKRIBBL_DEFAULT_SETTINGS),
         }
@@ -1580,16 +1598,32 @@ async def _crocodile_timeout(room_id, round_number):
 
 def _skribbl_open_turn(room, round_number, turn_index):
     players = room["players"]
-    settings = room["state"].get("settings", SKRIBBL_DEFAULT_SETTINGS)
+    state = room["state"]
+    settings = state.get("settings", SKRIBBL_DEFAULT_SETTINGS)
     drawer = players[turn_index]
     custom_words = list(settings.get("custom_words", []))
-    pool = custom_words if settings.get("custom_only") else list(SKRIBBL_WORDS) + custom_words
-    pool = list(dict.fromkeys(word.strip() for word in pool if isinstance(word, str) and word.strip()))
-    if not pool:
+    raw_pool = custom_words if settings.get("custom_only") else list(SKRIBBL_WORDS) + custom_words
+    pool_by_key = {}
+    for raw_word in raw_pool:
+        if not isinstance(raw_word, str) or not raw_word.strip():
+            continue
+        word = raw_word.strip()
+        key = _normalize_word(word)
+        if key:
+            pool_by_key.setdefault(key, word)
+    pool = list(pool_by_key.values())
+    if not pool and not settings.get("custom_only"):
         pool = list(SKRIBBL_WORDS)
-    count = min(int(settings.get("word_count", 3)), len(pool))
-    choices = secrets.SystemRandom().sample(pool, count)
-    state = room["state"]
+    used = {_normalize_word(word) for word in state.get("used_words", [])}
+    available_pool = [word for word in pool if _normalize_word(word) not in used]
+    # Start a new cycle only when every available word has already been used.
+    if not available_pool:
+        state["used_words"] = []
+        available_pool = pool
+    if not available_pool:
+        raise ValueError("Нет доступных слов для нового раунда.")
+    count = min(int(settings.get("word_count", 3)), len(available_pool))
+    choices = secrets.SystemRandom().sample(available_pool, count)
     state.update({
         "phase": "choosing", "round": round_number,
         "turn_index": turn_index, "drawer": drawer["id"],
@@ -1607,8 +1641,14 @@ def _skribbl_open_turn(room, round_number, turn_index):
 def _skribbl_begin_drawing(room, word):
     state = room["state"]
     settings = state.get("settings", SKRIBBL_DEFAULT_SETTINGS)
+    clean_word = str(word).strip()
+    word_key = _normalize_word(clean_word)
+    used_words = state.setdefault("used_words", [])
+    used_keys = {_normalize_word(item) for item in used_words}
+    if word_key and word_key not in used_keys:
+        used_words.append(clean_word)
     state.update({
-        "phase": "drawing", "word": str(word), "choices": [],
+        "phase": "drawing", "word": clean_word, "choices": [],
         "strokes": [], "redo_strokes": [], "background": "#ffffff",
         "guessed": [], "revealed_positions": [],
         "started_at": _now(),
@@ -2521,8 +2561,8 @@ async def _handle_room_action(room, player_id, action, data):
             if word.strip() and len(word.strip()) <= 32
         ))
         custom_only = bool(raw_settings.get("custom_only"))
-        if custom_only and len(words) < 10:
-            return "Для режима только со своими словами добавь минимум 10 слов."
+        if custom_only and len(words) < player_limit * rounds:
+            return f"Для игры без повторов нужно минимум {player_limit * rounds} уникальных своих слов."
         room["state"]["settings"] = {
             "players": player_limit, "rounds": rounds, "draw_time": draw_time,
             "word_count": word_count, "hints": hints, "mode": mode,
@@ -2856,23 +2896,31 @@ async def _handle_room_action(room, player_id, action, data):
         if action in {"canvas_undo", "skribbl_undo"}:
             strokes = state.setdefault("strokes", [])
             if room["game"] in SKRIBBL_GAMES and state.get("drawer") != player_id:
-                return "Отменять линии может только рисующий игрок."
+                return "Отменять штрихи может только рисующий игрок."
             if not strokes:
                 return "На холсте пока нечего отменять."
-            last_group = strokes[-1].get("group", "") if room["game"] == "canvas" or room["game"] in SKRIBBL_GAMES else ""
-            if last_group:
-                removed = [stroke for stroke in strokes if stroke.get("group", "") == last_group]
-                state["strokes"] = [stroke for stroke in strokes if stroke.get("group", "") != last_group]
-                if room["game"] in SKRIBBL_GAMES:
-                    state.setdefault("redo_strokes", []).append(removed)
-                    state["redo_strokes"] = state["redo_strokes"][-80:]
+            if room["game"] in SKRIBBL_GAMES:
+                last_group = strokes[-1].get("group", "")
+                start_index = len(strokes) - 1
+                if last_group:
+                    while start_index > 0 and strokes[start_index - 1].get("group", "") == last_group:
+                        start_index -= 1
+                removed = strokes[start_index:]
+                state["strokes"] = strokes[:start_index]
+                state.setdefault("redo_strokes", []).append(removed)
+                state["redo_strokes"] = state["redo_strokes"][-80:]
             else:
-                strokes.pop()
+                last_group = strokes[-1].get("group", "")
+                if last_group:
+                    state["strokes"] = [stroke for stroke in strokes if stroke.get("group", "") != last_group]
+                else:
+                    strokes.pop()
             room["last_active"] = _now()
             return None
         if action == "skribbl_redo":
             if room["game"] not in SKRIBBL_GAMES or state.get("drawer") != player_id:
-                return "Повторить действие может только рисующий игрок."
+                return "Повторить штрих может только рисующий игрок."
+            strokes = state.setdefault("strokes", [])
             redo = state.setdefault("redo_strokes", [])
             if not redo:
                 return "Пока нечего повторять."
