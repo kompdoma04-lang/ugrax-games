@@ -939,10 +939,35 @@ def _blockblast_finish_match(room):
 
 
 def _blockblast_advance(room, player_id):
-    """Advance only the player who used their tray; the opponent never has to wait."""
+    """Advance the shared tray together, or keep solo mode independent."""
     state = room["state"]
+    active_ids = [p["id"] for p in room["players"] if not p.get("bot")]
+    if state.get("shared_board"):
+        used = state.setdefault("used", {}).setdefault(player_id, [])
+        pieces = state.get("pieces", [])
+        if len(used) < len(pieces):
+            return
+        next_round = int(state.get("round", 1)) + 1
+        round_pieces = state.setdefault("round_pieces", {})
+        next_pieces = round_pieces.get(str(next_round))
+        if next_pieces is None:
+            next_pieces = [secrets.randbelow(len(BLOCKBLAST_SHAPES)) for _ in range(3)]
+            round_pieces[str(next_round)] = next_pieces
+        state["round"] = next_round
+        state["pieces"] = list(next_pieces)
+        shared_used = []
+        for pid in active_ids:
+            state.setdefault("player_rounds", {})[pid] = next_round
+            state.setdefault("pieces_by_player", {})[pid] = list(next_pieces)
+            state.setdefault("used", {})[pid] = shared_used
+        board = state["boards"][active_ids[0]]
+        if not _blockblast_has_move(board, next_pieces, []):
+            state["finished_players"] = list(active_ids)
+            for pid in active_ids:
+                state["used"][pid] = list(range(len(next_pieces)))
+            _blockblast_finish_match(room)
+        return
     if player_id in state.setdefault("finished_players", []):
-        active_ids = [p["id"] for p in room["players"] if not p.get("bot")]
         if active_ids and all(pid in state["finished_players"] for pid in active_ids):
             _blockblast_finish_match(room)
         return
@@ -962,7 +987,6 @@ def _blockblast_advance(room, player_id):
     if not _blockblast_has_move(state["boards"][player_id], next_pieces, []):
         state["finished_players"].append(player_id)
         state["used"][player_id] = list(range(len(next_pieces)))
-    active_ids = [p["id"] for p in room["players"] if not p.get("bot")]
     if active_ids and all(pid in state["finished_players"] for pid in active_ids):
         _blockblast_finish_match(room)
 
@@ -980,10 +1004,19 @@ def _start_blockblast(room):
     state["round_pieces"] = {"1": list(first_pieces)}
     state["player_rounds"] = {pid: 1 for pid in player_ids}
     state["pieces_by_player"] = {pid: list(first_pieces) for pid in player_ids}
-    state["boards"] = {pid: [0] * 64 for pid in player_ids}
     state["scores"] = {pid: 0 for pid in player_ids}
-    state["used"] = {pid: [] for pid in player_ids}
     state["finished_players"] = []
+    state["active_drag"] = None
+    if room.get("solo_mode"):
+        state["boards"] = {pid: [0] * 64 for pid in player_ids}
+        state["used"] = {pid: [] for pid in player_ids}
+        state["shared_board"] = False
+    else:
+        shared_board = [0] * 64
+        shared_used = []
+        state["boards"] = {pid: shared_board for pid in player_ids}
+        state["used"] = {pid: shared_used for pid in player_ids}
+        state["shared_board"] = True
     room["started"] = True
     room["finished"] = False
     room["rematch_ready"] = []
@@ -1141,6 +1174,8 @@ def _safe_state(room, player_id):
         raw = room["state"]
         state["round"] = raw.get("player_rounds", {}).get(player_id, raw.get("round", 1))
         state["pieces"] = list(raw.get("pieces_by_player", {}).get(player_id, raw.get("pieces", [])))
+        state["active_drag"] = dict(raw["active_drag"]) if raw.get("active_drag") else None
+        state["shared_board"] = bool(raw.get("shared_board"))
 
     if game in SKRIBBL_GAMES:
         raw = room["state"]
@@ -3357,6 +3392,50 @@ async def _handle_room_action(room, player_id, action, data):
     role = next(i for i, p in enumerate(players) if p["id"] == player_id)
 
 
+    if room["game"] == "blockblast" and action == "blockblast_drag":
+        state = room["state"]
+        if not state.get("shared_board"):
+            return "Совместное перетаскивание доступно в игре с другом."
+        phase = str(data.get("phase", ""))
+        active = state.get("active_drag")
+        if phase == "start":
+            try:
+                slot = int(data.get("slot"))
+            except (TypeError, ValueError):
+                return "Не удалось определить фигурку."
+            used = state.setdefault("used", {}).setdefault(player_id, [])
+            if slot < 0 or slot >= len(state.get("pieces", [])) or slot in used:
+                return "Эта фигурка уже недоступна."
+            if active and active.get("player_id") != player_id:
+                return "Друг уже держит фигурку. Выбери другую."
+            if active and active.get("player_id") == player_id and active.get("slot") != slot:
+                return "Сначала отпусти текущую фигурку."
+            state["active_drag"] = {"player_id": player_id, "slot": slot, "row": None, "col": None, "valid": False}
+        elif phase == "move":
+            if not active or active.get("player_id") != player_id:
+                return "Сначала возьми свободную фигурку."
+            try:
+                row, col = int(data.get("row")), int(data.get("col"))
+            except (TypeError, ValueError):
+                state["active_drag"].update({"row": None, "col": None, "valid": False})
+            else:
+                if not (0 <= row < 8 and 0 <= col < 8):
+                    return "Некорректная позиция фигурки."
+                shape_id = state["pieces"][active["slot"]]
+                shape = BLOCKBLAST_SHAPES[shape_id]
+                board = state["boards"][next(iter(state["boards"]))]
+                valid = _blockblast_can_place(board, shape, row, col)
+                state["active_drag"].update({"row": row, "col": col, "valid": valid})
+        elif phase == "cancel":
+            if active and active.get("player_id") == player_id:
+                state["active_drag"] = None
+            else:
+                return "У тебя нет захваченной фигурки."
+        else:
+            return "Неизвестное состояние перетаскивания."
+        room["last_active"] = _now()
+        return {"blockblast_drag": True}
+
     if room["game"] == "blockblast" and action == "blockblast_place":
         state = room["state"]
         if player_id in state.get("finished_players", []):
@@ -3373,6 +3452,12 @@ async def _handle_room_action(room, player_id, action, data):
             return "Эта фигура недоступна."
         if slot in used:
             return "Эта фигура уже использована."
+        active = state.get("active_drag")
+        if state.get("shared_board"):
+            if active and (active.get("player_id") != player_id or active.get("slot") != slot):
+                return "Эту фигурку сейчас держит друг."
+            if active and (active.get("row") != row or active.get("col") != col):
+                return "Позиция фигурки изменилась. Попробуй ещё раз."
         if not (0 <= row < 8 and 0 <= col < 8):
             return "Выбери клетку на поле."
         shape = BLOCKBLAST_SHAPES[pieces[slot]]
@@ -3385,6 +3470,10 @@ async def _handle_room_action(room, player_id, action, data):
             board[cell_index] = 1
             placed_cells.append(cell_index)
         used.append(slot)
+        if state.get("shared_board"):
+            for pid in [p["id"] for p in room["players"] if not p.get("bot")]:
+                state.setdefault("used", {})[pid] = used
+            state["active_drag"] = None
 
         full_rows = [r for r in range(8) if all(board[r * 8 + c] for c in range(8))]
         full_cols = [c for c in range(8) if all(board[r * 8 + c] for r in range(8))]
@@ -4207,6 +4296,8 @@ async def games_websocket(request):
                                 _schedule_send(participant.get("ws"), payload)
                         elif isinstance(outcome, str):
                             await _send(ws, {"type": "error", "message": outcome})
+                        elif isinstance(outcome, dict) and outcome.get("blockblast_drag"):
+                            await _broadcast(room, exclude_ws=ws)
                         elif isinstance(outcome, dict) and outcome.get("territory_direction"):
                             # Direction is consumed by the next 50 ms input poll.
                             # Avoid serializing and broadcasting the full 72×42 board per key.
