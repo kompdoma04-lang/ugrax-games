@@ -897,6 +897,8 @@ def _switch_room_game(room, game):
         return "Неизвестная игра."
     if room.get("ai_mode"):
         return "Лобби с ИИ нельзя переключить в общую комнату."
+    # Keep participant records and live WebSocket objects across game setup.
+    participants_before_switch = list(room.get("players", []))
     if room.get("solo_ai_mode"):
         room["players"] = [player for player in room.get("players", []) if not player.get("bot")]
         room["solo_ai_mode"] = False
@@ -956,6 +958,19 @@ def _switch_room_game(room, game):
             room["started"] = True
         else:
             room["started"] = True
+
+    # Defensive invariant: game initializers must not silently drop a human.
+    current_ids = {player.get("id") for player in room.get("players", [])}
+    missing_participants = [
+        player for player in participants_before_switch
+        if player.get("id") not in current_ids and not player.get("bot")
+    ]
+    if missing_participants:
+        previous_ids = {player.get("id") for player in participants_before_switch}
+        room["players"] = participants_before_switch + [
+            player for player in room.get("players", [])
+            if player.get("id") not in previous_ids
+        ]
 
     room["last_active"] = _now()
     return None
