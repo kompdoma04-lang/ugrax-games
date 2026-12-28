@@ -1100,7 +1100,7 @@ def _safe_state(room, player_id):
         item = {
             "id": p["id"],
             "name": p["name"],
-            "online": bool(p.get("bot") or p.get("ws") is not None),
+            "online": bool(p.get("bot") or (p.get("ws") is not None and not p["ws"].closed)),
             "bot": bool(p.get("bot")),
         }
         if game == "battleship":
