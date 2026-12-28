@@ -568,42 +568,69 @@ def _chess_ai_negamax(state, player_id, depth, alpha, beta, ply, context):
 
 
 def choose_chess_move(state: dict, player_id: str):
-    """Choose a strong tactical move with bounded iterative-deepening search."""
+    """Choose a strong move while randomizing between near-equal candidates."""
     if state.get("turn") != player_id:
         return None
     legal_moves = _chess_pseudo_moves(state, player_id)
     if not legal_moves:
         return None
 
-    best_move = _chess_ai_order_moves(state, player_id, legal_moves)[0]
     opponent = _other(state["order"], player_id)
-    # Share one compact budget and transposition-ordering table across depths.
-    # This avoids paying the full node allowance four times on every human move.
+    rng = secrets.SystemRandom()
+    ordered = _chess_ai_order_moves(state, player_id, legal_moves)
+    rng.shuffle(ordered)
+
+    # First score every legal move with a quick, consistent one-ply pass.
+    # This gives us a pool of genuinely competitive alternatives to vary.
     context = {"nodes": 0, "max_nodes": 180, "aborted": False, "table": {}}
-    for depth in (1, 2):
+    shallow_scores = []
+    for move in ordered:
+        child = _chess_ai_child(state, player_id, move)
+        score = -_chess_ai_negamax(
+            child, opponent, 0, -_CHESS_AI_INF, _CHESS_AI_INF, 1, context
+        )
+        if context["aborted"]:
+            break
+        shallow_scores.append((score, move))
+
+    if not shallow_scores:
+        move = ordered[0]
+        return {"from": list(move["from"]), "to": list(move["to"])}
+
+    shallow_scores.sort(key=lambda item: item[0], reverse=True)
+    shallow_best = shallow_scores[0][0]
+    shortlist = [
+        item for item in shallow_scores
+        if item[0] >= shallow_best - 110
+    ][:4]
+
+    # Spend the remaining search budget on a few leading candidates.
+    # Independent full windows make their scores comparable.
+    deep_scores = []
+    for _, move in shortlist:
         if context["nodes"] >= context["max_nodes"]:
             break
         context["aborted"] = False
-        alpha, beta = -_CHESS_AI_INF, _CHESS_AI_INF
-        iteration_best = None
-        iteration_score = -_CHESS_AI_INF
-        for move in _chess_ai_order_moves(state, player_id, legal_moves, best_move):
-            child = _chess_ai_child(state, player_id, move)
-            score = -_chess_ai_negamax(
-                child, opponent, depth - 1, -beta, -alpha, 1, context
-            )
-            if context["aborted"]:
-                break
-            if score > iteration_score:
-                iteration_score = score
-                iteration_best = move
-            alpha = max(alpha, score)
-        if context["aborted"] or iteration_best is None:
+        child = _chess_ai_child(state, player_id, move)
+        score = -_chess_ai_negamax(
+            child, opponent, 1, -_CHESS_AI_INF, _CHESS_AI_INF, 1, context
+        )
+        if context["aborted"]:
             break
-        best_move = iteration_best
-        if iteration_score >= _CHESS_AI_MATE - 20:
-            break
-    return {"from": list(best_move["from"]), "to": list(best_move["to"])}
+        deep_scores.append((score, move))
+
+    # Prefer the deeper scores when several candidates completed; otherwise
+    # retain the fast shortlist so the AI still varies instead of defaulting
+    # to the first generated move.
+    pool = deep_scores if len(deep_scores) >= 2 else shortlist
+    pool.sort(key=lambda item: item[0], reverse=True)
+    best_score = pool[0][0]
+    varied = [
+        move for score, move in pool
+        if score >= best_score - 45
+    ][:4]
+    chosen = rng.choice(varied or [pool[0][1]])
+    return {"from": list(chosen["from"]), "to": list(chosen["to"])}
 
 # Checkers
 
