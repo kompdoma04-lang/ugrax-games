@@ -37,7 +37,7 @@ body:not([data-theme-mode="night"]) #gamePanel .animal.eliminated:disabled{backg
 .sea-progress-track{height:7px;overflow:hidden;border-radius:99px;background:#1f3549;margin:12px 0}.sea-progress-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#35b8d7,#7c91ff);transition:width .2s}
 .sea-placement-controls,.sea-placement-actions{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0}
 .sea-orientation{border:1px solid #34516b;border-radius:11px;padding:9px 13px;background:#152b40;color:#bed3e7;font-weight:700}.sea-orientation.active{border-color:#72c6ed;background:#173f5a;color:#fff;box-shadow:0 0 0 2px #4ba9d522}
-.sea-current-ship{display:flex;align-items:center;justify-content:center;gap:9px;margin:12px 0;color:#e6f4ff;font-weight:800}.sea-ship-preview{display:inline-flex;gap:3px}.sea-ship-preview i{width:12px;height:12px;border-radius:3px;background:linear-gradient(145deg,#d9efff,#5796c4);box-shadow:0 1px 4px #0007}
+.sea-current-ship{display:flex;align-items:center;justify-content:center;gap:9px;margin:12px 0;color:#e6f4ff;font-weight:800}.sea-ship-preview{display:inline-flex;gap:3px}.sea-ship-preview i{width:12px;height:12px;border-radius:3px;background:linear-gradient(145deg,#d9efff,#5796c4);box-shadow:0 1px 4px #0007}.sea-fleet-picker{display:flex;justify-content:center;align-items:stretch;flex-wrap:wrap;gap:8px;margin:13px auto}.sea-fleet-choice{display:flex;align-items:center;gap:9px;min-width:112px;padding:9px 11px;border:1px solid #34516b;border-radius:12px;background:#132a3e;color:#c5dced;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}.sea-fleet-choice.selected{border-color:#72c6ed;background:#17405b;color:#fff;box-shadow:0 0 0 2px #4ba9d522}.sea-fleet-choice.placed{opacity:.42;cursor:default}.sea-fleet-choice b,.sea-fleet-choice small{display:block}.sea-fleet-choice b{font-size:12px}.sea-fleet-choice small{margin-top:2px;color:#90b3ca;font-size:10px}.sea-fleet-ship{display:flex;gap:2px;align-items:center}.sea-fleet-ship i{display:block;width:8px;height:17px;border-radius:2px;border:1px solid #d8f1ff;background:linear-gradient(180deg,#e3f7ff,#5796c4)}.sea-cell.placement-preview{background:linear-gradient(145deg,#2c9dca,#176083)!important;border-color:#a6eaff!important;box-shadow:inset 0 0 0 2px #bceeff66,0 0 12px #42c8ff88!important}.sea-cell.placement-preview-invalid{background:linear-gradient(145deg,#a84650,#602b3a)!important;border-color:#ff9eaa!important;box-shadow:inset 0 0 0 2px #ffd0d566!important}
 .sea-grid.sea-placement-grid{max-width:330px;margin:15px auto 10px;gap:7px}.sea-cell.ship{background:linear-gradient(145deg,#5b9ec7,#245579);border-color:#9bdcff;color:#fff;box-shadow:inset 0 1px 0 #ffffff65,0 0 9px #3ca7dc33;overflow:hidden}
 .sea-ship-piece{position:relative;display:block;width:86%;height:62%;border:1px solid #d8f1ff;background:linear-gradient(180deg,#e3f7ff 0%,#7dbbdc 42%,#28658a 100%);box-shadow:inset 0 1px 2px #fff9,0 2px 4px #0008}
 .sea-ship-piece.horizontal{width:92%;height:66%}.sea-ship-piece.vertical{width:66%;height:92%}
@@ -2037,7 +2037,7 @@ let lobbySwitchTimer=null,lobbySwitchTarget=null;
 let lastPlayersMarkup=null;
 let lastColorWheelAnimationKey=null;
 let blackWhiteAnimationKey=null,blackWhiteSpinDoneKey=null,blackWhiteSpinTimer=null;
-let battleshipOrientation="horizontal";
+let battleshipOrientation="horizontal",battleshipSelectedLength=3;
 const params=new URLSearchParams(location.search);
 const wsUrl=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/games/ws';
 function notify(text){const t=$('toast');t.textContent=text;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),2800)}
@@ -2061,7 +2061,7 @@ function connect(){
 function send(data){if(socket&&socket.readyState===1)socket.send(JSON.stringify(data));else notify('Нет соединения с сервером. Обнови страницу.')}
 function roomLink(id){return location.origin+location.pathname+'?room='+encodeURIComponent(id)}
 function createLobby(){startCreate('lobby',false)}
-async function startCreate(game,versusAi=false){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=(game==='ttt'||game==='chess')?'hard':($('aiDifficulty')?.value||'medium');send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});showGamePanel();setGameTitle(game);$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
+async function startCreate(game,versusAi=false){try{await connect();if(game==='battleship'){battleshipOrientation='horizontal';battleshipSelectedLength=3;battleshipClearPreview();}currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=(game==='ttt'||game==='chess')?'hard':($('aiDifficulty')?.value||'medium');send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});showGamePanel();setGameTitle(game);$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
 async function startJoin(id){
   id=String(id||'').trim().toUpperCase();
   if(!/^[A-Z0-9_-]{5,16}$/.test(id)){notify('В ссылке неверный код комнаты. Попроси ведущего скопировать приглашение заново.');return;}
@@ -3380,8 +3380,59 @@ function renderFour(s){
   html+=renderEnd(s);
   $('gameArea').innerHTML=html;
 }
+function battleshipRemainingLengths(placements){
+  const used=new Set((Array.isArray(placements)?placements:[]).map(ship=>Array.isArray(ship)?ship.length:0));
+  return [3,2,1].filter(length=>!used.has(length));
+}
+function battleshipSelectedLengthFor(placements){
+  const available=battleshipRemainingLengths(placements);
+  return available.includes(Number(battleshipSelectedLength))
+    ? Number(battleshipSelectedLength)
+    : (available[0]||0);
+}
+function battleshipClearPreview(){
+  document.querySelectorAll('.sea-placement-grid .sea-cell').forEach(cell=>{
+    cell.classList.remove('placement-preview','placement-preview-invalid');
+  });
+}
+function battleshipPlacementCells(index,length){
+  const row=Math.floor(index/5),col=index%5,cells=[];
+  if(battleshipOrientation==='horizontal'&&col+length>5)return null;
+  if(battleshipOrientation==='vertical'&&row+length>5)return null;
+  for(let offset=0;offset<length;offset++){
+    cells.push(index+(battleshipOrientation==='horizontal'?offset:offset*5));
+  }
+  return cells;
+}
+function battleshipSelectShip(length){
+  const s=roomState?.state||{};
+  const available=battleshipRemainingLengths(s.my_placements||[]);
+  const selected=Number(length);
+  if(s.phase!=='placing'||s.placement_ready||!available.includes(selected))return;
+  battleshipSelectedLength=selected;
+  battleshipClearPreview();
+  renderBattleship(s);
+}
+function battleshipPreview(index){
+  const s=roomState?.state||{};
+  if(s.phase!=='placing'||s.placement_ready){battleshipClearPreview();return;}
+  const placements=s.my_placements||[];
+  const length=battleshipSelectedLengthFor(placements);
+  if(!length){battleshipClearPreview();return;}
+  const cells=battleshipPlacementCells(index,length);
+  const occupied=new Set((s.my_ships||[]).map(Number));
+  const valid=!!cells&&!cells.some(cell=>occupied.has(cell));
+  const preview=new Set(cells||[]);
+  document.querySelectorAll('.sea-placement-grid .sea-cell').forEach(cell=>{
+    cell.classList.remove('placement-preview','placement-preview-invalid');
+    if(preview.has(Number(cell.dataset.seaCell))){
+      cell.classList.add(valid?'placement-preview':'placement-preview-invalid');
+    }
+  });
+}
 function setBattleshipOrientation(value){
   battleshipOrientation=value==='vertical'?'vertical':'horizontal';
+  battleshipClearPreview();
   if(roomState&&currentGame==='battleship')renderBattleship(roomState.state||{});
 }
 function battleshipShipPartMap(placements){
@@ -3404,13 +3455,14 @@ function battleshipShipMarkup(part){
 function battleshipPlace(index){
   const s=roomState?.state||{};
   if(s.phase!=='placing'||s.placement_ready)return;
-  const count=(s.my_placements||[]).length;
-  const length=[3,2,1][count];
-  if(!length)return;
-  const row=Math.floor(index/5),col=index%5,cells=[];
-  if(battleshipOrientation==='horizontal'&&col+length>5){notify('Корабль не помещается по горизонтали. Выбери клетку левее.');return;}
-  if(battleshipOrientation==='vertical'&&row+length>5){notify('Корабль не помещается по вертикали. Выбери клетку выше.');return;}
-  for(let offset=0;offset<length;offset++)cells.push(index+(battleshipOrientation==='horizontal'?offset:offset*5));
+  const placements=s.my_placements||[];
+  const length=battleshipSelectedLengthFor(placements);
+  if(!length){notify('Все корабли уже размещены.');return;}
+  const cells=battleshipPlacementCells(index,length);
+  if(!cells){notify('Корабль не помещается в выбранном направлении.');return;}
+  const occupied=new Set((s.my_ships||[]).map(Number));
+  if(cells.some(cell=>occupied.has(cell))){notify('Корабли не должны пересекаться. Выбери другие клетки.');return;}
+  battleshipClearPreview();
   action({action:'battleship_place_ship',length,cells});
 }
 function battleshipUndo(){action({action:'battleship_undo'});}
@@ -3420,25 +3472,33 @@ function renderBattleship(s){
   const players=roomState.players||[];
   if(s.phase==='placing'){
     const placements=s.my_placements||[],ships=new Set(s.my_ships||[]),shipParts=battleshipShipPartMap(placements),ready=!!s.placement_ready;
-    const nextLength=[3,2,1][placements.length]||0;
+    const availableLengths=battleshipRemainingLengths(placements);
+    const selectedLength=battleshipSelectedLengthFor(placements);
+    battleshipSelectedLength=selectedLength||0;
     const progress=Math.min(100,placements.length/3*100);
     const status=players.map(p=>`<span class="score-chip">${escapeHtml(p.name)}: ${p.ships_placed||0}/3 ${p.placement_ready?'✓ готов':''}</span>`).join('');
-    let html=`<div class="sea-placement-card"><div class="sea-placement-head"><h3>⚓ Расстановка флота</h3><span class="sea-phase-pill">Этап 1 из 2</span></div><p class="sea-placement-copy">Каждый игрок сам размещает корабли на своём поле. Соперник не увидит твою расстановку.</p><div class="sea-progress-track"><i style="width:${progress}%"></i></div><div class="mini-stat"><span>Твои корабли: ${placements.length}/3</span><span>Готовы: ${s.ready_count||0}/2</span></div>`;
+    let html=`<div class="sea-placement-card"><div class="sea-placement-head"><h3>⚓ Расстановка флота</h3><span class="sea-phase-pill">Этап 1 из 2</span></div><p class="sea-placement-copy">Выбери корабль, направление и клетку, куда его поставить. Соперник не увидит твою расстановку.</p><div class="sea-progress-track"><i style="width:${progress}%"></i></div><div class="mini-stat"><span>Твои корабли: ${placements.length}/3</span><span>Готовы: ${s.ready_count||0}/2</span></div>`;
     if(ready){
       html+='<div class="notice">✓ Твой флот сохранён. Ждём, пока соперник закончит расстановку.</div>';
-    }else if(nextLength){
-      html+=`<div class="sea-current-ship"><span>Сейчас ставим:</span><span class="sea-ship-preview">${'<i></i>'.repeat(nextLength)}</span><b> ${nextLength} ${nextLength===1?'клетка':'клетки'}</b></div>`;
-      html+='<div class="sea-placement-controls"><button class="sea-orientation '+(battleshipOrientation==='horizontal'?'active':'')+'" onclick="setBattleshipOrientation(\'horizontal\')">↔ Горизонтально</button><button class="sea-orientation '+(battleshipOrientation==='vertical'?'active':'')+'" onclick="setBattleshipOrientation(\'vertical\')">↕ Вертикально</button></div>';
-      html+='<div class="notice">Нажми на первую клетку корабля. Его остальные клетки займут места по выбранному направлению.</div>';
+    }else if(availableLengths.length){
+      html+='<div class="sea-fleet-picker" role="group" aria-label="Выбор корабля">';
+      for(const length of [3,2,1]){
+        const placed=!availableLengths.includes(length),selected=selectedLength===length;
+        html+=`<button type="button" class="sea-fleet-choice ${selected?'selected':''} ${placed?'placed':''}" onclick="battleshipSelectShip(${length})" ${placed?'disabled':''} aria-pressed="${selected}"><span class="sea-fleet-ship">${'<i></i>'.repeat(length)}</span><span><b>${length} ${length===1?'клетка':'клетки'}</b><small>${placed?'Установлен':selected?'Выбран':'Выбрать'}</small></span></button>`;
+      }
+      html+='</div>';
+      html+=`<div class="sea-current-ship"><span>Направление:</span><b>${battleshipOrientation==='horizontal'?'горизонтально':'вертикально'}</b><span class="sea-ship-preview">${'<i></i>'.repeat(selectedLength)}</span></div>`;
+      html+='<div class="sea-placement-controls"><button class="sea-orientation '+(battleshipOrientation==='horizontal'?'active':'')+'" onclick="setBattleshipOrientation(\\'horizontal\\')">↔ Горизонтально</button><button class="sea-orientation '+(battleshipOrientation==='vertical'?'active':'')+'" onclick="setBattleshipOrientation(\\'vertical\\')">↕ Вертикально</button></div>';
+      html+='<div class="notice">Наведи на поле, чтобы увидеть место корабля, затем нажми на первую клетку.</div>';
     }else{
       html+='<div class="notice">Флот готов. Проверь расположение и подтверди готовность к бою.</div>';
     }
-    html+='<div class="sea-grid sea-placement-grid">';
+    html+='<div class="sea-grid sea-placement-grid" onmouseleave="battleshipClearPreview()">';
     for(let i=0;i<25;i++){
       const occupied=ships.has(i);
-      html+=`<button class="sea-cell ${occupied?'ship':'water'}" aria-label="Ряд ${Math.floor(i/5)+1}, столбец ${i%5+1}${occupied?', корабль':''}" onclick="battleshipPlace(${i})" ${ready||!nextLength?'disabled':''}>${occupied?battleshipShipMarkup(shipParts.get(i)):''}</button>`;
+      html+=`<button type="button" class="sea-cell ${occupied?'ship':'water'}" data-sea-cell="${i}" aria-label="Ряд ${Math.floor(i/5)+1}, столбец ${i%5+1}${occupied?', корабль':''}" onmouseenter="battleshipPreview(${i})" onclick="battleshipPlace(${i})" ${ready||!selectedLength?'disabled':''}>${occupied?battleshipShipMarkup(shipParts.get(i)):''}</button>`;
     }
-    html+='</div><div class="sea-legend"><span>Корабли отмечены цельными сегментами</span><span>Свободная клетка</span></div><div class="sea-placement-actions">';
+    html+='</div><div class="sea-legend"><span>Голубой — корабль</span><span>Подсветка — выбранное место</span><span>Красный — место занято или выходит за край</span></div><div class="sea-placement-actions">';
     html+=`<button class="secondary" onclick="battleshipUndo()" ${ready||!placements.length?'disabled':''}>↶ Отменить последний</button>`;
     html+=`<button class="primary" onclick="battleshipReady()" ${ready||placements.length!==3?'disabled':''}>✓ Готов к бою</button></div><div class="party-roster">${status}</div></div>`;
     $('gameArea').innerHTML=html;return;
