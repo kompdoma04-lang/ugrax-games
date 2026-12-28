@@ -75,7 +75,7 @@ body:not([data-theme-mode="night"]) #gamePanel .animal.eliminated:disabled{backg
 .shared-swatch{aspect-ratio:1;border:2px solid #ffffff66;border-radius:9px;background:var(--swatch);min-width:0;box-shadow:inset 0 1px 2px #fff4,0 2px 5px #0004}
 .shared-swatch.active{outline:2px solid #fff;outline-offset:2px;transform:scale(1.08)}
 @media(max-width:600px){.shared-toolbar{padding:10px}.shared-palette{grid-template-columns:repeat(8,minmax(22px,1fr));gap:7px}.shared-size{width:100%;justify-content:center}.shared-size input{flex:1;max-width:190px}.shared-tool-row{gap:7px}.shared-tool{padding:8px 10px;font-size:12px}}
-.scoreboard{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.score-chip{border:1px solid var(--stroke);background:#192233;border-radius:11px;padding:7px 10px;font-size:12px}.role-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.party-action{width:100%;text-align:left;padding:12px;border:1px solid var(--stroke);border-radius:12px;background:#1a2231;color:white;margin:4px 0}.party-action:hover{border-color:var(--accent)}.party-action:disabled{opacity:.4}.draw-timer{font-size:22px;font-weight:850;text-align:center;color:#b9aaff}.game-progress{height:8px;background:#222b3c;border-radius:99px;overflow:hidden;margin:12px 0}.game-progress>i{display:block;height:100%;background:linear-gradient(90deg,#8d79ff,#5ed8e6)}.players{display:flex;gap:8px;flex-wrap:wrap}.player{border:1px solid var(--stroke);padding:7px 10px;border-radius:99px;color:#c5cde0;font-size:12px}.player.me{border-color:#8277dc;color:#c8bdff}.footer{text-align:center;color:#66738b;font-size:12px;margin-top:42px}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#191919;border:1px solid #484848;color:#f2f2f2;padding:11px 17px;border-radius:14px;box-shadow:0 12px 32px #000b;z-index:10;max-width:90vw;text-align:center}.back{margin-top:18px}
+.scoreboard{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.score-chip{border:1px solid var(--stroke);background:#192233;border-radius:11px;padding:7px 10px;font-size:12px}.role-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.party-action{width:100%;text-align:left;padding:12px;border:1px solid var(--stroke);border-radius:12px;background:#1a2231;color:white;margin:4px 0}.party-action:hover{border-color:var(--accent)}.party-action:disabled{opacity:.4}.draw-timer{font-size:22px;font-weight:850;text-align:center;color:#b9aaff}.game-progress{height:8px;background:#222b3c;border-radius:99px;overflow:hidden;margin:12px 0}.game-progress>i{display:block;height:100%;background:linear-gradient(90deg,#8d79ff,#5ed8e6)}.players{display:flex;gap:8px;flex-wrap:wrap}.player{border:1px solid var(--stroke);padding:7px 10px;border-radius:99px;color:#c5cde0;font-size:12px}.player.me{border-color:#8277dc;color:#c8bdff}.footer{text-align:center;color:#66738b;font-size:12px;margin-top:42px}.toast{position:fixed;left:50%;top:18px;bottom:auto;transform:translateX(-50%);background:#191919;border:1px solid #484848;color:#f2f2f2;padding:11px 17px;border-radius:14px;box-shadow:0 12px 32px #000b;z-index:10;max-width:90vw;text-align:center}.back{margin-top:18px}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:32px 25px}.hero:after{right:5px;font-size:150px}.animal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:480px){.shell{padding:16px 14px 48px}.top{padding-bottom:22px}.hero{padding:27px 20px;border-radius:22px}.grid{gap:9px}.card{min-height:155px;padding:14px}.card .emoji{font-size:30px}.section-head h2{font-size:20px}.panel{padding:16px}.status{font-size:10px}.animal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
@@ -4209,7 +4209,7 @@ function blockBlastStartDrag(event,slot){
  const active=(state.active_drags||{})[String(slot)];
  if(active&&active.player_id!==roomState.you){notify('Друг уже держит эту фигурку.');return;}
  blockBlastDrag={slot,pointerId:event.pointerId,row:null,col:null,valid:false};
- action({action:'blockblast_drag',phase:'start',slot});
+ if(state.shared_board)action({action:'blockblast_drag',phase:'start',slot});
  if(blockBlastHeldNode)blockBlastHeldNode.remove();
  blockBlastHeldNode=document.createElement('div');
  blockBlastHeldNode.className='blockblast-held-piece';
@@ -4253,7 +4253,7 @@ function blockBlastMoveDrag(event){
    const now=Date.now();
    if(now-blockBlastLastDragSentAt>75){
     blockBlastLastDragSentAt=now;
-    action({action:'blockblast_drag',phase:'move',slot:blockBlastDrag.slot,row:null,col:null});
+    if(roomState?.state?.shared_board)action({action:'blockblast_drag',phase:'move',slot:blockBlastDrag.slot,row:null,col:null});
    }
    return;
  }
@@ -4264,7 +4264,7 @@ function blockBlastMoveDrag(event){
  const now=Date.now();
  if(now-blockBlastLastDragSentAt>75){
   blockBlastLastDragSentAt=now;
-  action({action:'blockblast_drag',phase:'move',slot:blockBlastDrag.slot,row,col});
+  if(roomState?.state?.shared_board)action({action:'blockblast_drag',phase:'move',slot:blockBlastDrag.slot,row,col});
  }
 }
 function blockBlastEndDrag(event){
@@ -4274,10 +4274,10 @@ function blockBlastEndDrag(event){
  if(blockBlastHeldNode){blockBlastHeldNode.remove();blockBlastHeldNode=null;}
  if(drag.valid&&drag.row!==null&&drag.col!==null){
    action({action:'blockblast_place',slot:drag.slot,row:drag.row,col:drag.col});
-   action({action:'blockblast_drag',phase:'cancel',slot:drag.slot});
+   if(roomState?.state?.shared_board)action({action:'blockblast_drag',phase:'cancel',slot:drag.slot});
    blockBlastSelectedSlot=null;
  }else{
-   action({action:'blockblast_drag',phase:'cancel',slot:drag.slot});
+   if(roomState?.state?.shared_board)action({action:'blockblast_drag',phase:'cancel',slot:drag.slot});
    blockBlastClearPreview();
  }
 }
