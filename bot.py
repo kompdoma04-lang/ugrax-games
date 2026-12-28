@@ -68,6 +68,7 @@ games = {}
 game_locks = {}
 heart_tasks = {}
 cleanup_task = None
+webhook_task = None
 
 
 # ============================================================
@@ -2737,32 +2738,47 @@ async def detective_home(request):
     return response
 
 
+async def webhook_registration_loop():
+    """Register Telegram webhook without blocking the HTTP server startup."""
+    while True:
+        try:
+            await bot.set_webhook(
+                url=f"{BASE_URL.rstrip('/')}{WEBHOOK_PATH}",
+                secret_token=SECRET,
+                allowed_updates=dp.resolve_used_update_types(),
+            )
+            print("Telegram webhook registered successfully.", flush=True)
+            return
+        except Exception as error:
+            print(
+                f"Telegram webhook registration failed: {type(error).__name__}: {error}",
+                flush=True,
+            )
+            await asyncio.sleep(30)
+
+
 async def on_startup(app):
-    global cleanup_task
+    global cleanup_task, webhook_task
 
     init_database()
 
-    await bot.set_webhook(
-        url=f"{BASE_URL.rstrip('/')}{WEBHOOK_PATH}",
-        secret_token=SECRET,
-        allowed_updates=dp.resolve_used_update_types(),
-    )
-
+    # Start serving HTTP immediately. Telegram API availability must not
+    # prevent Render's port from opening and the health endpoint responding.
     cleanup_task = asyncio.create_task(cleanup_loop())
+    webhook_task = asyncio.create_task(webhook_registration_loop())
 
-    print("UGRAX Games started!")
+    print("UGRAX Games startup complete.", flush=True)
 
 
 async def on_shutdown(app):
-    global cleanup_task
+    global cleanup_task, webhook_task
 
-    if cleanup_task:
-        cleanup_task.cancel()
+    tasks = [task for task in (cleanup_task, webhook_task) if task]
+    for task in tasks:
+        task.cancel()
 
-        await asyncio.gather(
-            cleanup_task,
-            return_exceptions=True,
-        )
+    if tasks:
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     for task in list(heart_tasks.values()):
         task.cancel()
