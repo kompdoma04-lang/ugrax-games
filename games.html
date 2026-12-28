@@ -2549,10 +2549,17 @@ function renderPartyLobby(){
   const canStart=count>=min||(count===1&&soloStartGames.includes(currentGame));
   let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков.${currentGame==='monopoly'?' Для старта нужно минимум 2 игрока.':currentGame==='mafia'?' Для «Мафии» нужно минимум 4 игрока.':''}</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${p.id===roomState.you?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${p.id===roomState.host?' · ведущий':''}${p.id===roomState.you?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
   const memoryNeedsOpponent=currentGame==='memory'&&count<2;
-  if(manualStart&&isHost&&canStart&&!memoryNeedsOpponent){html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})">▶ Начать игру</button></div>`;}
+  const soloTtt=count===1&&currentGame==='ttt';
+  if(manualStart&&isHost&&canStart&&!memoryNeedsOpponent){
+    const startLabel=soloTtt?'🤖 Играть против сильного ИИ':'▶ Начать игру';
+    html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})">${startLabel}</button></div>`;
+  }
   if(memoryNeedsOpponent){html+='<div class="notice">Для игры «Найди пару» нужен второй игрок. Отправь другу ссылку на комнату.</div>';}
   else if(currentGame==='monopoly'&&count<2){html+='<div class="notice">Пригласи хотя бы одного друга по ссылке, чтобы начать партию.</div>';}
   else if(currentGame==='mafia'&&count>1&&count<4){html+='<div class="notice">Для «Мафии» нужно минимум 4 игрока. Пригласи ещё друзей или вернись и выбери игру с ИИ.</div>';}
+  else if(soloTtt){
+    html+='<div class="notice">Сильный UGRAX ИИ всегда играет по оптимальной стратегии. При безошибочной игре обоих будет ничья.</div>';
+  }
   else if(count===1&&soloStartGames.includes(currentGame)){
     html+=currentGame==='territory'
       ?'<div class="notice">Можно начать одиночную тренировку или пригласить друга.</div>'
