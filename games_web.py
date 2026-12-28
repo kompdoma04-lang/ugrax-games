@@ -1171,7 +1171,17 @@ def _safe_state(room, player_id):
     if game == "strawberry":
         raw = room["state"]
         state.pop("poison", None)
+        # Send field data from this player's perspective. This avoids relying
+        # on client-side player-id map lookups to decide which board was hit.
+        opponent = next((p.get("id") for p in room.get("players", [])
+                         if p.get("id") != player_id and not p.get("bot")), None)
         state["my_poison"] = list(raw.get("poison", {}).get(player_id, []))
+        eaten = raw.get("eaten", {})
+        revealed = raw.get("revealed", {})
+        state["my_eaten"] = list(eaten.get(player_id, []))
+        state["opponent_eaten"] = list(eaten.get(opponent, [])) if opponent is not None else []
+        state["my_revealed"] = dict(revealed.get(player_id, {}))
+        state["opponent_revealed"] = dict(revealed.get(opponent, {})) if opponent is not None else {}
     if game == "memory":
         raw = room["state"]
         visible = set(raw.get("matched", [])) | set(raw.get("opened", []))
