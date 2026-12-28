@@ -943,6 +943,9 @@ def _blockblast_advance(room, player_id):
     state = room["state"]
     active_ids = [p["id"] for p in room["players"] if not p.get("bot")]
     if state.get("shared_board"):
+        if active_ids and all(pid in state.setdefault("finished_players", []) for pid in active_ids):
+            _blockblast_finish_match(room)
+            return
         used = state.setdefault("used", {}).setdefault(player_id, [])
         pieces = state.get("pieces", [])
         if len(used) < len(pieces):
