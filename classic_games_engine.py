@@ -582,7 +582,7 @@ def choose_chess_move(state: dict, player_id: str):
 
     # First score every legal move with a quick, consistent one-ply pass.
     # This gives us a pool of genuinely competitive alternatives to vary.
-    context = {"nodes": 0, "max_nodes": 180, "aborted": False, "table": {}}
+    context = {"nodes": 0, "max_nodes": 320, "aborted": False, "table": {}}
     shallow_scores = []
     for move in ordered:
         child = _chess_ai_child(state, player_id, move)
@@ -601,8 +601,8 @@ def choose_chess_move(state: dict, player_id: str):
     shallow_best = shallow_scores[0][0]
     shortlist = [
         item for item in shallow_scores
-        if item[0] >= shallow_best - 110
-    ][:4]
+        if item[0] >= shallow_best - 170
+    ][:6]
 
     # Spend the remaining search budget on a few leading candidates.
     # Independent full windows make their scores comparable.
@@ -627,8 +627,8 @@ def choose_chess_move(state: dict, player_id: str):
     best_score = pool[0][0]
     varied = [
         move for score, move in pool
-        if score >= best_score - 45
-    ][:4]
+        if score >= best_score - 110
+    ][:6]
     chosen = rng.choice(varied or [pool[0][1]])
     return {"from": list(chosen["from"]), "to": list(chosen["to"])}
 
