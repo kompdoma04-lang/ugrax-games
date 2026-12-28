@@ -3488,7 +3488,7 @@ function renderBattleship(s){
       }
       html+='</div>';
       html+=`<div class="sea-current-ship"><span>Направление:</span><b>${battleshipOrientation==='horizontal'?'горизонтально':'вертикально'}</b><span class="sea-ship-preview">${'<i></i>'.repeat(selectedLength)}</span></div>`;
-      html+='<div class="sea-placement-controls"><button class="sea-orientation '+(battleshipOrientation==='horizontal'?'active':'')+'" onclick="setBattleshipOrientation(\\'horizontal\\')">↔ Горизонтально</button><button class="sea-orientation '+(battleshipOrientation==='vertical'?'active':'')+'" onclick="setBattleshipOrientation(\\'vertical\\')">↕ Вертикально</button></div>';
+      html+='<div class="sea-placement-controls"><button class="sea-orientation '+(battleshipOrientation==='horizontal'?'active':'')+'" onclick="setBattleshipOrientation(\'horizontal\')">↔ Горизонтально</button><button class="sea-orientation '+(battleshipOrientation==='vertical'?'active':'')+'" onclick="setBattleshipOrientation(\'vertical\')">↕ Вертикально</button></div>';
       html+='<div class="notice">Наведи на поле, чтобы увидеть место корабля, затем нажми на первую клетку.</div>';
     }else{
       html+='<div class="notice">Флот готов. Проверь расположение и подтверди готовность к бою.</div>';
