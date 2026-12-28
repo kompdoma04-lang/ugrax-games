@@ -1787,6 +1787,48 @@ body{
 /* Показываем главный баннер только в каталоге, не во время игры. */
 body:has(#gameStage.game-active) #hero{display:none!important}
 </style>
+
+<style id="ugrax-strawberry-redesign">
+/* UGRAX dark-glass redesign for the Strawberry duel. */
+.strawberry-emoji-icon{display:inline-grid;place-items:center;line-height:1}
+.card .strawberry-emoji-icon{font-size:34px;filter:drop-shadow(0 5px 10px #f0446540)}
+.game-title-icon:has(.strawberry-emoji-icon){background:linear-gradient(145deg,#4a1d2c99,#1b1725);border-color:#a64b6570;box-shadow:inset 0 1px #ffffff20,0 7px 22px #d83d5b20}
+.game-title-icon .strawberry-emoji-icon{font-size:25px}
+#gamePanel:has(#gameArea[data-game="strawberry"]){background:linear-gradient(145deg,#11131bfa,#0b0d13fa);border-color:#ffffff19}
+#gameArea[data-game="strawberry"] .strawberry-panel{position:relative;isolation:isolate;max-width:790px;margin:12px auto;padding:clamp(16px,3vw,27px);overflow:hidden;border:1px solid #ffffff18;border-radius:25px;background:linear-gradient(145deg,#171821ef,#10121bf2 62%,#17121cf2);box-shadow:inset 0 1px #ffffff12,0 24px 60px #0007;color:#f7f5f7}
+#gameArea[data-game="strawberry"] .strawberry-panel:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 4% 0%,#f34c6c20,transparent 38%),radial-gradient(ellipse at 100% 100%,#a43e5c12,transparent 36%)}
+#gameArea[data-game="strawberry"] .strawberry-top{padding-bottom:16px;border-bottom:1px solid #ffffff12}
+#gameArea[data-game="strawberry"] .strawberry-top span{color:#ff8b9d;font-size:9px;letter-spacing:.2em}
+#gameArea[data-game="strawberry"] .strawberry-top b{font-size:clamp(17px,3vw,21px);letter-spacing:-.03em}
+#gameArea[data-game="strawberry"] .strawberry-panel p{max-width:460px;margin:12px auto 18px;color:#a6a5b2;font-size:13px;line-height:1.55}
+#gameArea[data-game="strawberry"] .strawberry-score{gap:9px;margin:15px 0 18px}
+#gameArea[data-game="strawberry"] .strawberry-score>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 8px;padding:11px 13px;border:1px solid #ffffff13;border-radius:14px;background:#ffffff07;text-align:left}
+#gameArea[data-game="strawberry"] .strawberry-score b{font-size:12px}
+#gameArea[data-game="strawberry"] .strawberry-score span{grid-column:1;color:#9999a7;font-size:10px}
+#gameArea[data-game="strawberry"] .strawberry-score>div:after{content:"";grid-column:2;grid-row:1/3;width:7px;height:7px;border-radius:50%;background:#ff7489;box-shadow:0 0 10px #ff748955}
+#gameArea[data-game="strawberry"] .strawberry-turn{margin:14px 0;padding:13px 15px;border:1px solid #ff718638;border-radius:15px;background:linear-gradient(100deg,#6b27352e,#ffffff06);color:#e8dfe3;font-size:12px;line-height:1.5}
+#gameArea[data-game="strawberry"] .strawberry-board-label{display:flex;align-items:center;justify-content:center;gap:9px;margin:22px 0 10px;color:#e6d8de;font-size:10px;letter-spacing:.14em}
+#gameArea[data-game="strawberry"] .strawberry-board-label:before,#gameArea[data-game="strawberry"] .strawberry-board-label:after{content:"";height:1px;flex:1;max-width:90px;background:linear-gradient(90deg,transparent,#ffffff24)}
+#gameArea[data-game="strawberry"] .strawberry-board-label:after{transform:rotate(180deg)}
+#gameArea[data-game="strawberry"] .strawberry-grid{width:min(100%,330px);gap:8px;margin:12px auto 17px;padding:12px;border:1px solid #ffffff12;border-radius:19px;background:#ffffff05;box-shadow:inset 0 1px #ffffff0b}
+#gameArea[data-game="strawberry"] .strawberry-berry{display:grid;place-items:center;min-width:0;border:1px solid #ffffff1d;border-radius:14px;background:linear-gradient(145deg,#28232d,#191922);font-size:clamp(27px,6vw,39px);box-shadow:inset 0 1px #ffffff12,0 5px 12px #0004;transition:transform .16s,border-color .16s,background .16s,box-shadow .16s}
+#gameArea[data-game="strawberry"] .strawberry-berry:not(:disabled):hover{transform:translateY(-2px);border-color:#ff8b9d;background:linear-gradient(145deg,#4c2635,#29202b);box-shadow:inset 0 1px #ffffff20,0 7px 18px #f04c6b24}
+#gameArea[data-game="strawberry"] .strawberry-berry:not(:disabled):active{transform:scale(.96)}
+#gameArea[data-game="strawberry"] .strawberry-berry.selected{border-color:#ff748b;background:linear-gradient(145deg,#692b40,#35212e);box-shadow:inset 0 0 0 1px #ff8b9d55,0 0 17px #ff647c24}
+#gameArea[data-game="strawberry"] .strawberry-berry.eaten{opacity:.62;filter:saturate(.55);background:#15151c;box-shadow:inset 0 1px #ffffff0a}
+#gameArea[data-game="strawberry"] .strawberry-berry.own{background:linear-gradient(145deg,#24232b,#191a22)}
+#gameArea[data-game="strawberry"] .strawberry-legend{gap:15px;margin-top:14px;color:#9999a6;font-size:10px}
+#gameArea[data-game="strawberry"] .strawberry-submit{display:block;min-width:220px;margin:15px auto 0;border:1px solid #ff9aaa55;background:linear-gradient(110deg,#b63d58,#e45a72);box-shadow:0 8px 25px #e64c682e}
+#gameArea[data-game="strawberry"] .strawberry-submit:disabled{opacity:.35;box-shadow:none}
+@media(max-width:480px){
+ #gameArea[data-game="strawberry"] .strawberry-panel{padding:14px;border-radius:20px}
+ #gameArea[data-game="strawberry"] .strawberry-grid{gap:7px;padding:9px;border-radius:16px}
+ #gameArea[data-game="strawberry"] .strawberry-berry{border-radius:12px}
+ #gameArea[data-game="strawberry"] .strawberry-score>div{padding:9px}
+}
+@media(prefers-reduced-motion:reduce){#gameArea[data-game="strawberry"] *{transition:none!important;animation:none!important}}
+</style>
+
 </head>
 <body data-theme-mode="night"><svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
 <symbol id="vg-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
@@ -2142,7 +2184,7 @@ function svgIcon(name,cls='ui-vector'){
 }
 function setGameTitle(game){
   $('gameName').textContent=labels[game]?.[0]||'Игра';
-  $('gameTitleIcon').innerHTML=svgIcon(gameIconIds[game]||'grid');
+  $('gameTitleIcon').innerHTML=game==='strawberry'?'<span class="strawberry-emoji-icon" aria-hidden="true">🍓</span>':svgIcon(gameIconIds[game]||'grid');
 }
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
 let roomCreateTimer=null,pendingCreateGame=null,pendingCreateVsAi=false,pendingCreateSolo=false;
