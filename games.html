@@ -2121,6 +2121,7 @@ function setGameTitle(game){
   $('gameTitleIcon').innerHTML=svgIcon(gameIconIds[game]||'grid');
 }
 let socket=null,roomId=null,playerId=null,currentGame=null,roomState=null,toastTimer=null,crocInterval=null,crocColor="#111111";
+let roomCreateTimer=null,pendingCreateGame=null,pendingCreateVsAi=false;
 let lobbySwitchTimer=null,lobbySwitchTarget=null;
 let lastPlayersMarkup=null;
 let lastColorWheelAnimationKey=null;
@@ -2149,7 +2150,40 @@ function connect(){
 function send(data){if(socket&&socket.readyState===1)socket.send(JSON.stringify(data));else notify('Нет соединения с сервером. Обнови страницу.')}
 function roomLink(id){return location.origin+location.pathname+'?room='+encodeURIComponent(id)}
 function createLobby(){startCreate('lobby',false)}
-async function startCreate(game,versusAi=false){try{await connect();if(game==='battleship'){battleshipOrientation='horizontal';battleshipSelectedLength=3;battleshipClearPreview();}currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=(game==='ttt'||game==='chess')?'hard':($('aiDifficulty')?.value||'medium');send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});showGamePanel();setGameTitle(game);$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
+async function startCreate(game,versusAi=false){
+  try{
+    if(roomCreateTimer){clearTimeout(roomCreateTimer);roomCreateTimer=null;}
+    pendingCreateGame=game;pendingCreateVsAi=!!versusAi;
+    await connect();
+    if(game==='battleship'){battleshipOrientation='horizontal';battleshipSelectedLength=3;battleshipClearPreview();}
+    currentGame=game;roomState=null;
+    const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';
+    localStorage.setItem('ugrax:name',name);
+    const aiDifficulty=(game==='ttt'||game==='chess')?'hard':($('aiDifficulty')?.value||'medium');
+    showGamePanel();setGameTitle(game);
+    $('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';
+    $('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';
+    $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
+    if(!socket||socket.readyState!==WebSocket.OPEN)throw new Error('Соединение с сервером закрылось. Попробуй ещё раз.');
+    socket.send(JSON.stringify({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty}));
+    roomCreateTimer=setTimeout(()=>{
+      if(pendingCreateGame!==game)return;
+      pendingCreateGame=null;roomCreateTimer=null;
+      $('gameArea').innerHTML='<div class="notice">Сервер не прислал подтверждение комнаты. Попробуй подключиться повторно.</div><div class="choices"><button class="primary" onclick="retryRoomCreate()">Повторить подключение</button></div>';
+    },12000);
+  }catch(e){
+    if(roomCreateTimer){clearTimeout(roomCreateTimer);roomCreateTimer=null;}
+    pendingCreateGame=null;
+    const message=escapeHtml(e?.message||'Не удалось создать комнату.');
+    $('gameArea').innerHTML='<div class="notice">'+message+'</div><div class="choices"><button class="primary" onclick="retryRoomCreate()">Попробовать ещё раз</button></div>';
+    notify(e?.message||'Не удалось создать комнату.');
+  }
+}
+function retryRoomCreate(){
+  const game=pendingCreateGame||currentGame||'pizdabol';
+  if(roomId&&playerId){startJoin(roomId);return;}
+  startCreate(game,pendingCreateVsAi);
+}
 async function startJoin(id){
   id=String(id||'').trim().toUpperCase();
   if(!/^[A-Z0-9_-]{5,16}$/.test(id)){notify('В ссылке неверный код комнаты. Попроси ведущего скопировать приглашение заново.');return;}
@@ -2381,10 +2415,11 @@ function handleMessage(m){
     $('shareArea').innerHTML='';
     showGameCatalog();refreshLobbyList();notify('Ты вышел из лобби.');return;
   }
-  if(m.type==='error'){if(lobbySwitchTimer){clearTimeout(lobbySwitchTimer);lobbySwitchTimer=null;}lobbySwitchTarget=null;if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if(roomId&&!currentGame)$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;refreshLobbyList();playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));setGameTitle(currentGame);$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button></div>`;
+  if(m.type==='error'){if(roomCreateTimer){clearTimeout(roomCreateTimer);roomCreateTimer=null;}pendingCreateGame=null;if(lobbySwitchTimer){clearTimeout(lobbySwitchTimer);lobbySwitchTimer=null;}lobbySwitchTarget=null;if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if((roomId&&!currentGame)||(currentGame&&!roomState))$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;refreshLobbyList();playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));setGameTitle(currentGame);$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button></div>`;
     if(currentGame==='lobby')showGameCatalog();
     renderLobbyDock();
     return}if(m.type==='state'){
+    if(pendingCreateGame&&m.game===pendingCreateGame){pendingCreateGame=null;if(roomCreateTimer){clearTimeout(roomCreateTimer);roomCreateTimer=null;}}
     const previousState=roomState;
     if(lobbySwitchTimer&&m.game===lobbySwitchTarget){clearTimeout(lobbySwitchTimer);lobbySwitchTimer=null;lobbySwitchTarget=null;}
     const gameWasChanged=!!previousState&&m.game_revision!==previousState.game_revision;
