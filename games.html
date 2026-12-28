@@ -4179,6 +4179,18 @@ function blockBlastPreviewAt(row,col){
  wrap.dataset.previewValid=valid?'1':'0';
  return valid;
 }
+function blockBlastPositionHeld(event){
+ if(!blockBlastHeldNode||!blockBlastDrag)return;
+ const shapeId=(roomState?.state?.pieces||[])[blockBlastDrag.slot];
+ const shape=BLOCKBLAST_SHAPES[shapeId]||[];
+ const height=Math.max(1,...shape.map(p=>p[0]+1));
+ const width=Math.max(1,...shape.map(p=>p[1]+1));
+ const dot=24,gap=4;
+ const pieceHeight=height*dot+(height-1)*gap;
+ const top=Math.max(8,event.clientY-pieceHeight-30);
+ blockBlastHeldNode.style.left=event.clientX+'px';
+ blockBlastHeldNode.style.top=top+'px';
+}
 function blockBlastStartDrag(event,slot){
  const state=roomState?.state||{};
  const used=state.used?.[roomState.you]||[];
@@ -4188,25 +4200,31 @@ function blockBlastStartDrag(event,slot){
  blockBlastSelectedSlot=slot;
  const shapeId=(state.pieces||[])[slot];
  const shape=BLOCKBLAST_SHAPES[shapeId]||[];
- const height=Math.max(...shape.map(p=>p[0]))+1,width=Math.max(...shape.map(p=>p[1]))+1;
+ const height=Math.max(1,...shape.map(p=>p[0]+1)),width=Math.max(1,...shape.map(p=>p[1]+1));
  blockBlastDrag={slot,pointerId:event.pointerId,row:null,col:null,valid:false};
  if(blockBlastHeldNode)blockBlastHeldNode.remove();
  blockBlastHeldNode=document.createElement('div');
  blockBlastHeldNode.className='blockblast-held-piece';
  blockBlastHeldNode.innerHTML=blockBlastPiecePreview(shape);
- blockBlastHeldNode.style.gridTemplateColumns='none';
- blockBlastHeldNode.style.left=event.clientX+'px';
- blockBlastHeldNode.style.top=event.clientY+'px';
- blockBlastHeldNode.style.setProperty('--piece-width',width);
+ const preview=blockBlastHeldNode.querySelector('.blockblast-piece-preview');
+ if(preview){
+   preview.style.gridTemplateColumns='repeat('+width+',24px)';
+   preview.style.gridTemplateRows='repeat('+height+',24px)';
+   preview.style.gap='4px';
+ }
+ blockBlastHeldNode.style.display='block';
+ blockBlastHeldNode.style.padding='0';
+ blockBlastHeldNode.style.background='transparent';
+ blockBlastHeldNode.style.border='0';
+ blockBlastHeldNode.style.boxShadow='none';
+ blockBlastHeldNode.style.transform='translateX(-50%)';
  document.body.appendChild(blockBlastHeldNode);
+ blockBlastPositionHeld(event);
  blockBlastMoveDrag(event);
 }
 function blockBlastMoveDrag(event){
  if(!blockBlastDrag||event.pointerId!==blockBlastDrag.pointerId)return;
- if(blockBlastHeldNode){
-   blockBlastHeldNode.style.left=event.clientX+'px';
-   blockBlastHeldNode.style.top=event.clientY+'px';
- }
+ blockBlastPositionHeld(event);
  const target=document.elementFromPoint(event.clientX,event.clientY);
  const cell=target?.closest?.('.blockblast-cell');
  const boardEl=$('gameArea')?.querySelector('.blockblast-board');
@@ -6489,6 +6507,30 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 @media(prefers-reduced-motion:reduce){.blockblast-piece,.blockblast-cell{transition:none!important}.blockblast-cell.placed{animation:none!important}}
 .blockblast-cell.preview-line{background:#fff!important;border-color:#fff!important;box-shadow:inset 0 0 0 2px #fff,0 0 13px #fff9;transform:scale(.94);z-index:1}
 
+/* Make the lifted Block Blast piece clearly visible above the finger. */
+.blockblast-held-piece{
+ position:fixed!important;z-index:2147483647!important;
+ display:block!important;width:max-content!important;height:max-content!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;
+ padding:0!important;margin:0!important;overflow:visible!important;
+ border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;
+ opacity:1!important;visibility:visible!important;
+ transform:translateX(-50%)!important;animation:none!important;
+ filter:drop-shadow(0 3px 5px #000)!important;
+ pointer-events:none!important;backdrop-filter:none!important;
+}
+.blockblast-held-piece .blockblast-piece-preview{
+ display:grid!important;width:max-content!important;height:max-content!important;
+ gap:4px!important;opacity:1!important;visibility:visible!important;
+}
+.blockblast-held-piece .blockblast-piece-dot{
+ display:block!important;width:24px!important;height:24px!important;
+ min-width:24px!important;min-height:24px!important;
+ border-radius:5px!important;background:#fff!important;
+ border:1px solid #fff!important;visibility:visible!important;opacity:1!important;
+}
+.blockblast-held-piece .blockblast-piece-dot.empty{visibility:hidden!important}
 /* Block Blast: drag only the piece icon, never its tray/card frame. */
 .blockblast-held-piece{
   padding:0!important;
