@@ -942,6 +942,9 @@ def _blockblast_advance(room, player_id):
     """Advance only the player who used their tray; the opponent never has to wait."""
     state = room["state"]
     if player_id in state.setdefault("finished_players", []):
+        active_ids = [p["id"] for p in room["players"] if not p.get("bot")]
+        if active_ids and all(pid in state["finished_players"] for pid in active_ids):
+            _blockblast_finish_match(room)
         return
     pieces = state.setdefault("pieces_by_player", {}).get(player_id, state.get("pieces", []))
     used = state.setdefault("used", {}).setdefault(player_id, [])
