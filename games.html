@@ -2129,7 +2129,7 @@ function renderRoom(){
 }
 function renderPartyLobby(){
   const count=(roomState.players||[]).length;
-  const min=currentGame==='mafia'?4:(roomState.min_players||2);
+  const min=currentGame==='mafia'?4:(['memory','monopoly','colorwheel'].includes(currentGame)?2:1);
   const max=roomState.max_players||8,isHost=roomState.you===roomState.host;
   if(currentGame==='skribbl'){renderSkribblLobby();return;}
   const manualStart=MULTIPLAYER_GAMES.includes(currentGame);
