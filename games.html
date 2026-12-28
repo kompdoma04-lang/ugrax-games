@@ -4190,7 +4190,7 @@ function blockBlastPositionHeld(event){
  const shape=BLOCKBLAST_SHAPES[shapeId]||[];
  const height=Math.max(1,...shape.map(p=>p[0]+1));
  const width=Math.max(1,...shape.map(p=>p[1]+1));
- const dot=24,gap=4;
+ const dot=30,gap=5;
  const pieceHeight=height*dot+(height-1)*gap;
  const top=Math.max(8,event.clientY-pieceHeight-30);
  blockBlastHeldNode.style.left=event.clientX+'px';
@@ -4216,8 +4216,8 @@ function blockBlastStartDrag(event,slot){
  blockBlastHeldNode.innerHTML=blockBlastPiecePreview(shape);
  const preview=blockBlastHeldNode.querySelector('.blockblast-piece-preview');
  if(preview){
-   preview.style.gridTemplateColumns='repeat('+width+',24px)';
-   preview.style.gridTemplateRows='repeat('+height+',24px)';
+   preview.style.gridTemplateColumns='repeat('+width+',30px)';
+   preview.style.gridTemplateRows='repeat('+height+',30px)';
    preview.style.gap='4px';
  }
  blockBlastHeldNode.style.display='block';
@@ -4237,7 +4237,7 @@ function blockBlastMoveDrag(event){
  const shape=BLOCKBLAST_SHAPES[shapeId]||[];
  const height=Math.max(1,...shape.map(p=>p[0]+1));
  const width=Math.max(1,...shape.map(p=>p[1]+1));
- const dot=24,gap=4;
+ const dot=30,gap=5;
  const pieceWidth=width*dot+(width-1)*gap;
  const pieceHeight=height*dot+(height-1)*gap;
  // The visible piece is lifted above the finger. Use that same visible
@@ -6540,7 +6540,7 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 .blockblast-held-piece .blockblast-piece-dot{width:17px;height:17px}
 .blockblast-cell.preview-valid{background:#e8e8e8!important;border-color:#fff!important;box-shadow:inset 0 0 0 2px #fff,0 0 9px #fff7}
 .blockblast-cell.preview-line{background:#fff!important;border-color:#fff!important;box-shadow:inset 0 0 0 2px #fff,0 0 13px #fff9;transform:scale(.94);z-index:1}
-.blockblast-cell.preview-invalid{background:#555!important;border-color:#aaa!important;box-shadow:inset 0 0 0 2px #aaa8;opacity:.72}
+.blockblast-cell.preview-invalid{background:#e34242!important;border-color:#ff8a8a!important;box-shadow:inset 0 0 0 2px #ffb0b0,0 0 10px #ff333366!important;opacity:1!important}
 
 /* Block Blast: pick explicitly, then preview the exact landing cells. */
 .blockblast-piece{transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,background .28s,box-shadow .28s}
