@@ -2758,12 +2758,43 @@ async def _handle_room_action(room, player_id, action, data):
         state = room["state"]
         if room["game"] in SKRIBBL_GAMES and action in {
             "draw_line", "draw_lines", "clear_canvas", "canvas_undo",
-            "skribbl_undo", "skribbl_redo", "skribbl_background"
+            "skribbl_undo", "skribbl_redo", "skribbl_background", "skribbl_fill"
         }:
             if state.get("phase") != "drawing":
                 return "Сейчас рисовать нельзя."
             if state.get("drawer") != player_id:
                 return "Рисует только выбранный игрок."
+        if room["game"] in SKRIBBL_GAMES and action == "skribbl_fill":
+            raw_fill = data.get("fill") or {}
+            if not isinstance(raw_fill, dict):
+                return "Некорректная заливка."
+            try:
+                x = float(raw_fill.get("x"))
+                y = float(raw_fill.get("y"))
+            except (TypeError, ValueError):
+                return "Не удалось определить точку заливки."
+            if not 0 <= x <= 1 or not 0 <= y <= 1:
+                return "Точка заливки находится за пределами холста."
+            color = str(raw_fill.get("color", "#111111"))
+            valid_hex = (
+                len(color) == 7 and color.startswith("#")
+                and all(ch in "0123456789abcdefABCDEF" for ch in color[1:])
+            )
+            if not valid_hex:
+                return "Некорректный цвет заливки."
+            strokes = state.setdefault("strokes", [])
+            if len(strokes) >= 5000:
+                return "На холсте слишком много действий. Очистите его и продолжайте."
+            fill = {
+                "type": "fill", "x": x, "y": y,
+                "color": color.lower(),
+                "group": str(raw_fill.get("group", ""))[:48],
+            }
+            strokes.append(fill)
+            state["redo_strokes"] = []
+            room["last_active"] = _now()
+            return {"draw_fill": fill}
+
         if action == "skribbl_background":
             color = str(data.get("color", "#ffffff"))
             valid_hex = (
@@ -3613,6 +3644,14 @@ async def games_websocket(request):
                         pass
                     elif isinstance(outcome, dict) and "canvas_background" in outcome:
                         await _broadcast(room)
+                    elif isinstance(outcome, dict) and "draw_fill" in outcome:
+                        payload = {
+                            "type": "draw_fill",
+                            "fill": outcome["draw_fill"],
+                            "from": current_player,
+                        }
+                        for participant in tuple(room["players"]):
+                            _schedule_send(participant.get("ws"), payload)
                     elif isinstance(outcome, dict) and (
                         "draw_line" in outcome or "draw_lines" in outcome
                     ):
