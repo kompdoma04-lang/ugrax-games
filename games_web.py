@@ -3441,8 +3441,8 @@ async def _handle_room_action(room, player_id, action, data):
             active = active_drags.get(str(slot))
             if active and active.get("player_id") == player_id:
                 active_drags.pop(str(slot), None)
-            else:
-                return "У тебя нет захваченной фигурки."
+            elif active:
+                return "Эту фигурку держит другой игрок."
         else:
             return "Неизвестное состояние перетаскивания."
         room["last_active"] = _now()
