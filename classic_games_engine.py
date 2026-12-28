@@ -568,7 +568,7 @@ def _chess_ai_negamax(state, player_id, depth, alpha, beta, ply, context):
 
 
 def choose_chess_move(state: dict, player_id: str):
-    """Choose a quick, tactically safer move, with controlled variety."""
+    """Choose tactically safe moves with a persistent, varied playing style."""
     if state.get("turn") != player_id:
         return None
 
@@ -576,6 +576,9 @@ def choose_chess_move(state: dict, player_id: str):
     moving_white = state["color_by_player"][player_id] == "w"
     opponent_white = not moving_white
     rng = secrets.SystemRandom()
+    style = state.get("_ai_style") or rng.choice(
+        ("development", "central", "aggressive", "flank", "solid")
+    )
 
     def legal_moves(position, side_id):
         side_white = position["color_by_player"][side_id] == "w"
@@ -600,12 +603,61 @@ def choose_chess_move(state: dict, player_id: str):
                     penalty += int(_CHESS_AI_VALUES[piece.lower()] * 0.32)
         return penalty
 
+    def style_bonus(position, move):
+        board = position["board"]
+        fr, to = move["from"], move["to"]
+        piece = board[fr[0]][fr[1]]
+        if not piece:
+            return 0
+        kind = piece.lower()
+        home_row = 7 if moving_white else 0
+        target_row, target_col = to
+        center_distance = abs(target_col - 3.5) + abs(target_row - 3.5)
+        bonus = 0
+
+        if style == "development":
+            if kind in {"n", "b"} and fr[0] == home_row and target_row != home_row:
+                bonus += 82
+            if move.get("castle"):
+                bonus += 90
+            if kind == "q" and fr[0] == home_row and target_row != home_row:
+                bonus -= 45
+        elif style == "central":
+            if kind == "p" and target_col in (3, 4):
+                bonus += 68 if target_row in (3, 4) else 32
+            elif kind in {"n", "b"}:
+                bonus += max(0, int((5.5 - center_distance) * 18))
+        elif style == "aggressive":
+            victim = board[target_row][target_col]
+            if victim or move.get("en_passant"):
+                bonus += 55
+            if kind in {"n", "b", "q", "r"} and center_distance < 3.5:
+                bonus += 32
+            enemy_king = "k" if moving_white else "K"
+            king_pos = next(
+                ((r, c) for r in range(8) for c in range(8) if board[r][c] == enemy_king),
+                None,
+            )
+            if king_pos and max(abs(target_row - king_pos[0]), abs(target_col - king_pos[1])) <= 2:
+                bonus += 38
+        elif style == "flank":
+            if kind == "p" and target_col in (0, 1, 6, 7):
+                bonus += 66
+            elif kind in {"n", "b"} and target_col in (1, 2, 5, 6):
+                bonus += 24
+        elif style == "solid":
+            if move.get("castle"):
+                bonus += 105
+            if kind == "p" and target_col in (2, 3, 4, 5):
+                bonus += 38
+            if kind == "k" and target_row == fr[0] and target_col == fr[1]:
+                bonus -= 100
+        return bonus
+
     moves = legal_moves(state, player_id)
     if not moves:
         return None
 
-    # Randomize ties before ranking, so move-generation order cannot decide
-    # the same opening response in every fresh game.
     rng.shuffle(moves)
     quick = []
     for move in moves:
@@ -616,8 +668,8 @@ def choose_chess_move(state: dict, player_id: str):
         quick.append((score, move, child))
 
     quick.sort(key=lambda item: item[0], reverse=True)
-    # Search the strongest-looking candidates, then let the opponent answer.
-    candidates = quick[:14]
+    # A wider candidate set lets different styles choose genuinely different plans.
+    candidates = quick[:18]
     evaluated = []
 
     for static_score, move, child in candidates:
@@ -628,45 +680,45 @@ def choose_chess_move(state: dict, player_id: str):
                 if _chess_in_check(child["board"], opponent_white)
                 else 0
             )
-            evaluated.append((score, move))
+            evaluated.append((score + style_bonus(state, move), move))
             continue
 
         worst_reply = _CHESS_AI_INF
         for reply in replies:
             after_reply = _chess_ai_child(child, opponent, reply)
             score = _chess_ai_eval_for_turn(after_reply, player_id)
-            # Penalize pieces that the opponent can leave hanging after its reply.
             score -= hanging_penalty(after_reply["board"], moving_white)
             if _chess_in_check(after_reply["board"], moving_white):
                 score -= 65
             if score < worst_reply:
                 worst_reply = score
 
-        # Keep some value for long-term placement, but prioritize immediate safety.
         final_score = int(worst_reply * 0.88 + static_score * 0.12)
-        # Small random tie-breaker adds variety without overriding clear tactics.
-        final_score += rng.randint(-12, 12)
+        final_score += style_bonus(state, move)
+        # Randomness now affects candidate selection, not just a tiny tie-break.
+        final_score += rng.randint(-28, 28)
         evaluated.append((final_score, move))
 
     if not evaluated:
-        move = rng.choice(moves)
-        return {"from": list(move["from"]), "to": list(move["to"])}
+        chosen = rng.choice(moves)
+        return {"from": list(chosen["from"]), "to": list(chosen["to"])}
 
     evaluated.sort(key=lambda item: item[0], reverse=True)
     best_score = evaluated[0][0]
-    varied = [
-        move for score, move in evaluated
-        if score >= best_score - 155
-    ][:6]
-    if len(varied) < 3:
-        # A wider but still bounded pool avoids repeating one forced-looking move
-        # when several reasonable alternatives exist.
-        varied = [
-            move for score, move in evaluated
-            if score >= best_score - 260
-        ][:5]
+    pool = [
+        (score, move) for score, move in evaluated
+        if score >= best_score - 340
+    ][:10]
+    if len(pool) < 4:
+        pool = evaluated[:min(7, len(evaluated))]
 
-    chosen = rng.choice(varied or [evaluated[0][1]])
+    # Exponential weighting favours good moves while allowing different plans
+    # when several choices are close enough in quality.
+    weights = [
+        2 ** (max(-700, score - best_score) / 180)
+        for score, _ in pool
+    ]
+    chosen = rng.choices([move for _, move in pool], weights=weights, k=1)[0]
     return {"from": list(chosen["from"]), "to": list(chosen["to"])}
 
 
