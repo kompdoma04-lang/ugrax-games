@@ -4125,6 +4125,7 @@ let blockBlastLastAnimatedMoveId=null;
 let blockBlastDrag=null;
 let blockBlastHeldNode=null;
 let blockBlastSuppressClickUntil=0;
+let blockBlastLastDragSentAt=0;
 
 function blockBlastPiecePreview(shape){
  const height=Math.max(...shape.map(p=>p[0]))+1,width=Math.max(...shape.map(p=>p[1]))+1;
@@ -4205,7 +4206,10 @@ function blockBlastStartDrag(event,slot){
  const shapeId=(state.pieces||[])[slot];
  const shape=BLOCKBLAST_SHAPES[shapeId]||[];
  const height=Math.max(1,...shape.map(p=>p[0]+1)),width=Math.max(1,...shape.map(p=>p[1]+1));
+ const active=state.active_drag;
+ if(active&&active.player_id!==roomState.you){notify('Друг уже держит эту фигурку.');return;}
  blockBlastDrag={slot,pointerId:event.pointerId,row:null,col:null,valid:false};
+ action({action:'blockblast_drag',phase:'start',slot});
  if(blockBlastHeldNode)blockBlastHeldNode.remove();
  blockBlastHeldNode=document.createElement('div');
  blockBlastHeldNode.className='blockblast-held-piece';
@@ -4252,6 +4256,11 @@ function blockBlastMoveDrag(event){
  const row=Math.floor(index/8),col=index%8;
  blockBlastDrag.row=row;blockBlastDrag.col=col;
  blockBlastDrag.valid=blockBlastPreviewAt(row,col);
+ const now=Date.now();
+ if(now-blockBlastLastDragSentAt>75){
+  blockBlastLastDragSentAt=now;
+  action({action:'blockblast_drag',phase:'move',row,col});
+ }
 }
 function blockBlastEndDrag(event){
  if(!blockBlastDrag||event.pointerId!==blockBlastDrag.pointerId)return;
@@ -4262,6 +4271,7 @@ function blockBlastEndDrag(event){
    action({action:'blockblast_place',slot:drag.slot,row:drag.row,col:drag.col});
    blockBlastSelectedSlot=null;
  }else{
+   action({action:'blockblast_drag',phase:'cancel'});
    blockBlastClearPreview();
  }
 }
@@ -4303,14 +4313,26 @@ function renderBlockBlast(s){
  const finished=finishedPlayers.includes(mine);
  const used=(s.used||{})[mine]||[];
  const pieces=s.pieces||[];
+ const activeDrag=s.active_drag||null;
+ const remoteDrag=activeDrag&&activeDrag.player_id!==mine?activeDrag:null;
  if(blockBlastSelectedSlot!==null&&(blockBlastSelectedSlot<0||used.includes(blockBlastSelectedSlot)))blockBlastSelectedSlot=null;
+ if(blockBlastSelectedSlot!==null&&remoteDrag&&remoteDrag.slot===blockBlastSelectedSlot)blockBlastSelectedSlot=null;
+ const remoteCells=new Set(),remoteInvalidCells=new Set();
+ if(remoteDrag&&Number.isInteger(remoteDrag.row)&&Number.isInteger(remoteDrag.col)){
+  const remoteShape=BLOCKBLAST_SHAPES[pieces[remoteDrag.slot]]||[];
+  remoteShape.forEach(([dr,dc])=>{
+   const r=remoteDrag.row+dr,c=remoteDrag.col+dc;
+   if(r>=0&&r<8&&c>=0&&c<8)(remoteDrag.valid?remoteCells:remoteInvalidCells).add(r*8+c);
+  });
+ }
  const lastMove=s.last_move||{};
  const animateMove=lastMove.player_id===mine&&lastMove.move_id&&lastMove.move_id!==blockBlastLastAnimatedMoveId;
  const animatedCells=new Set(animateMove?(lastMove.placed_cells||[]):[]);
  if(animateMove)blockBlastLastAnimatedMoveId=lastMove.move_id;
  const cells=board.map((value,index)=>{
    const row=Math.floor(index/8),col=index%8;
-   return '<button type="button" class="blockblast-cell '+(value?'filled ':'')+(animatedCells.has(index)?'placed':'')+'" '+(finished||roomState.finished?'disabled':'')+' onclick="blockBlastCell('+row+','+col+')" aria-label="Строка '+(row+1)+', столбец '+(col+1)+'"></button>';
+   const remoteClass=remoteCells.has(index)?'preview-remote ':remoteInvalidCells.has(index)?'preview-remote-invalid ':'';
+   return '<button type="button" class="blockblast-cell '+(value?'filled ':'')+remoteClass+(animatedCells.has(index)?'placed':'')+'" '+(finished||roomState.finished?'disabled':'')+' onclick="blockBlastCell('+row+','+col+')" aria-label="Строка '+(row+1)+', столбец '+(col+1)+'"></button>';
  }).join('');
  let html='<div class="blockblast-wrap">'+scoreHtml;
  html+='<div class="blockblast-round"><span>Раунд '+(s.round||1)+'</span><span>Блок: 10 очков · линия: +100</span></div>';
@@ -4320,11 +4342,13 @@ function renderBlockBlast(s){
  }else if(finished){
    html+='<div class="blockblast-waiting">Твоя доска заполнена. Друг продолжает игру, пока не закончит свою партию.</div>';
  }else{
-   html+='<div class="blockblast-help">Зажми фигурку и веди её пальцем на поле. Когда линия заполнится, подсветится целиком.</div><div class="blockblast-tray">';
+   html+='<div class="blockblast-help">'+(remoteDrag?escapeHtml((opponent?.name||'Друг')+' держит фигурку и показывает место установки.'):'Поле и набор фигур общие для вас обоих. Зажми фигурку и веди её на поле.')+' Когда линия заполнится, подсветится целиком.</div><div class="blockblast-tray">';
    html+=pieces.map((shapeId,slot)=>{
      const shape=BLOCKBLAST_SHAPES[shapeId]||[];
-     const disabled=used.includes(slot);
-     return '<button type="button" class="blockblast-piece" '+(disabled?'disabled':'')+' onpointerdown="blockBlastStartDrag(event,'+slot+')">'+blockBlastPiecePreview(shape)+'<small>'+(disabled?'Использована':'Зажми и веди пальцем')+'</small></button>';
+     const heldByFriend=!!(remoteDrag&&remoteDrag.slot===slot);
+     const disabled=used.includes(slot)||heldByFriend;
+     const label=used.includes(slot)?'Использована':heldByFriend?'Друг держит':'Зажми и веди пальцем';
+     return '<button type="button" class="blockblast-piece" '+(disabled?'disabled':'')+' onpointerdown="blockBlastStartDrag(event,'+slot+')">'+blockBlastPiecePreview(shape)+'<small>'+label+'</small></button>';
    }).join('');
    html+='</div>';
    if(used.length===pieces.length)html+='<div class="blockblast-waiting">Набор готов. Ты уже можешь продолжать — друг играет независимо.</div>';
@@ -6522,6 +6546,9 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 @media(prefers-reduced-motion:reduce){.blockblast-piece,.blockblast-cell{transition:none!important}.blockblast-cell.placed{animation:none!important}}
 .blockblast-cell.preview-line{background:#fff!important;border-color:#fff!important;box-shadow:inset 0 0 0 2px #fff,0 0 13px #fff9;transform:scale(.94);z-index:1}
 
+/* Shared Block Blast opponent placement preview. */
+.blockblast-cell.preview-remote{background:#a9a9a9!important;border-color:#fff!important;box-shadow:inset 0 0 0 2px #fff,0 0 12px #fff8!important;opacity:1!important}
+.blockblast-cell.preview-remote-invalid{background:#555!important;border-color:#aaa!important;box-shadow:inset 0 0 0 2px #aaa!important;opacity:.8!important}
 /* Make the lifted Block Blast piece clearly visible above the finger. */
 .blockblast-held-piece{
  position:fixed!important;z-index:2147483647!important;
