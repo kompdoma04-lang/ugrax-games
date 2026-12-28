@@ -123,6 +123,7 @@ COLOR_WHEEL_SECTOR_COLORS = [
 
 ROOMS = {}
 ROOM_LOCKS = {}
+_TTT_AI_LAST_MOVE_BY_POSITION = {}
 TERRITORY_TASKS = {}
 SKRIBBL_TASKS = {}
 WS_SEND_LOCKS = {}
@@ -1293,7 +1294,7 @@ def _ai_ttt_move(board, difficulty="hard"):
         memo[key] = result
         return result
 
-    best_move = None
+    best_moves = []
     best_score = -10_000
     for index in priority:
         if board[index] is not None:
@@ -1302,8 +1303,20 @@ def _ai_ttt_move(board, difficulty="hard"):
         trial[index] = "O"
         score = minimax(trial, "X", 1)
         if score > best_score:
-            best_move, best_score = index, score
-    return best_move
+            best_moves, best_score = [index], score
+        elif score == best_score:
+            best_moves.append(index)
+
+    # Keep the strategy perfect, but avoid repeating the same equally strong
+    # reply when this exact position appears in a later game.
+    position = tuple(board)
+    previous = _TTT_AI_LAST_MOVE_BY_POSITION.get(position)
+    alternatives = [move for move in best_moves if move != previous]
+    chosen = secrets.choice(alternatives or best_moves)
+    if len(_TTT_AI_LAST_MOVE_BY_POSITION) >= 6000 and position not in _TTT_AI_LAST_MOVE_BY_POSITION:
+        _TTT_AI_LAST_MOVE_BY_POSITION.pop(next(iter(_TTT_AI_LAST_MOVE_BY_POSITION)), None)
+    _TTT_AI_LAST_MOVE_BY_POSITION[position] = chosen
+    return chosen
 
 def _ai_four_move(room, bot_id):
     board = room["state"]["board"]

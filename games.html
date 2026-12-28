@@ -2198,7 +2198,7 @@ function openGame(game){
       ?'Сразись с сильным компьютерным соперником. Он всегда выбирает оптимальный ход.'
       :'Позови компьютерного соперника или создай комнату для игры с другом.';
     const aiDifficultyMarkup=game==='ttt'
-      ?'<div class="notice">Максимальная сила ИИ · без выбора сложности. При идеальной игре обоих будет ничья.</div>'
+      ?'<div class="notice">Максимальная сила ИИ · без выбора сложности. Равносильные ходы меняются между партиями. При идеальной игре обоих будет ничья.</div>'
       :'<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>';
     $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">'+(aiAllowed?'Как хочешь играть?':'Играть с друзьями')+'</div><p>'+(aiAllowed?(game==='ttt'?aiIntro:'Позови компьютерного соперника или создай комнату для игры с другом.'):'Создай комнату, отправь приглашение и начинайте партию.')+'</p>'+
       (aiAllowed?(game==='ttt'?aiDifficultyMarkup:aiDifficultyMarkup):'')+
@@ -2558,7 +2558,7 @@ function renderPartyLobby(){
   else if(currentGame==='monopoly'&&count<2){html+='<div class="notice">Пригласи хотя бы одного друга по ссылке, чтобы начать партию.</div>';}
   else if(currentGame==='mafia'&&count>1&&count<4){html+='<div class="notice">Для «Мафии» нужно минимум 4 игрока. Пригласи ещё друзей или вернись и выбери игру с ИИ.</div>';}
   else if(soloTtt){
-    html+='<div class="notice">Сильный UGRAX ИИ всегда играет по оптимальной стратегии. При безошибочной игре обоих будет ничья.</div>';
+    html+='<div class="notice">Сильный UGRAX ИИ выбирает оптимальную стратегию и меняет равноценные ходы между партиями. При безошибочной игре обоих будет ничья.</div>';
   }
   else if(count===1&&soloStartGames.includes(currentGame)){
     html+=currentGame==='territory'
