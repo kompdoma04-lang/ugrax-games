@@ -2049,7 +2049,7 @@ function connect(){
 function send(data){if(socket&&socket.readyState===1)socket.send(JSON.stringify(data));else notify('Нет соединения с сервером. Обнови страницу.')}
 function roomLink(id){return location.origin+location.pathname+'?room='+encodeURIComponent(id)}
 function createLobby(){startCreate('lobby',false)}
-async function startCreate(game,versusAi=false){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=$('aiDifficulty')?.value||'medium';send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});showGamePanel();setGameTitle(game);$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
+async function startCreate(game,versusAi=false){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=game==='ttt'?'hard':($('aiDifficulty')?.value||'medium');send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});showGamePanel();setGameTitle(game);$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
 async function startJoin(id){
   id=String(id||'').trim().toUpperCase();
   if(!/^[A-Z0-9_-]{5,16}$/.test(id)){notify('В ссылке неверный код комнаты. Попроси ведущего скопировать приглашение заново.');return;}
@@ -2194,8 +2194,14 @@ function openGame(game){
     $('players').innerHTML='';$('shareArea').innerHTML='';
     const aiAllowed=!['colorwheel','monopoly','territory','skribbl','chess','checkers','dominoes','ludo','dots'].includes(game);
     const inviteOnlyText=game==='monopoly'?'Для «Монополии» нужно минимум 2 игрока.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':game==='colorwheel'?'Для «Цветовой барабана» нужно минимум 2 игрока.':(game==='chess'||game==='checkers')?'Для этой игры нужны 2 игрока.':'Для этой игры нужно от 2 до 4 игроков.';
-    $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">'+(aiAllowed?'Как хочешь играть?':'Играть с друзьями')+'</div><p>'+(aiAllowed?'Позови компьютерного соперника или создай комнату для игры с другом.':'Создай комнату, отправь приглашение и начинайте партию.')+'</p>'+
-      (aiAllowed?'<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>':'')+
+    const aiIntro=game==='ttt'
+      ?'Сразись с сильным компьютерным соперником. Он всегда выбирает оптимальный ход.'
+      :'Позови компьютерного соперника или создай комнату для игры с другом.';
+    const aiDifficultyMarkup=game==='ttt'
+      ?'<div class="notice">Максимальная сила ИИ · без выбора сложности. При идеальной игре обоих будет ничья.</div>'
+      :'<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>';
+    $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">'+(aiAllowed?'Как хочешь играть?':'Играть с друзьями')+'</div><p>'+(aiAllowed?(game==='ttt'?aiIntro:'Позови компьютерного соперника или создай комнату для игры с другом.'):'Создай комнату, отправь приглашение и начинайте партию.')+'</p>'+
+      (aiAllowed?(game==='ttt'?aiDifficultyMarkup:aiDifficultyMarkup):'')+
       '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'')+
       '<button class="secondary" onclick="startCreate(\''+game+'\',false)">'+(aiAllowed?'👥 Играть с другом':'Создать комнату')+'</button></div>'+(aiAllowed?'':'<div class="notice">'+inviteOnlyText+'</div>')+'</div>';
     return;
