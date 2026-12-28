@@ -1701,6 +1701,80 @@ body{
 .sea-ship-overlay.vertical img{transform:rotate(90deg)}
 .sea-ship-overlay.vertical.flip img{transform:rotate(90deg) scaleX(-1)}
 </style>
+<style id="ugrax-pizdabol-table">
+#gameArea[data-game="pizdabol"]{--pc-gold:#d9bd80}
+.pizdabol-shell{display:grid;gap:14px;max-width:980px;margin:0 auto}
+.pizdabol-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 16px;border:1px solid #d5bc8050;border-radius:16px;background:linear-gradient(120deg,#173e35,#102b27);color:#f5ecd8;box-shadow:0 12px 30px #0003}
+.pizdabol-top small{display:block;color:#cbbd9a;font-size:10px;font-weight:900;letter-spacing:.16em}
+.pizdabol-top strong{display:block;font-size:19px;letter-spacing:.02em}
+.pizdabol-turn-pill{padding:7px 11px;border:1px solid #d9bd8060;border-radius:999px;color:#f2dfb6;font-size:12px;font-weight:850}
+.pizdabol-players{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
+.pizdabol-player{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 11px;border:1px solid var(--stroke);border-radius:13px;background:var(--panel);transition:border-color .2s,transform .2s,background .2s}
+.pizdabol-player.active{border-color:#d6b66e;background:linear-gradient(135deg,#d6b66e18,transparent);transform:translateY(-2px)}
+.pizdabol-avatar{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#d9bd80,#927143);color:#1d271f;font-weight:950}
+.pizdabol-player-copy{min-width:0;display:grid;gap:2px}
+.pizdabol-player-copy b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.pizdabol-player-copy small{color:var(--muted);font-size:10px}
+.pizdabol-table{position:relative;overflow:hidden;padding:18px;border:1px solid #d9bd8050;border-radius:22px;background:radial-gradient(ellipse at 50% 45%,#1d5948 0,#154738 42%,#0d3028 100%);box-shadow:inset 0 0 0 5px #0a211c,inset 0 0 0 7px #c5a96d38,0 18px 38px #0004}
+.pizdabol-table:before{content:"";position:absolute;inset:13px;border:1px solid #d9bd8027;border-radius:17px;pointer-events:none}
+.pizdabol-table-inner{position:relative;z-index:1;display:grid;justify-items:center;gap:13px;min-height:220px;color:#f7ecd5}
+.pizdabol-rank{display:grid;justify-items:center;gap:3px;text-align:center}
+.pizdabol-rank small{font-size:9px;letter-spacing:.18em;font-weight:900;color:#cbbd9a}
+.pizdabol-rank strong{font:900 clamp(24px,5vw,36px)/1 Georgia,serif;color:#f6e1b4;text-shadow:0 3px 14px #0005}
+.pizdabol-pile{position:relative;display:grid;place-items:center;width:108px;height:114px}
+.pizdabol-pile .pizdabol-back{position:absolute;width:66px;height:94px;animation:pc-pile-in .3s ease both}
+.pizdabol-pile .pizdabol-back:nth-child(1){transform:translate(-12px,4px) rotate(-13deg)}
+.pizdabol-pile .pizdabol-back:nth-child(2){transform:translate(10px,2px) rotate(12deg)}
+.pizdabol-pile .pizdabol-back:nth-child(3){transform:translate(0,-6px) rotate(-2deg)}
+.pizdabol-pile-count{position:absolute;right:-11px;bottom:-4px;display:grid;place-items:center;min-width:32px;height:32px;padding:0 7px;border:2px solid #f8f0df;border-radius:50%;background:#c9a45f;color:#17231e;font-size:12px;font-weight:950;box-shadow:0 5px 12px #0004}
+.pizdabol-table-message{max-width:580px;text-align:center;color:#e9dfc9;font-size:13px;line-height:1.5}
+.pizdabol-last-result{padding:10px 13px;border:1px solid #d9bd8038;border-radius:12px;background:#08251d80;color:#f3e7cb;text-align:center;font-size:12px}
+.pizdabol-reveal{display:grid;gap:9px;justify-items:center;padding:12px;border:1px solid #d9bd8045;border-radius:15px;background:#08251d90;color:#f8ecd5;animation:pc-reveal-in .28s ease both}
+.pizdabol-reveal-cards{display:flex;justify-content:center;flex-wrap:wrap;gap:7px}
+.pizdabol-hand-panel{display:grid;gap:9px;padding:13px;border:1px solid var(--stroke);border-radius:15px;background:var(--panel)}
+.pizdabol-hand-head{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.pizdabol-hand-head b{font-size:13px}
+.pizdabol-hand-head small{color:var(--muted);font-size:11px}
+.pizdabol-hand{display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;align-items:flex-end;padding:13px 5px 5px;scrollbar-width:thin}
+.pizdabol-card{position:relative;display:block;flex:0 0 68px;width:68px;height:98px;padding:0;border:1px solid #d1c9b9;border-radius:8px;background:linear-gradient(145deg,#fffefb,#eee9dd);color:#18231e;box-shadow:0 5px 10px #0003;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;overflow:hidden}
+.pizdabol-card:disabled{cursor:default}
+.pizdabol-card:not(:disabled):hover{transform:translateY(-5px);box-shadow:0 9px 16px #0004}
+.pizdabol-card.selected{transform:translateY(-12px);box-shadow:0 12px 22px #0005,0 0 0 2px #d5b66e}
+.pizdabol-card.red{color:#b52f3b}
+.pizdabol-card.black{color:#1f2925}
+.pc-corner{position:absolute;z-index:2;display:grid;justify-items:center;gap:0;left:5px;top:4px;font:900 13px/.95 Georgia,serif}
+.pc-corner i{font-style:normal;font-size:12px}
+.pc-corner.bottom{left:auto;top:auto;right:5px;bottom:4px;transform:rotate(180deg)}
+.pc-pip{position:absolute;left:var(--pc-x);top:var(--pc-y);transform:translate(-50%,-50%);font:900 18px/1 Georgia,serif}
+.pc-court{position:absolute;inset:20px 11px;display:grid;place-items:center;border:1px solid currentColor;border-radius:30px 30px 9px 9px;background:repeating-linear-gradient(45deg,transparent 0 5px,currentColor 0 6px,transparent 6px 11px);opacity:.94}
+.pc-court:before{content:"";position:absolute;inset:5px;border:1px solid currentColor;border-radius:25px 25px 6px 6px}
+.pc-court svg{width:37px;height:55px;filter:drop-shadow(0 1px 1px #fff8)}
+.pc-court .pc-face-shape{fill:#fff8e9;stroke:currentColor;stroke-width:2}
+.pc-court .pc-crown{fill:#d7ad56;stroke:currentColor;stroke-width:1.8}
+.pc-court .pc-sword{fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+.pc-court-label{position:absolute;bottom:1px;left:0;right:0;text-align:center;font:900 9px Georgia,serif;letter-spacing:.08em}
+.pizdabol-back{position:relative;display:block;overflow:hidden;border:2px solid #e8dfc7;border-radius:8px;background:repeating-linear-gradient(45deg,#1d4260 0 5px,#244e6f 5px 10px);box-shadow:0 5px 12px #0004}
+.pizdabol-back:before{content:"";position:absolute;inset:5px;border:1px solid #e6d3a9;border-radius:4px;background:repeating-linear-gradient(-45deg,transparent 0 5px,#e6d3a91a 5px 6px,transparent 6px 11px)}
+.pizdabol-back:after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;color:#f2dfb6;font:24px Georgia,serif;text-shadow:0 1px 5px #0006}
+.pizdabol-controls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.pizdabol-controls .primary,.pizdabol-controls .secondary{min-width:145px}
+.pizdabol-rules{padding:11px 13px;border:1px solid var(--stroke);border-radius:13px;background:var(--panel);color:var(--muted);font-size:11px;line-height:1.55}
+.pizdabol-rules b{color:var(--text)}
+@keyframes pc-pile-in{from{opacity:0;filter:blur(2px)}to{opacity:1;filter:none}}
+@keyframes pc-card-flip{0%{transform:rotateY(90deg) scale(.88);opacity:.2}100%{transform:rotateY(0) scale(1);opacity:1}}
+@keyframes pc-reveal-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.pizdabol-reveal{animation:pc-reveal-in .28s ease both}
+.pizdabol-reveal .pizdabol-card{animation:pc-card-flip .5s cubic-bezier(.2,.8,.2,1) both}
+@media(max-width:600px){
+ .pizdabol-table{padding:15px 10px;border-radius:17px}
+ .pizdabol-table-inner{min-height:205px}
+ .pizdabol-card{flex-basis:58px;width:58px;height:84px}
+ .pc-court{inset:18px 9px}
+ .pc-pip{font-size:15px}
+ .pizdabol-players{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.pizdabol-card,.pizdabol-reveal,.pizdabol-player{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body data-theme-mode="night"><svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
 <symbol id="vg-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
@@ -1806,6 +1880,7 @@ body{
     <button class="card" data-categories="solo" onclick="openGame('memory')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brain"></use></svg></span><b>Найди пару</b><small>Открывай карточки и находи одинаковые пары</small></button>
     <button class="card" data-categories="solo" onclick="openGame('reaction')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-zap"></use></svg></span><b>Проверка реакции</b><small>Нажми, когда экран станет зелёным</small></button>
     <button class="card" data-categories="party" onclick="openGame('mafia')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-user-search"></use></svg></span><b>Мафия</b><small>4–8 игроков · Вычислите мафию</small></button>
+    <button class="card" data-categories="party" onclick="openGame('pizdabol')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-four"></use></svg></span><b>Пиздабол</b><small>2–6 игроков · Карты, блеф и проверка соперников</small></button>
     <button class="card" data-categories="party creative" onclick="openGame('skribbl')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-pencil"></use></svg></span><b>Рисуй и угадывай</b><small>2–20 игроков · Рисуй и угадывай слова</small></button>
     <button class="card" data-categories="party creative" onclick="openGame('canvas')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brush"></use></svg></span><b>Общий холст</b><small>2–8 игроков · Рисуйте на одном холсте</small></button>
     <button class="card" data-categories="duel" onclick="openGame('four')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-four"></use></svg></span><b>Четыре в ряд</b><small>2 игрока · Собери четыре фишки в ряд</small></button>
@@ -2022,6 +2097,7 @@ const labels={
  memory:['Найди пару','Открывай карточки и находи одинаковые пары.'],
  reaction:['Проверка реакции','Нажми, когда экран станет зелёным.'],
  mafia:['Мафия','Соберите компанию от 4 до 8 игроков.'],
+ pizdabol:['Пиздабол','2–6 игроков · Кладите карты рубашкой вверх, блефуйте и ловите соперников на обмане.'],
  skribbl:['Рисуй и угадывай','2–20 игроков. По очереди выбирайте слово, рисуйте и угадывайте его в чате.'],
  canvas:['Общий холст','Рисуйте вместе на одной доске. Каждый участник может рисовать одновременно.'],
  four:['Четыре в ряд','Соедини четыре фишки в линию.'],
@@ -2036,7 +2112,7 @@ const labels={
  monopoly:['Монополия','2–6 игроков. Покупай участки, строй дома, собирай аренду и управляй городом.'],
  territory:['Захват территории','Собирай область, замыкай контур и перережь след соперника.']
 };
-const gameIconIds={lobby:'users',ttt:'grid',rps:'hand',dice:'dice',coin:'coins',animal:'paw',magic:'sparkles',memory:'brain',reaction:'zap',mafia:'user-search',skribbl:'pencil',canvas:'brush',four:'four',battleship:'ship',chess:'grid',checkers:'four',dominoes:'four',ludo:'dice',dots:'grid',colorwheel:'palette',blackwhite:'contrast',monopoly:'grid',territory:'map'};
+const gameIconIds={lobby:'users',ttt:'grid',rps:'hand',dice:'dice',coin:'coins',animal:'paw',magic:'sparkles',memory:'brain',reaction:'zap',mafia:'user-search',pizdabol:'four',skribbl:'pencil',canvas:'brush',four:'four',battleship:'ship',chess:'grid',checkers:'four',dominoes:'four',ludo:'dice',dots:'grid',colorwheel:'palette',blackwhite:'contrast',monopoly:'grid',territory:'map'};
 function svgIcon(name,cls='ui-vector'){
   return '<svg class="'+cls+'" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-'+name+'"></use></svg>';
 }
@@ -2178,7 +2254,7 @@ function showGamePanel(){
   $('gamePanel').classList.remove('hidden');
   $('gamePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
-const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','memory','mafia','skribbl','four','battleship','canvas','blackwhite','colorwheel','monopoly','territory','chess','checkers','dominoes','ludo','dots'];
+const MULTIPLAYER_GAMES=['ttt','rps','dice','coin','animal','memory','mafia','pizdabol','skribbl','four','battleship','canvas','blackwhite','colorwheel','monopoly','territory','chess','checkers','dominoes','ludo','dots'];
 async function startLobbyGame(game){
   if(!roomId||!playerId||!roomState||roomState.ai_mode){notify('Сначала создай лобби с другом.');return;}
   const hostMember=(roomState.players||[]).find(p=>String(p.id)===String(roomState.host));
@@ -2244,8 +2320,8 @@ function openGame(game){
     currentGame=game;showGamePanel();
     setGameTitle(game);$('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
-    const aiAllowed=!['colorwheel','monopoly','territory','skribbl','checkers','dominoes','ludo','dots'].includes(game);
-    const inviteOnlyText=game==='monopoly'?'Для «Монополии» нужно минимум 2 игрока.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':game==='colorwheel'?'Для «Цветовой барабана» нужно минимум 2 игрока.':(game==='chess'||game==='checkers')?'Для этой игры нужны 2 игрока.':'Для этой игры нужно от 2 до 4 игроков.';
+    const aiAllowed=!['colorwheel','monopoly','territory','skribbl','checkers','dominoes','ludo','dots','pizdabol'].includes(game);
+    const inviteOnlyText=game==='pizdabol'?'Для «Пиздабола» нужно от 2 до 6 игроков.':game==='monopoly'?'Для «Монополии» нужно минимум 2 игрока.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':game==='colorwheel'?'Для «Цветовой барабана» нужно минимум 2 игрока.':(game==='chess'||game==='checkers')?'Для этой игры нужны 2 игрока.':'Для этой игры нужно от 2 до 4 игроков.';
     const aiIntro=game==='ttt'
       ?'Сразись с сильным компьютерным соперником. Он всегда выбирает оптимальный ход.'
       :game==='chess'
@@ -2566,6 +2642,7 @@ function renderTerritory(state){
 
 function renderRoom(){
   if(!roomState)return;
+  if(roomState.game!=="pizdabol")pizdabolSelectedCards.clear();
   const gameAreaRoot=$('gameArea');
   if(gameAreaRoot)gameAreaRoot.dataset.game=currentGame||roomState.game||'';
   const s=roomState.state||{},players=roomState.players||[];
@@ -2580,6 +2657,7 @@ function renderRoom(){
   if(currentGame==='animal')renderAnimal(s);
   if(currentGame==='memory')renderMemoryRoom(s);
   if(currentGame==='mafia')renderMafia(s);
+  if(currentGame==='pizdabol')renderPizdabol(s);
   if(currentGame==='crocodile')renderCrocodile(s);
   if(currentGame==='skribbl')renderSkribbl(s);
   if(currentGame==='spy')renderSpy(s);
@@ -2598,7 +2676,7 @@ function renderRoom(){
 }
 function renderPartyLobby(){
   const count=(roomState.players||[]).length;
-  const min=currentGame==='mafia'?4:(['memory','monopoly','colorwheel','chess','checkers','dominoes','ludo','dots'].includes(currentGame)?2:1);
+  const min=currentGame==='mafia'?4:(['memory','monopoly','colorwheel','chess','checkers','dominoes','ludo','dots','pizdabol'].includes(currentGame)?2:1);
   const max=roomState.max_players||8;
   const hostMember=(roomState.players||[]).find(p=>String(p.id)===String(roomState.host));
   const isHost=String(roomState.you)===String(roomState.host);
@@ -3216,6 +3294,121 @@ function dominoPlaySide(side){
  if(selectedDominoIndex===null)return;
  const index=selectedDominoIndex;selectedDominoIndex=null;
  action({action:'domino_play',index,side});
+}
+let pizdabolSelectedCards = new Set();
+const PIZDABOL_SUITS = {clubs:"♣",diamonds:"♦",hearts:"♥",spades:"♠"};
+const PIZDABOL_PIP_LAYOUT = {
+  "2":[[50,25],[50,75]],"3":[[50,17],[50,50],[50,83]],
+  "4":[[29,23],[71,23],[29,77],[71,77]],
+  "5":[[29,23],[71,23],[50,50],[29,77],[71,77]],
+  "6":[[29,18],[71,18],[29,50],[71,50],[29,82],[71,82]],
+  "7":[[29,15],[71,15],[29,42],[71,42],[50,50],[29,85],[71,85]],
+  "8":[[29,15],[71,15],[29,38],[71,38],[29,62],[71,62],[29,85],[71,85]],
+  "9":[[29,14],[71,14],[29,37],[71,37],[50,50],[29,63],[71,63],[29,86],[71,86]],
+  "10":[[29,12],[71,12],[29,30],[71,30],[29,50],[71,50],[29,70],[71,70],[29,88],[71,88]]
+};
+function pizdabolCardFace(card,interactive=false,selected=false){
+  if(!card)return "";
+  const suit=PIZDABOL_SUITS[card.suit]||card.symbol||"♠";
+  const red=card.suit==="hearts"||card.suit==="diamonds";
+  const rank=String(card.rank||"");
+  let center="";
+  if(["J","Q","K"].includes(rank)){
+    const crown=rank==="J"?"M12 9 16 1 24 7 32 1 36 10 34 15H14Z":rank==="Q"?"M10 10 15 1 22 7 28 1 38 11 34 16H14Z":"M9 10 15 1 24 8 33 1 39 10 35 16H13Z";
+    center='<div class="pc-court"><svg viewBox="0 0 48 72" aria-hidden="true"><path class="pc-face-shape" d="M8 65 11 34Q12 24 24 24T37 34L40 65Z"/><circle class="pc-face-shape" cx="24" cy="18" r="10"/><path class="pc-crown" d="'+crown+'"/><path class="pc-sword" d="M24 37 37 51M32 46 39 43M34 47 29 52"/></svg><span class="pc-court-label">'+(rank==="J"?"JACK":rank==="Q"?"QUEEN":"KING")+'</span></div>';
+  }else if(rank==="A"){
+    center='<div class="pc-court"><svg viewBox="0 0 48 72" aria-hidden="true"><path class="pc-face-shape" d="M24 3 43 65H5Z"/><path class="pc-crown" d="m14 43 5-10 5 7 5-7 5 10-10 5Z"/></svg><span class="pc-court-label">ACE</span></div>';
+  }else{
+    const positions=PIZDABOL_PIP_LAYOUT[rank]||[[50,50]];
+    center='<div class="pc-pips">'+positions.map(([x,y])=>'<span class="pc-pip" style="--pc-x:'+x+'%;--pc-y:'+y+'%">'+suit+'</span>').join('')+'</div>';
+  }
+  const content='<span class="pc-corner">'+rank+'<i>'+suit+'</i></span>'+center+'<span class="pc-corner bottom">'+rank+'<i>'+suit+'</i></span>';
+  if(interactive){
+    return '<button type="button" class="pizdabol-card '+(red?'red':'black')+(selected?' selected':'')+'" onclick="pizdabolToggleCard(\''+card.id+'\')" aria-pressed="'+(selected?'true':'false')+'" aria-label="'+rank+' '+suit+'">'+content+'</button>';
+  }
+  return '<div class="pizdabol-card '+(red?'red':'black')+'" aria-label="'+rank+' '+suit+'">'+content+'</div>';
+}
+function pizdabolToggleCard(cardId){
+  if(!roomState||roomState.game!=="pizdabol"||roomState.state?.phase!=="play"||roomState.state?.turn!==roomState.you)return;
+  if(pizdabolSelectedCards.has(cardId))pizdabolSelectedCards.delete(cardId);
+  else pizdabolSelectedCards.add(cardId);
+  renderPizdabol(roomState.state);
+}
+function pizdabolPlaySelected(){
+  if(!pizdabolSelectedCards.size){notify("Сначала выбери карты в руке.");return;}
+  const card_ids=[...pizdabolSelectedCards];
+  pizdabolSelectedCards.clear();
+  action({action:"pizdabol_play",card_ids});
+}
+function pizdabolBelieve(){action({action:"pizdabol_believe"});}
+function pizdabolChallenge(){action({action:"pizdabol_challenge"});}
+function pizdabolPlayerName(id){
+  return escapeHtml((roomState?.players||[]).find(player=>player.id===id)?.name||"Игрок");
+}
+function renderPizdabol(s){
+  const players=roomState.players||[],hand=Array.isArray(s.my_hand)?s.my_hand:[];
+  const myTurn=s.turn===roomState.you&&!roomState.finished;
+  const isPlay=s.phase==="play"&&myTurn;
+  const isChallenge=s.phase==="challenge"&&myTurn;
+  const currentName=pizdabolPlayerName(s.turn);
+  const rank=s.required_rank||"2";
+  const pileCount=Number(s.pile_count)||0;
+  const selectedIds=new Set(hand.map(card=>card.id));
+  for(const id of [...pizdabolSelectedCards])if(!selectedIds.has(id))pizdabolSelectedCards.delete(id);
+  const playersMarkup=players.map(player=>{
+    const count=Number(s.hand_counts?.[player.id]??0);
+    const active=player.id===s.turn&&!roomState.finished;
+    return '<div class="pizdabol-player '+(active?'active':'')+'"><span class="pizdabol-avatar">'+escapeHtml((player.name||'?').slice(0,1).toUpperCase())+'</span><span class="pizdabol-player-copy"><b>'+escapeHtml(player.name)+(player.id===roomState.you?' · ты':'')+'</b><small>'+count+' карт'+(active?' · ход':'')+'</small></span></div>';
+  }).join('');
+  let html='<div class="pizdabol-shell">';
+  html+='<div class="pizdabol-top"><div><small>UGRAX · CARD TABLE</small><strong>ПИЗДАБОЛ</strong></div><span class="pizdabol-turn-pill">'+(roomState.finished?'ПАРТИЯ ЗАВЕРШЕНА':isPlay?'ТВОЙ ХОД':isChallenge?'ТВОЁ РЕШЕНИЕ':'ХОД '+currentName.toUpperCase())+'</span></div>';
+  html+='<div class="pizdabol-players">'+playersMarkup+'</div>';
+  html+='<section class="pizdabol-table"><div class="pizdabol-table-inner">';
+  html+='<div class="pizdabol-rank"><small>СЕЙЧАС НУЖНО ОБЪЯВИТЬ</small><strong>'+rank+'</strong><span>'+({J:"валеты",Q:"дамы",K:"короли",A:"тузы"}[rank]||rank)+'</span></div>';
+  html+='<div class="pizdabol-pile" aria-label="Стопка сброса">';
+  if(pileCount>0){
+    html+='<span class="pizdabol-back"></span><span class="pizdabol-back"></span><span class="pizdabol-back"></span><b class="pizdabol-pile-count">'+pileCount+'</b>';
+  }else{
+    html+='<div class="pizdabol-back" style="width:66px;height:94px;opacity:.5"></div><small style="position:absolute;bottom:-7px;color:#dfd2b5">Пусто</small>';
+  }
+  html+='</div>';
+  if(s.last_play){
+    html+='<div class="pizdabol-table-message">'+pizdabolPlayerName(s.last_play.player_id)+' выложил(а) '+Number(s.last_play.count||0)+' карт(ы) и объявил(а): '+escapeHtml(s.last_play.claimed_rank||"—")+'</div>';
+  }else{
+    html+='<div class="pizdabol-table-message">Клади одну или несколько карт рубашкой вверх. Можно говорить правду или блефовать.</div>';
+  }
+  html+='</div></section>';
+  if(s.last_result){
+    let resultText="";
+    if(s.last_result.kind==="challenge"){
+      resultText=s.last_result.truthful
+        ?"Проверка не подтвердила блеф. "+pizdabolPlayerName(s.last_result.challenger_id)+" забирает всю стопку."
+        :"Блеф раскрыт! "+pizdabolPlayerName(s.last_result.player_id)+" забирает всю стопку.";
+    }else if(s.last_result.kind==="believed"){
+      resultText=pizdabolPlayerName(s.last_result.by)+" поверил последнему ходу.";
+    }
+    if(resultText)html+='<div class="pizdabol-last-result">'+resultText+'</div>';
+  }
+  if(s.last_reveal&&Array.isArray(s.last_reveal.cards)){
+    html+='<section class="pizdabol-reveal"><b>'+(s.last_reveal.truthful?'Карты оказались честными':'БЛЕФ РАСКРЫТ')+'</b><div class="pizdabol-reveal-cards">'+s.last_reveal.cards.map(card=>pizdabolCardFace(card,false)).join('')+'</div><small>Объявлено: '+escapeHtml(s.last_reveal.claimed_rank||"—")+'</small></section>';
+  }
+  if(!roomState.finished){
+    if(isPlay){
+      html+='<section class="pizdabol-hand-panel"><div class="pizdabol-hand-head"><b>ТВОЯ РУКА · '+hand.length+' КАРТ</b><small>Выбрано: '+pizdabolSelectedCards.size+'</small></div><div class="pizdabol-hand">'+hand.map(card=>pizdabolCardFace(card,true,pizdabolSelectedCards.has(card.id))).join('')+'</div><div class="pizdabol-controls"><button type="button" class="primary" onclick="pizdabolPlaySelected()" '+(!pizdabolSelectedCards.size?'disabled':'')+'>Выложить выбранные карты</button><button type="button" class="secondary" onclick="pizdabolSelectedCards.clear();renderPizdabol(roomState.state)">Снять выбор</button></div></section>';
+    }else if(isChallenge){
+      html+='<section class="pizdabol-hand-panel"><div class="pizdabol-hand-head"><b>ВЕРИШЬ ИЛИ ПРОВЕРИШЬ?</b><small>'+pileCount+' карт на столе</small></div><div class="pizdabol-controls"><button type="button" class="primary" onclick="pizdabolBelieve()">✓ Верю</button><button type="button" class="secondary" onclick="pizdabolChallenge()">✕ Блеф!</button></div><div class="pizdabol-rules">Ты решаешь, честно ли предыдущий игрок назвал карты. При проверке открывается только его последняя выкладка.</div></section>';
+    }else{
+      html+='<div class="notice">Ожидаем ход игрока: <b>'+currentName+'</b>.</div>';
+    }
+    if(!isPlay){
+      html+='<section class="pizdabol-hand-panel"><div class="pizdabol-hand-head"><b>ТВОЯ РУКА · '+hand.length+' КАРТ</b><small>Карты доступны только тебе</small></div><div class="pizdabol-hand">'+hand.map(card=>pizdabolCardFace(card,false)).join('')+'</div></section>';
+    }
+  }else{
+    html+='<div class="notice">Партия завершена. Все карты победителя закончились.</div>'+renderEnd(s);
+  }
+  html+='<div class="pizdabol-rules"><b>Правила:</b> ранг идёт по кругу от 2 до туза. Выложи от одной карты рубашкой вверх и объяви текущий ранг. Следующий игрок выбирает «Верю» или «Блеф!». Если заявление было правдой — проверяющий забирает стопку; если это был блеф — стопку забирает выложивший. Побеждает тот, кто первым избавился от всех карт.</div>';
+  html+='</div>';
+  $("gameArea").innerHTML=html;
 }
 function renderDominoes(s){
   const players=roomState.players||[],order=s.order||players.map(p=>p.id),hand=s.my_hand||[],board=s.board||[];

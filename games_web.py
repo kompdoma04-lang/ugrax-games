@@ -32,13 +32,20 @@ from territory_engine import (
     set_direction as _set_territory_direction,
     step as _step_territory,
 )
+from pizdabol_engine import (
+    create_state as _create_pizdabol_state,
+    handle_action as _handle_pizdabol_action,
+    safe_state as _safe_pizdabol_state,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 INDEX_FILE = BASE_DIR / "games.html"
 ROOM_TTL = 3 * 60 * 60
 MAX_PLAYERS = 2
 PARTY_MAX_PLAYERS = 8
-PARTY_GAMES = {"mafia"}
+PARTY_GAMES = {"mafia", "pizdabol"}
+CARD_GAMES = {"pizdabol"}
+CARD_GAME_MAX_PLAYERS = 6
 THREE_PLAYER_GAMES = {"colorwheel", "blackwhite"}
 LUDO_GAMES = {"ludo"}
 MONOPOLY_GAMES = {"monopoly"}
@@ -740,7 +747,7 @@ def _new_id(length=7):
 
 def _initial_game_state(game):
     """Return a clean state for a new round without replacing the party."""
-    if game in LOBBY_GAMES or game in CLASSIC_GAMES:
+    if game in LOBBY_GAMES or game in CLASSIC_GAMES or game in CARD_GAMES:
         return {"phase": "lobby"}
     if game in SKRIBBL_GAMES:
         return {
@@ -834,6 +841,7 @@ def _new_room(game):
         "host": None,
         "max_players": (
             SKRIBBL_DEFAULT_SETTINGS["players"] if game in SKRIBBL_GAMES
+            else CARD_GAME_MAX_PLAYERS if game in CARD_GAMES
             else PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES)
             else MONOPOLY_MAX_PLAYERS if game in MONOPOLY_GAMES
             else CLASSIC_GAME_CAPACITIES.get(game, MAX_PLAYERS) if game in CLASSIC_GAMES
@@ -868,6 +876,7 @@ def _switch_room_game(room, game):
         return "Лобби с ИИ нельзя переключить в общую комнату."
     capacity = (
         SKRIBBL_DEFAULT_SETTINGS["players"] if game in SKRIBBL_GAMES
+        else CARD_GAME_MAX_PLAYERS if game in CARD_GAMES
         else PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES)
         else MONOPOLY_MAX_PLAYERS if game in MONOPOLY_GAMES
         else CLASSIC_GAME_CAPACITIES.get(game, MAX_PLAYERS) if game in CLASSIC_GAMES
@@ -932,6 +941,9 @@ def _safe_state(room, player_id):
     game = room["game"]
     if game in CLASSIC_GAMES:
         state = _classic_safe_state(game, room["state"], player_id)
+
+    if game in CARD_GAMES:
+        return _safe_pizdabol_state(room["state"], player_id)
 
     if game == "memory":
         raw = room["state"]
@@ -1375,6 +1387,16 @@ def _set_result(room, winner_id=None, draw=False, text=None):
         "result_id": _new_id(12),
         "text": text or ("Ничья!" if draw else "Игра завершена"),
     }
+
+
+def _start_pizdabol(room):
+    player_ids = [player["id"] for player in room["players"]]
+    room["state"] = _create_pizdabol_state(player_ids)
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+    room["max_players"] = CARD_GAME_MAX_PLAYERS
+    room["last_active"] = _now()
 
 
 def _start_mafia(room):
@@ -2362,7 +2384,7 @@ async def _handle_create(ws, data, name):
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
     vs_ai = bool(data.get("vs_ai"))
-    if vs_ai and game in ({"colorwheel", "ludo", "monopoly", "territory", "lobby", "skribbl"} | (CLASSIC_GAMES - {"chess"})):
+    if vs_ai and game in ({"colorwheel", "ludo", "monopoly", "territory", "lobby", "skribbl"} | CARD_GAMES | (CLASSIC_GAMES - {"chess"})):
         await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
         return None
 
@@ -2526,6 +2548,19 @@ async def _handle_room_action(room, player_id, action, data):
             return "Сменить игру может только ведущий комнаты. Текущий ведущий ещё в сети."
         return _switch_room_game(room, str(data.get("game", "")).strip())
 
+    if room["game"] in CARD_GAMES and action.startswith("pizdabol_"):
+        if not room.get("started") or room.get("finished"):
+            return "Партия ещё не началась или уже завершена."
+        outcome = _handle_pizdabol_action(room["state"], player_id, action, data)
+        if isinstance(outcome, str):
+            return outcome
+        if isinstance(outcome, dict) and outcome.get("winner"):
+            winner = _player(room, outcome["winner"])
+            winner_name = winner.get("name", "Игрок") if winner else "Игрок"
+            _set_result(room, outcome["winner"], text=f"{winner_name} победил! {outcome.get('text', '')}".strip())
+        room["last_active"] = _now()
+        return None
+
     if room["game"] in SKRIBBL_GAMES and action == "skribbl_settings":
         if room.get("host") != player_id:
             return "Настройки может менять только создатель комнаты."
@@ -2679,6 +2714,8 @@ async def _handle_room_action(room, player_id, action, data):
                 room["state"] = _initial_game_state("crocodile")
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
                 _start_crocodile_round(room, 1)
+            elif room["game"] in CARD_GAMES:
+                _start_pizdabol(room)
             elif room["game"] in SKRIBBL_GAMES:
                 _skribbl_start_game(room)
             elif (room.get("ai_mode") or room.get("solo_ai_mode")) and room["game"] == "animal":
@@ -2718,6 +2755,8 @@ async def _handle_room_action(room, player_id, action, data):
         humans = [p for p in room["players"] if not p.get("bot")]
         if room["game"] == "memory" and len(humans) < 2:
             return "Для игры «Память» нужен второй игрок. Пригласи друга по ссылке."
+        if room["game"] in CARD_GAMES and not 2 <= len(humans) <= CARD_GAME_MAX_PLAYERS:
+            return "Для «Пиздабола» нужно от 2 до 6 игроков."
         if room["game"] in (CLASSIC_GAMES | LUDO_GAMES) and len(humans) < 2:
             return "Для этой игры нужно минимум 2 игрока. Пригласи друга по ссылке."
         if room["game"] in MONOPOLY_GAMES and len(humans) < 2:
@@ -2778,6 +2817,8 @@ async def _handle_room_action(room, player_id, action, data):
             _ensure_territory_loop(room["id"])
         elif game in SKRIBBL_GAMES:
             _skribbl_start_game(room)
+        elif game in CARD_GAMES:
+            _start_pizdabol(room)
         elif game == "battleship":
             _start_battleship(room)
         else:
