@@ -4226,8 +4226,10 @@ function setReactionStage(go,message){
   area.style.background='transparent';
   area.style.padding='0';
   area.style.borderRadius='';
-  box.style.background=go?'#176b43':'#8f2638';
-  box.style.color='#fff';
+  // The global .notice theme uses !important; force the reaction signal
+  // colors so the red/green state remains visible in both themes.
+  box.style.setProperty('background',go?'#176b43':'#8f2638','important');
+  box.style.setProperty('color','#fff','important');
   box.style.padding='42px 12px';
   box.style.minHeight='150px';
   box.style.boxSizing='border-box';
