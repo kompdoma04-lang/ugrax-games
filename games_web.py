@@ -2925,7 +2925,7 @@ async def _handle_room_action(room, player_id, action, data):
         if room["game"] in MONOPOLY_GAMES and len(humans) < 2:
             return "Для «Монополии» нужно минимум 2 игрока. Пригласи друга по ссылке."
         solo_bot_counts = {
-            "ttt": 1, "rps": 1, "dice": 1, "coin": 1, "animal": 1,
+            "ttt": 1, "rps": 1, "dice": 1, "coin": 1,
             "mafia": 3, "crocodile": 1, "spy": 2, "four": 1,
             "battleship": 1, "blackwhite": 1, "pizdabol": 1,
         }
