@@ -407,8 +407,7 @@ def _chess_ai_child(state, player_id, move):
         else:
             new_board[to_row][3], new_board[to_row][0] = new_board[to_row][0], None
     if moving_piece and moving_piece.lower() == "p" and to_row in (0, 7):
-        moving_piece = ("q" if moving_piece.isupper() else "q")
-        moving_piece = moving_piece.upper() if board[fr_row][fr_col].isupper() else moving_piece
+        moving_piece = "Q" if moving_piece.isupper() else "q"
     new_board[to_row][to_col] = moving_piece
     rights = set(state.get("castling", []))
     if moving == "K":

@@ -2196,6 +2196,7 @@ async function startLobbyGame(game){
 }
 function openGame(game){
   if(['guess','crocodile','spy'].includes(game)){notify('Этот режим больше недоступен.');return;}
+  $('gameArea').dataset.game=game;
   if(roomId&&playerId&&roomState&&!roomState.ai_mode&&MULTIPLAYER_GAMES.includes(game)){startLobbyGame(game);return;}
   stopMiniTimers();
   if(game!=='territory')stopTerritoryUi();
