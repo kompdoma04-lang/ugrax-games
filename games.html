@@ -1117,6 +1117,13 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
 @keyframes dice-land{0%{transform:translateY(-24px) rotate(18deg) scale(1.22);opacity:.3}55%{transform:translateY(5px) rotate(-5deg) scale(.92)}78%{transform:translateY(-3px) rotate(2deg) scale(1.04)}100%{transform:translateY(0) rotate(0) scale(1);opacity:1}}
 .dice-duel{display:flex;justify-content:center;align-items:center;gap:24px;flex-wrap:wrap;margin:18px 0}
 .dice-player-roll{min-width:110px;text-align:center}.dice-player-roll>small{color:var(--muted);font-size:12px}
+
+#gamePanel .animal-info{padding:9px 11px;margin:8px 0;font-size:13px;line-height:1.35}
+#gamePanel .animal-prompt{margin-top:5px;font-size:13px;font-weight:600}
+#gamePanel .animal{min-height:54px;padding:7px 5px;gap:6px}
+#gamePanel .animal-sticker{flex-basis:27px;width:27px;min-height:27px;font-size:23px}
+#gamePanel .animal-name{font-size:11px;line-height:1.15}
+@media(max-width:420px){#gamePanel .animal-grid{gap:5px}#gamePanel .animal{padding:6px 3px;min-height:49px}#gamePanel .animal-sticker{flex-basis:23px;width:23px;font-size:20px}}
 </style>
 <style id="ugrax-lobby-controls">
 /* Lobby controls only; keep the original game panel and theme styling. */
@@ -2904,28 +2911,29 @@ function renderAnimal(s){
       const classes='animal'+(eliminated?' eliminated':'')+(secret?' secret':'');
       const disabled=!chooser&&(role===0||eliminated);
       const animalParts=String(animal).match(/^(\S+)\s+(.+)$/u);
-      const sticker=eliminated?'❌':(animalParts?animalParts[1]:'🐾');
-      const animalName=animalParts?animalParts[2]:String(animal);
+      const hasEmoji=!!(animalParts&&/[\p{Extended_Pictographic}\u2600-\u27BF]/u.test(animalParts[1]));
+      const sticker=eliminated?'❌':(hasEmoji?animalParts[1]:'🐾');
+      const animalName=hasEmoji?animalParts[2]:String(animal);
       const label='<span class="animal-sticker">'+escapeHtml(sticker)+'</span><span class="animal-name">'+escapeHtml(animalName)+'</span>'+(secret?'<span class="animal-secret-mark">✓</span>':'');
       return '<button type="button" class="'+classes+'" '+(disabled?'disabled':'')+(chooser?' onclick="action({action:\'choose_animal\',index:'+index+'})"':!disabled?' onclick="action({action:\'remove_animal\',index:'+index+'})"':'')+'>'+label+'</button>';
     }).join('')+'</div>';
   };
   let html='';
   if(phase==='choose'&&role===0){
-    html='<div class="notice">Выбери тайное животное. Соперник его не увидит.</div>'+board('choose');
+    html='<div class="notice animal-info">Выбери животное</div>'+board('choose');
   }else if(phase==='choose'){
-    html='<div class="notice">Первый игрок выбирает животное…</div>';
+    html='<div class="notice animal-info">⏳ Выбор животного…</div>';
   }else if(role===0){
     const prompt=(roomState.ai_mode||roomState.solo_ai_mode)
       ? (s.ai_guess!==undefined&&s.ai_guess!==null?'🤖 ИИ спрашивает: это '+escapeHtml(animals[s.ai_guess]||'это животное')+'?':'ИИ выбирает вариант…')
       : 'Отвечай на вопросы соперника.';
-    html='<div class="notice">Твоё загаданное животное: '+escapeHtml(animals[s.secret]||'')+'<br>'+prompt+'</div>'+
+    html='<div class="notice animal-info">🐾 '+escapeHtml(animals[s.secret]||'')+'<div class="animal-prompt">'+prompt+'</div></div>'+
       '<div class="choices"><button class="primary" onclick="action({action:\'answer\',answer:\'yes\'})">✅ Да</button><button class="secondary" onclick="action({action:\'answer\',answer:\'no\'})">❌ Нет</button></div>'+
       board('track')+
       '<div class="notice">Последний ответ: '+(s.last_answer==='yes'?'✅ Да':s.last_answer==='no'?'❌ Нет':'—')+'</div>'+
       (s.last_guess?'<div class="notice">Последняя догадка: '+escapeHtml(s.last_guess)+'</div>':'');
   }else{
-    html='<div class="notice">Отмечай неподходящих животных красным. Когда будешь готов — напиши свой вариант ниже.</div>'+
+    html='<div class="notice animal-info">Отмечай неподходящих животных красным</div>'+
       board('mark')+
       '<form class="animal-guess-form" onsubmit="sendAnimalGuess();return false"><input id="animalGuessInput" class="field" maxlength="60" placeholder="Напиши название животного…" autocomplete="off"><button class="primary" type="submit">Угадать</button></form>'+
       '<div class="notice">Последний ответ: '+(s.last_answer==='yes'?'✅ Да':s.last_answer==='no'?'❌ Нет':'—')+'</div>'+
