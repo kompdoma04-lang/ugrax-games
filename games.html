@@ -2925,15 +2925,7 @@ function getAnimalEmoji(name){
   return '🐾';
 }
 function getAnimalDisplayName(name){
-  let value=String(name||'').trim();
-  const parts=value.match(/^(\S+)\s+(.+)$/u);
-  if(parts&&/[\p{Extended_Pictographic}\u2600-\u27BF]/u.test(value.split(/\s+/u)[0])) value=parts[1];
-  const words=value.split(/\s+/u).filter(Boolean);
-  if(words.length<2) return value.toLocaleLowerCase('ru');
-  const lower=value.toLocaleLowerCase('ru');
-  const keepPhrases=[/\bморской котик$/u,/\bморской лев$/u,/\bлетучая мышь$/u,/\bбожья коровка$/u,/\bморская свинья$/u,/\bснежный барс$/u];
-  if(keepPhrases.some(re=>re.test(lower))) return lower;
-  return words[words.length-1].toLocaleLowerCase('ru');
+  return String(name||'').trim().toLocaleLowerCase('ru');
 }
 function renderAnimal(s){
   const role=(roomState.players||[]).findIndex(p=>p.id===roomState.you);
@@ -2952,7 +2944,7 @@ function renderAnimal(s){
       const animalParts=String(animal).match(/^(\S+)\s+(.+)$/u);
       const hasEmoji=!!(animalParts&&/[\p{Extended_Pictographic}\u2600-\u27BF]/u.test(animalParts[1]));
       const originalName=hasEmoji?animalParts[2]:String(animal);
-      const sticker=eliminated?'❌':getAnimalEmoji(originalName);
+      const sticker=eliminated?'❌':(hasEmoji?animalParts[1]:getAnimalEmoji(originalName));
       const animalName=getAnimalDisplayName(originalName);
       const label='<span class="animal-sticker">'+escapeHtml(sticker)+'</span><span class="animal-name">'+escapeHtml(animalName)+'</span>'+(secret?'<span class="animal-secret-mark">✓</span>':'');
       return '<button type="button" class="'+classes+'" '+(disabled?'disabled':'')+(chooser?' onclick="action({action:\'choose_animal\',index:'+index+'})"':!disabled?' onclick="action({action:\'remove_animal\',index:'+index+'})"':'')+'>'+label+'</button>';
