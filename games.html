@@ -4218,7 +4218,7 @@ function blockBlastStartDrag(event,slot){
  if(preview){
    preview.style.gridTemplateColumns='repeat('+width+',30px)';
    preview.style.gridTemplateRows='repeat('+height+',30px)';
-   preview.style.gap='4px';
+   preview.style.gap='5px';
  }
  blockBlastHeldNode.style.display='block';
  blockBlastHeldNode.style.padding='0';
@@ -6580,6 +6580,10 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
  border:1px solid #fff!important;visibility:visible!important;opacity:1!important;
 }
 .blockblast-held-piece .blockblast-piece-dot.empty{visibility:hidden!important}
+
+/* Invalid landing cells must stay clearly red; held piece is larger on every screen. */
+.blockblast-cell.preview-invalid{background:#e34242!important;border-color:#ff8a8a!important;box-shadow:inset 0 0 0 2px #ffb0b0,0 0 10px #ff333366!important;opacity:1!important}
+.blockblast-held-piece .blockblast-piece-dot{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important}
 /* Block Blast: drag only the piece icon, never its tray/card frame. */
 .blockblast-held-piece{
   padding:0!important;
