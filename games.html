@@ -4206,7 +4206,7 @@ function blockBlastStartDrag(event,slot){
  const shapeId=(state.pieces||[])[slot];
  const shape=BLOCKBLAST_SHAPES[shapeId]||[];
  const height=Math.max(1,...shape.map(p=>p[0]+1)),width=Math.max(1,...shape.map(p=>p[1]+1));
- const active=state.active_drag;
+ const active=(state.active_drags||{})[String(slot)];
  if(active&&active.player_id!==roomState.you){notify('Друг уже держит эту фигурку.');return;}
  blockBlastDrag={slot,pointerId:event.pointerId,row:null,col:null,valid:false};
  action({action:'blockblast_drag',phase:'start',slot});
@@ -4259,7 +4259,7 @@ function blockBlastMoveDrag(event){
  const now=Date.now();
  if(now-blockBlastLastDragSentAt>75){
   blockBlastLastDragSentAt=now;
-  action({action:'blockblast_drag',phase:'move',row,col});
+  action({action:'blockblast_drag',phase:'move',slot:blockBlastDrag.slot,row,col});
  }
 }
 function blockBlastEndDrag(event){
@@ -4271,7 +4271,7 @@ function blockBlastEndDrag(event){
    action({action:'blockblast_place',slot:drag.slot,row:drag.row,col:drag.col});
    blockBlastSelectedSlot=null;
  }else{
-   action({action:'blockblast_drag',phase:'cancel'});
+   action({action:'blockblast_drag',phase:'cancel',slot:drag.slot});
    blockBlastClearPreview();
  }
 }
@@ -4313,18 +4313,19 @@ function renderBlockBlast(s){
  const finished=finishedPlayers.includes(mine);
  const used=(s.used||{})[mine]||[];
  const pieces=s.pieces||[];
- const activeDrag=s.active_drag||null;
- const remoteDrag=activeDrag&&activeDrag.player_id!==mine?activeDrag:null;
+ const activeDrags=s.active_drags||{};
+ const remoteDrags=Object.values(activeDrags).filter(d=>d&&d.player_id!==mine);
  if(blockBlastSelectedSlot!==null&&(blockBlastSelectedSlot<0||used.includes(blockBlastSelectedSlot)))blockBlastSelectedSlot=null;
- if(blockBlastSelectedSlot!==null&&remoteDrag&&remoteDrag.slot===blockBlastSelectedSlot)blockBlastSelectedSlot=null;
+ if(blockBlastSelectedSlot!==null&&remoteDrags.some(d=>d.slot===blockBlastSelectedSlot))blockBlastSelectedSlot=null;
  const remoteCells=new Set(),remoteInvalidCells=new Set();
- if(remoteDrag&&Number.isInteger(remoteDrag.row)&&Number.isInteger(remoteDrag.col)){
+ remoteDrags.forEach(remoteDrag=>{
+  if(!Number.isInteger(remoteDrag.row)||!Number.isInteger(remoteDrag.col))return;
   const remoteShape=BLOCKBLAST_SHAPES[pieces[remoteDrag.slot]]||[];
   remoteShape.forEach(([dr,dc])=>{
    const r=remoteDrag.row+dr,c=remoteDrag.col+dc;
    if(r>=0&&r<8&&c>=0&&c<8)(remoteDrag.valid?remoteCells:remoteInvalidCells).add(r*8+c);
   });
- }
+ });
  const lastMove=s.last_move||{};
  const animateMove=lastMove.player_id===mine&&lastMove.move_id&&lastMove.move_id!==blockBlastLastAnimatedMoveId;
  const animatedCells=new Set(animateMove?(lastMove.placed_cells||[]):[]);
@@ -4342,10 +4343,10 @@ function renderBlockBlast(s){
  }else if(finished){
    html+='<div class="blockblast-waiting">Твоя доска заполнена. Друг продолжает игру, пока не закончит свою партию.</div>';
  }else{
-   html+='<div class="blockblast-help">'+(remoteDrag?escapeHtml((opponent?.name||'Друг')+' держит фигурку и показывает место установки.'):'Поле и набор фигур общие для вас обоих. Зажми фигурку и веди её на поле.')+' Когда линия заполнится, подсветится целиком.</div><div class="blockblast-tray">';
+   html+='<div class="blockblast-help">'+(remoteDrags.length?escapeHtml((opponent?.name||'Друг')+' держит фигурку и показывает место установки.'):'Поле и набор фигур общие для вас обоих. Зажми фигурку и веди её на поле.')+' Когда линия заполнится, подсветится целиком.</div><div class="blockblast-tray">';
    html+=pieces.map((shapeId,slot)=>{
      const shape=BLOCKBLAST_SHAPES[shapeId]||[];
-     const heldByFriend=!!(remoteDrag&&remoteDrag.slot===slot);
+     const heldByFriend=remoteDrags.some(d=>d.slot===slot);
      const disabled=used.includes(slot)||heldByFriend;
      const label=used.includes(slot)?'Использована':heldByFriend?'Друг держит':'Зажми и веди пальцем';
      return '<button type="button" class="blockblast-piece" '+(disabled?'disabled':'')+' onpointerdown="blockBlastStartDrag(event,'+slot+')">'+blockBlastPiecePreview(shape)+'<small>'+label+'</small></button>';
