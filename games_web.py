@@ -3010,19 +3010,45 @@ async def _handle_room_action(room, player_id, action, data):
         poisoned = index in state.get("poison", {}).get(opponent_id, [])
         eaten.append(index)
         state.setdefault("revealed", {}).setdefault(opponent_id, {})[str(index)] = bool(poisoned)
-        if poisoned:
-            counts = state.setdefault("poison_counts", {})
+        counts = state.setdefault("poison_counts", {})
+        counts.setdefault(player_id, 0)
+        counts.setdefault(opponent_id, 0)
+
+        # Once a player eats their third poisonous berry, the opponent gets
+        # exactly one deciding pick: a normal berry wins for them; a poisonous
+        # berry makes the result a draw.
+        deciding_player = state.get("deciding_player")
+        if deciding_player == player_id:
+            if poisoned:
+                counts[player_id] = int(counts.get(player_id, 0)) + 1
+                _set_result(room, draw=True, text="Ничья! В решающем ходе соперник тоже выбрал ядовитую ягоду.")
+            else:
+                winner = _player(room, player_id)
+                _set_result(room, player_id, text=f"{winner.get('name', 'Игрок')} выбрал обычную ягоду в решающем ходе и победил!")
+            state["phase"] = "finished"
+        elif poisoned:
             counts[player_id] = int(counts.get(player_id, 0)) + 1
-            state["last_message"] = f"Ядовитая ягода! Съедено ядовитых: {counts[player_id]} из 3. Теперь обязательный ход соперника."
-            if counts[player_id] >= 3 and int(counts.get(opponent_id, 0)) >= 3:
-                _set_result(room, draw=True, text="Ничья! Оба игрока съели по три ядовитые ягоды.")
+            if counts[player_id] >= 3:
+                state["deciding_player"] = opponent_id
+                state["last_message"] = (
+                    f"Третья ядовитая ягода! Теперь решающий ход {(_player(room, opponent_id) or {}).get('name', 'соперника')}: "
+                    "обычная ягода принесёт победу, ядовитая — ничью."
+                )
+            else:
+                state["last_message"] = f"Ядовитая ягода! Съедено ядовитых: {counts[player_id]} из 3."
+            state["turn"] = opponent_id
+        else:
+            # Before the deciding turn, victory requires all six ordinary
+            # berries on the opponent's field to have been eaten.
+            poison_cells = set(state.get("poison", {}).get(opponent_id, []))
+            ordinary_cells = set(range(9)) - poison_cells
+            if ordinary_cells.issubset(set(eaten)):
+                winner = _player(room, player_id)
+                _set_result(room, player_id, text=f"{winner.get('name', 'Игрок')} съел все обычные ягоды и победил!")
                 state["phase"] = "finished"
             else:
+                state["last_message"] = "Обычная ягода! Ход переходит сопернику."
                 state["turn"] = opponent_id
-        else:
-            winner = _player(room, player_id)
-            _set_result(room, player_id, text=f"{winner.get('name', 'Игрок')} съел обычную ягоду и победил!")
-            state["phase"] = "finished"
         room["last_active"] = _now()
         return None
 
