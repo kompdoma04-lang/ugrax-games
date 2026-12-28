@@ -522,7 +522,17 @@ def _article(gid, title, description, text, keyboard=None):
     )
 
 def _parse_query(raw):
-    # Извлекаем @username независимо от позиции и убираем его из текста действия.
+    # Telegram-клиенты могут передать username самого inline-бота
+    # прямо в query: "@UGRAXGamesBot ударить @username".
+    # Убираем его, чтобы получателем считался следующий @username.
+    raw = re.sub(
+        r"(?<![A-Za-z0-9_])@UGRAXGamesBot(?![A-Za-z0-9_])",
+        " ",
+        raw,
+        flags=re.IGNORECASE,
+    ).strip()
+
+    # Извлекаем @username получателя независимо от позиции.
     match = re.search(r"(?<![A-Za-z0-9_])@([A-Za-z0-9_]{5,32})(?![A-Za-z0-9_])", raw)
     if not match:
         return None
