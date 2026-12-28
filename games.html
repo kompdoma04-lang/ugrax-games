@@ -2169,10 +2169,11 @@ function openGame(game){
     setGameTitle(game);$('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
     const aiAllowed=!['colorwheel','monopoly','territory','skribbl','chess','checkers','dominoes','ludo','dots'].includes(game);
-    $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Позови компьютерного соперника или создай комнату для игры с другом.</p>'+ 
-      '<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>'+ 
-      '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'<button class="secondary" disabled>ИИ недоступен</button>')+ 
-      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">👥 Играть с другом</button></div>'+(aiAllowed?'':'<div class="notice">'+(game==='monopoly'?'Для «Монополии» пригласи от одного до пяти друзей. Нужны минимум два игрока.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':'В Skribbl можно начать одному и рисовать для тренировки.')+'</div>')+'</div>';
+    const inviteOnlyText=game==='monopoly'?'Для «Монополии» нужно минимум 2 игрока.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':game==='colorwheel'?'Для «Барабана» нужно минимум 2 игрока.':(game==='chess'||game==='checkers')?'Для этой игры нужны 2 игрока.':'Для этой игры нужно от 2 до 4 игроков.';
+    $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">'+(aiAllowed?'Как хочешь играть?':'Играть с друзьями')+'</div><p>'+(aiAllowed?'Позови компьютерного соперника или создай комнату для игры с другом.':'Создай комнату, отправь приглашение и начинайте партию.')+'</p>'+
+      (aiAllowed?'<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>':'')+
+      '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'')+
+      '<button class="secondary" onclick="startCreate(\''+game+'\',false)">'+(aiAllowed?'👥 Играть с другом':'Создать комнату')+'</button></div>'+(aiAllowed?'':'<div class="notice">'+inviteOnlyText+'</div>')+'</div>';
     return;
   }
   const preserveLobby=!!(roomId&&playerId&&roomState&&!roomState.ai_mode);
