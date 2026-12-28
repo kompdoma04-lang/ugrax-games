@@ -127,6 +127,8 @@ ROOMS = {}
 ROOM_LOCKS = {}
 _TTT_AI_LAST_MOVE_BY_POSITION = {}
 TERRITORY_TASKS = {}
+CHESS_AI_STYLES = ("development", "central", "aggressive", "flank", "solid")
+CHESS_AI_RECENT_STYLES = []
 CHESS_AI_TASKS = {}
 SKRIBBL_TASKS = {}
 WS_SEND_LOCKS = {}
@@ -1385,6 +1387,18 @@ def _ai_finish_spy(room):
     state["spy_id"] = spy_id
 
 
+def _next_chess_ai_style():
+    """Cycle through five distinct match styles before repeating one."""
+    available = [
+        style for style in CHESS_AI_STYLES
+        if style not in CHESS_AI_RECENT_STYLES
+    ]
+    style = secrets.choice(available or CHESS_AI_STYLES)
+    CHESS_AI_RECENT_STYLES.append(style)
+    del CHESS_AI_RECENT_STYLES[:-len(CHESS_AI_STYLES)]
+    return style
+
+
 async def _run_chess_ai(room_id):
     """Calculate a chess reply off the event loop, then apply it safely."""
     try:
@@ -1405,11 +1419,9 @@ async def _run_chess_ai(room_id):
                 return
             bot_id = bot["id"]
             position = copy.deepcopy(room["state"])
-            # Keep one randomized playing personality for the full match.
-            room.setdefault(
-                "chess_ai_style",
-                secrets.choice(("development", "central", "aggressive", "flank", "solid")),
-            )
+            # Give each fresh room a different personality from the last five rooms.
+            if "chess_ai_style" not in room:
+                room["chess_ai_style"] = _next_chess_ai_style()
             position["_ai_style"] = room["chess_ai_style"]
 
         # Keep CPU-heavy search away from the aiohttp/WebSocket event loop.
