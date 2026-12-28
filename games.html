@@ -1239,6 +1239,74 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
   font-weight:900;
 }
 </style>
+<style id="ugrax-catalog-upgrade">
+/* Catalog refinement: preserve UGRAX black/night identity and existing game boards. */
+.catalog-tools{display:grid;gap:11px;margin:0 0 15px}
+.catalog-tools-main{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.catalog-search{display:flex;align-items:center;gap:10px;width:min(100%,430px);min-height:46px;padding:0 10px 0 14px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#111;color:#a9a9a9;transition:border-color .18s,background .18s,box-shadow .18s}
+.catalog-search:focus-within{border-color:rgba(255,212,71,.7);background:#151515;box-shadow:0 0 0 3px rgba(255,212,71,.09)}
+.catalog-search-label{font-size:11px;font-weight:800;letter-spacing:.04em;color:#858585;text-transform:uppercase;white-space:nowrap}
+.catalog-search input{width:100%;min-width:0;height:42px;padding:0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:#f5f5f5;font-size:14px}
+.catalog-search input::placeholder{color:#777}
+.catalog-search input::-webkit-search-cancel-button{-webkit-appearance:none}
+.catalog-search button{display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;padding:0;border:0;border-radius:9px;background:transparent;color:#aaa;font-size:22px;line-height:1}
+.catalog-search button:hover{background:#292929;color:#fff}
+.catalog-search button[hidden]{display:none!important}
+.catalog-results{color:#9e9e9e;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.catalog-filters{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.catalog-filter{min-height:38px;padding:8px 14px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:#111;color:#aaa;font-size:12px;font-weight:750;white-space:nowrap;transition:background .16s,border-color .16s,color .16s,transform .16s}
+.catalog-filter:hover{border-color:rgba(255,255,255,.35);background:#1b1b1b;color:#f5f5f5;transform:translateY(-1px)}
+.catalog-filter.is-active{border-color:#eee;background:#eee;color:#101010}
+.catalog-filter:active{transform:scale(.98)}
+.catalog-filter:focus-visible,.catalog-search button:focus-visible{outline:2px solid #ffd447;outline-offset:3px}
+#catalog .card[hidden]{display:none!important}
+.catalog-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;margin:6px 0 18px;padding:28px 18px;border:1px solid rgba(255,255,255,.12);border-radius:17px;background:#101010;text-align:center}
+.catalog-empty[hidden]{display:none!important}
+.catalog-empty b{font-size:16px;color:#f3f3f3}
+.catalog-empty span{color:#999;font-size:13px}
+.catalog-empty button{margin-top:5px;min-height:40px}
+#gameStage.game-active #catalogTools,#gameStage.game-active #catalogEmpty{display:none!important}
+body[data-theme-mode="night"] .hero{border-color:rgba(255,255,255,.16);background:linear-gradient(125deg,#1b1b1b 0%,#111 62%,#0b0b0b 100%)}
+body[data-theme-mode="night"] .hero-glow{background:radial-gradient(circle,rgba(255,255,255,.13) 0%,rgba(255,255,255,.035) 44%,transparent 72%);opacity:.7}
+body[data-theme-mode="night"] .hero-orbit{border-color:rgba(255,255,255,.16)}
+body[data-theme-mode="night"] .orbit-two{border-color:rgba(255,255,255,.10)}
+body[data-theme-mode="night"] .hero-core{border-color:rgba(255,255,255,.32);background:linear-gradient(145deg,#383838,#171717);box-shadow:0 15px 34px #0009,inset 0 1px 0 #ffffff35}
+body[data-theme-mode="night"] .hero-core b{background:none;color:#fff;-webkit-text-fill-color:#fff}
+body[data-theme-mode="night"] .hero-core small{color:#c6c6c6}
+body[data-theme-mode="night"] .float-card{border-color:rgba(255,255,255,.16);background:linear-gradient(145deg,#252525,#111);box-shadow:0 12px 26px #0009,inset 0 1px 0 #ffffff12}
+body[data-theme-mode="night"] .float-card>span{background:#fff0;color:#ededed}
+body[data-theme-mode="night"] .visual-spark{color:#bdbdbd;text-shadow:0 0 14px #ffffff38}
+body[data-theme-mode="night"] .hero-highlights i{color:#cfcfcf}
+body[data-theme-mode="night"] .hero-actions .primary{background:#ededed;color:#111;box-shadow:0 8px 22px #ffffff12}
+body[data-theme-mode="night"] .hero-actions .primary:hover{background:#fff;filter:none}
+body[data-theme-mode="night"] #catalog .card{border-color:rgba(255,255,255,.13);background:linear-gradient(150deg,#1b1b1b,#101010);box-shadow:inset 0 1px 0 #ffffff08}
+body[data-theme-mode="night"] #catalog .card:hover{border-color:rgba(255,255,255,.34);background:linear-gradient(150deg,#242424,#151515);box-shadow:0 14px 28px #0008,inset 0 1px 0 #ffffff0d}
+body[data-theme-mode="night"] #catalog .card .emoji{display:grid;place-items:center;width:46px;height:46px;margin:0 0 15px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:#fff0;color:#eee}
+body[data-theme-mode="night"] #catalog .card b{font-weight:850;line-height:1.3;letter-spacing:-.02em}
+body[data-theme-mode="night"] #catalog .card small{color:#aaa;line-height:1.45}
+body[data-theme-mode="night"] .section-kicker{color:#aaa}
+body[data-theme-mode="night"] .game-count{border-color:rgba(255,255,255,.16);background:#111;color:#aaa}
+body[data-theme-mode="night"] .game-count b{color:#eee}
+body[data-theme-mode="night"] button:focus-visible{outline:2px solid #ffd447;outline-offset:3px}
+@media(max-width:720px){
+  .catalog-tools-main{align-items:stretch;flex-direction:column}
+  .catalog-search{width:100%;max-width:none}
+  .catalog-results{padding-left:2px}
+  .catalog-filters{flex-wrap:nowrap;overflow-x:auto;padding:1px 1px 6px;scrollbar-width:thin}
+  .catalog-filter{flex:0 0 auto}
+}
+@media(max-width:380px){
+  .catalog-search{gap:7px;padding-left:10px}
+  .catalog-search-label{font-size:10px}
+  .catalog-search input{font-size:13px}
+  .catalog-filter{min-height:36px;padding:7px 11px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .catalog-search,.catalog-filter{transition:none!important}
+  .catalog-filter:hover{transform:none}
+}
+</style>
+
 </head>
 <body data-theme-mode="night"><svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
 <symbol id="vg-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
@@ -1289,7 +1357,7 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
       <div class="hero-core"><b>U</b><small>PLAY TOGETHER</small></div>
       <div class="float-card float-card-one"><span><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-dice"></use></svg></span><b>Твой ход</b><small>Бросай и побеждай</small></div>
       <div class="float-card float-card-two"><span><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>На двоих</b><small>Пригласи друга</small></div>
-      <div class="float-card float-card-three"><span><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brain"></use></svg></span><b>Для компании</b><small>20 игр в каталоге</small></div>
+      <div class="float-card float-card-three"><span><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brain"></use></svg></span><b>Для компании</b><small><span id="heroGameCount">17</span> игр в каталоге</small></div>
       <div class="visual-spark spark-one">✦</div><div class="visual-spark spark-two">✧</div>
     </div>
   </section>
@@ -1299,7 +1367,7 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
     <div class="section-heading-copy"><div class="section-kicker">Выбирай настроение</div><h2>Игры UGRAX</h2></div>
     <div class="catalog-head-actions">
       <button class="primary lobby-create-button" type="button" onclick="createLobby()">+ Создать лобби</button>
-      <span class="game-count"><b>20</b> игр <i>·</i> выбери и начни</span>
+      <span class="game-count"><b id="gameCatalogTotal">17</b> игр <i>·</i> выбери и начни</span>
     </div>
   </div>
   <section class="public-lobbies" id="publicLobbies" aria-live="polite">
@@ -1317,25 +1385,47 @@ body:not([data-theme-mode="night"]) .ai-mode-title{color:#303847}
     <div id="shareArea"></div>
     <div class="game-area" id="gameArea"></div>
   </section>
+  <div class="catalog-tools" id="catalogTools">
+    <div class="catalog-tools-main">
+      <label class="catalog-search">
+        <span class="catalog-search-label">Поиск</span>
+        <input id="gameSearch" type="search" placeholder="Найти игру по названию..." autocomplete="off" aria-label="Найти игру по названию или описанию">
+        <button id="clearGameSearch" type="button" aria-label="Очистить поиск" title="Очистить поиск" hidden>×</button>
+      </label>
+      <span class="catalog-results" id="gameCatalogCount" role="status" aria-live="polite">17 игр</span>
+    </div>
+    <div class="catalog-filters" role="group" aria-label="Фильтр игр">
+      <button class="catalog-filter is-active" type="button" data-filter="all" aria-pressed="true">Все игры</button>
+      <button class="catalog-filter" type="button" data-filter="duel" aria-pressed="false">Дуэли</button>
+      <button class="catalog-filter" type="button" data-filter="party" aria-pressed="false">Для компании</button>
+      <button class="catalog-filter" type="button" data-filter="solo" aria-pressed="false">Соло</button>
+      <button class="catalog-filter" type="button" data-filter="creative" aria-pressed="false">Творчество</button>
+    </div>
+  </div>
   <section class="grid" id="catalog">
-    <button class="card" onclick="openGame('ttt')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Крестики-нолики</b><small>Два игрока · Комната по ссылке</small></button>
-    <button class="card" onclick="openGame('rps')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-hand"></use></svg></span><b>Камень, ножницы, бумага</b><small>Два игрока · Кто победит?</small></button>
-    <button class="card" onclick="openGame('dice')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-dice"></use></svg></span><b>Кубик</b><small>Бросок от 1 до 12</small></button>
-    <button class="card" onclick="openGame('coin')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-coins"></use></svg></span><b>Орёл или решка</b><small>Проверь свою удачу</small></button>
-    <button class="card" onclick="openGame('animal')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-paw"></use></svg></span><b>Угадай животное</b><small>Загадай и попробуй угадать</small></button>
-    <button class="card" onclick="openGame('magic')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-sparkles"></use></svg></span><b>Магический шар</b><small>40 случайных ответов</small></button>
-    <button class="card" onclick="openGame('memory')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brain"></use></svg></span><b>Память</b><small>Найди одинаковые пары</small></button>
-    <button class="card" onclick="openGame('reaction')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-zap"></use></svg></span><b>Тест реакции</b><small>Проверь скорость нажатия</small></button>
-    <button class="card" onclick="openGame('mafia')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-user-search"></use></svg></span><b>Мафия</b><small>4–8 игроков · Найди мафию</small></button>
-    <button class="card" onclick="openGame('skribbl')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-pencil"></use></svg></span><b>Skribbl.io</b><small>2–20 игроков · Рисуй и угадывай</small></button>
-    <button class="card" onclick="openGame('canvas')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brush"></use></svg></span><b>Общий холст</b><small>2–8 игроков · Рисуйте вместе</small></button>
-    <button class="card" onclick="openGame('four')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-four"></use></svg></span><b>Четыре в ряд</b><small>2 игрока · Собери линию из четырёх</small></button>
-    <button class="card" onclick="openGame('battleship')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-ship"></use></svg></span><b>Морской бой</b><small>2 игрока · Найди корабли соперника</small></button>
-    <button class="card" onclick="openGame('colorwheel')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-palette"></use></svg></span><b>Барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
-    <button class="card" onclick="openGame('blackwhite')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-contrast"></use></svg></span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
-    <button class="card" onclick="openGame('monopoly')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Монополия</b><small>2–6 игроков · Покупай участки и собирай аренду</small></button>
-    <button class="card" onclick="openGame('territory')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-map"></use></svg></span><b>Захват территории</b><small>2 игрока · Рисуй границы и захватывай поле</small></button>
+    <button class="card" data-categories="duel" onclick="openGame('ttt')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Крестики-нолики</b><small>Два игрока · Комната по ссылке</small></button>
+    <button class="card" data-categories="duel party" onclick="openGame('rps')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-hand"></use></svg></span><b>Камень, ножницы, бумага</b><small>Два игрока · Кто победит?</small></button>
+    <button class="card" data-categories="solo" onclick="openGame('dice')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-dice"></use></svg></span><b>Кубик</b><small>Бросок от 1 до 12</small></button>
+    <button class="card" data-categories="solo party" onclick="openGame('coin')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-coins"></use></svg></span><b>Орёл или решка</b><small>Проверь свою удачу</small></button>
+    <button class="card" data-categories="solo party" onclick="openGame('animal')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-paw"></use></svg></span><b>Угадай животное</b><small>Загадай и попробуй угадать</small></button>
+    <button class="card" data-categories="solo" onclick="openGame('magic')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-sparkles"></use></svg></span><b>Магический шар</b><small>40 случайных ответов</small></button>
+    <button class="card" data-categories="solo" onclick="openGame('memory')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brain"></use></svg></span><b>Память</b><small>Найди одинаковые пары</small></button>
+    <button class="card" data-categories="solo" onclick="openGame('reaction')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-zap"></use></svg></span><b>Тест реакции</b><small>Проверь скорость нажатия</small></button>
+    <button class="card" data-categories="party" onclick="openGame('mafia')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-user-search"></use></svg></span><b>Мафия</b><small>4–8 игроков · Найди мафию</small></button>
+    <button class="card" data-categories="party creative" onclick="openGame('skribbl')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-pencil"></use></svg></span><b>Skribbl.io</b><small>2–20 игроков · Рисуй и угадывай</small></button>
+    <button class="card" data-categories="party creative" onclick="openGame('canvas')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-brush"></use></svg></span><b>Общий холст</b><small>2–8 игроков · Рисуйте вместе</small></button>
+    <button class="card" data-categories="duel" onclick="openGame('four')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-four"></use></svg></span><b>Четыре в ряд</b><small>2 игрока · Собери линию из четырёх</small></button>
+    <button class="card" data-categories="duel" onclick="openGame('battleship')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-ship"></use></svg></span><b>Морской бой</b><small>2 игрока · Найди корабли соперника</small></button>
+    <button class="card" data-categories="party" onclick="openGame('colorwheel')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-palette"></use></svg></span><b>Барабан</b><small>2–3 игрока · Числа, цвета и очки</small></button>
+    <button class="card" data-categories="party" onclick="openGame('blackwhite')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-contrast"></use></svg></span><b>Чёрное / Белое</b><small>2–3 игрока · Выбирайте цвет и набирайте очки</small></button>
+    <button class="card" data-categories="party" onclick="openGame('monopoly')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-grid"></use></svg></span><b>Монополия</b><small>2–6 игроков · Покупай участки и собирай аренду</small></button>
+    <button class="card" data-categories="duel" onclick="openGame('territory')"><span class="emoji"><svg class="ui-vector" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#vg-map"></use></svg></span><b>Захват территории</b><small>2 игрока · Рисуй границы и захватывай поле</small></button>
   </section>
+  <div class="catalog-empty" id="catalogEmpty" role="status" hidden>
+    <b>Игры не найдены</b>
+    <span>Попробуй другое название или сбрось фильтры.</span>
+    <button class="secondary" id="resetCatalog" type="button">Сбросить фильтры</button>
+  </div>
   </div>
   <footer class="footer">UGRAX Games · Играй честно и приглашай друзей</footer>
 </div>
@@ -1348,7 +1438,7 @@ function scrollToGameCatalog(){
     showGameCatalog();
     return;
   }
-  const target=$('catalog');
+  const target=$('catalogTools')||$('catalog');
   if(!target)return;
   const scroll=()=>{
     const top=target.getBoundingClientRect().top+window.scrollY-12;
@@ -1363,6 +1453,79 @@ function applyThemeMode(){
   if(themeColor)themeColor.setAttribute('content','#050505');
 }
 applyThemeMode();
+function gameWordRu(value){
+  const n=Math.abs(Number(value)||0)%100;
+  const n10=n%10;
+  if(n>=11&&n<=14)return 'игр';
+  if(n10===1)return 'игра';
+  if(n10>=2&&n10<=4)return 'игры';
+  return 'игр';
+}
+function initGameCatalog(){
+  const catalog=$('catalog');
+  if(!catalog)return;
+  const cards=Array.from(catalog.querySelectorAll('.card'));
+  const search=$('gameSearch');
+  const filters=Array.from(document.querySelectorAll('.catalog-filter'));
+  const count=$('gameCatalogCount');
+  const total=$('gameCatalogTotal');
+  const heroTotal=$('heroGameCount');
+  const clear=$('clearGameSearch');
+  const empty=$('catalogEmpty');
+  if(total)total.textContent=String(cards.length);
+  if(heroTotal)heroTotal.textContent=String(cards.length);
+  let activeFilter='all';
+  function applyFilters(){
+    const query=(search?.value||'').trim().toLocaleLowerCase('ru-RU');
+    let visible=0;
+    for(const card of cards){
+      const content=(card.textContent||'').toLocaleLowerCase('ru-RU');
+      const tags=(card.dataset.categories||'').split(/\s+/).filter(Boolean);
+      const categoryMatch=activeFilter==='all'||tags.includes(activeFilter);
+      const queryMatch=!query||content.includes(query);
+      const show=categoryMatch&&queryMatch;
+      card.hidden=!show;
+      if(show)visible++;
+    }
+    if(count){
+      count.textContent=(query||activeFilter!=='all')
+        ? `Найдено ${visible} из ${cards.length}`
+        : `${cards.length} ${gameWordRu(cards.length)}`;
+    }
+    if(clear)clear.hidden=!query;
+    if(empty)empty.hidden=visible!==0;
+  }
+  search?.addEventListener('input',applyFilters);
+  clear?.addEventListener('click',()=>{
+    if(search){search.value='';search.focus();}
+    applyFilters();
+  });
+  for(const button of filters){
+    button.addEventListener('click',()=>{
+      activeFilter=button.dataset.filter||'all';
+      for(const item of filters){
+        const selected=item===button;
+        item.classList.toggle('is-active',selected);
+        item.setAttribute('aria-pressed',String(selected));
+      }
+      applyFilters();
+    });
+  }
+  $('resetCatalog')?.addEventListener('click',()=>{
+    if(search)search.value='';
+    activeFilter='all';
+    for(const item of filters){
+      const selected=item.dataset.filter==='all';
+      item.classList.toggle('is-active',selected);
+      item.setAttribute('aria-pressed',String(selected));
+    }
+    applyFilters();
+    search?.focus();
+  });
+  applyFilters();
+}
+initGameCatalog();
+
 
 const PROFILE_POINTS_KEY='ugrax:profile-points:v1';
 function loadProfilePoints(){
@@ -1655,7 +1818,7 @@ function showGameCatalog(){
   $('gameStage').classList.remove('game-active');
   $('players').innerHTML='';
   $('gameArea').innerHTML='';
-  $('catalog').scrollIntoView({behavior:'smooth',block:'start'});
+  ($('catalogTools')||$('catalog')).scrollIntoView({behavior:'smooth',block:'start'});
 }
 function closeGame(){
   if(roomId&&playerId&&roomState&&!roomState.ai_mode){showGameCatalog();return;}
