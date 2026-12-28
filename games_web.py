@@ -2051,6 +2051,8 @@ async def _handle_room_action(room, player_id, action, data):
             elif room["game"] in MONOPOLY_GAMES:
                 _start_monopoly(room)
             elif room["game"] in CLASSIC_GAMES:
+                if room["game"] == "chess" and (room.get("ai_mode") or room.get("solo_ai_mode")):
+                    room["chess_ai_style"] = _next_chess_ai_style()
                 _start_classic(room)
             elif room["game"] == "ludo":
                 _start_ludo(room)
