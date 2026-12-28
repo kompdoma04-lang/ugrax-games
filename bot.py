@@ -1062,7 +1062,60 @@ async def inline_games(query: InlineQuery):
 
     results = []
 
-    if search in ("детектив", "расследование"):
+    if search == "ударить" or search.startswith("ударить "):
+        parts = query.query.strip().split(maxsplit=1)
+        if len(parts) != 2:
+            results.append(make_article(
+                "hit_help",
+                "🥊 Игровое действие",
+                "Укажи пользователя по username",
+                "Чтобы создать карточку, напиши:\n"
+                "@UGRAXGamesBot ударить @username\n\n"
+                "Это только шуточное виртуальное действие в чате.",
+            ))
+        else:
+            target = parts[1].strip()
+            username = target[1:] if target.startswith("@") else ""
+            if (
+                not username
+                or len(username) < 5
+                or len(username) > 32
+                or not all(ch.isalnum() or ch == "_" for ch in username)
+            ):
+                results.append(make_article(
+                    "hit_invalid",
+                    "❗ Укажи username",
+                    "Формат: ударить @username",
+                    "Пример:\n@UGRAXGamesBot ударить @username",
+                ))
+            else:
+                gid = create_game(
+                    "playful_hit",
+                    target=username.lower(),
+                    creator_id=query.from_user.id,
+                    creator_name=query.from_user.full_name or query.from_user.username or "Игрок",
+                    confirmed=False,
+                )
+                results.append(make_article(
+                    f"hit_{gid}",
+                    "🥊 Подтвердить игровое действие",
+                    f"Цель: @{username}",
+                    f"🥊 Игровое действие для @{username}\n\n"
+                    "Это шуточная виртуальная карточка, не реальное действие. "
+                    "Подтвердить?",
+                    InlineKeyboardMarkup(inline_keyboard=[[
+                        InlineKeyboardButton(
+                            text="Да",
+                            callback_data=f"hit:yes:{gid}",
+                        ),
+                        InlineKeyboardButton(
+                            text="Нет",
+                            callback_data=f"hit:no:{gid}",
+                        ),
+                    ]]),
+                ))
+
+    elif search in ("детектив", "расследование"):
         results.append(make_article(
             "detective_help",
             "🕵️ Совместное расследование",
@@ -1382,6 +1435,52 @@ async def inline_games(query: InlineQuery):
         cache_time=0,
         is_personal=True,
     )
+
+
+# ============================================================
+# PLAYFUL HIT CALLBACK — CONFIRMATION
+# ============================================================
+
+@dp.callback_query(F.data.startswith("hit:"))
+async def playful_hit_callback(call: CallbackQuery):
+    parts = parse_callback(call.data, "hit")
+    if not parts or len(parts) != 3 or parts[1] not in ("yes", "no"):
+        await call.answer("Некорректная кнопка.", show_alert=True)
+        return
+
+    gid = parts[2]
+    game = get_game(gid)
+    if not game or game.get("type") != "playful_hit":
+        await call.answer("Эта карточка уже устарела.", show_alert=True)
+        return
+
+    if call.from_user.id != game.get("creator_id"):
+        await call.answer("Подтвердить может только автор карточки.", show_alert=True)
+        return
+
+    if game.get("confirmed"):
+        await call.answer("Действие уже обработано.", show_alert=True)
+        return
+
+    game["confirmed"] = True
+    save_game(gid)
+
+    if parts[1] == "no":
+        await call.answer("Отменено.")
+        await safe_edit(call, "↩️ Игровое действие отменено.", None)
+        remove_game(gid)
+        return
+
+    target = str(game.get("target", "игрок"))[:32]
+    creator = str(game.get("creator_name", "Игрок"))[:64]
+    await call.answer("🥊 Готово!")
+    await safe_edit(
+        call,
+        f"🥊 {creator} виртуально ударил @{target}!\n\n"
+        "😄 Это только шуточный игровой результат.",
+        None,
+    )
+    remove_game(gid)
 
 
 # ============================================================
