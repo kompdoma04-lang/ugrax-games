@@ -329,6 +329,263 @@ def _chess_move(state: dict, player_id: str, data: dict):
     return None
 
 
+
+_CHESS_AI_VALUES = {"p": 100, "n": 320, "b": 335, "r": 500, "q": 950, "k": 20000}
+_CHESS_AI_MATE = 100000
+_CHESS_AI_INF = 110000
+
+
+def _chess_ai_key(state, player_id):
+    return (
+        tuple(tuple(row) for row in state["board"]),
+        player_id,
+        tuple(sorted(state.get("castling", []))),
+        tuple(state.get("en_passant") or ()),
+        min(100, int(state.get("halfmove_clock", 0))),
+    )
+
+
+def _chess_ai_evaluate_white(state):
+    board = state["board"]
+    score = 0
+    bishops = {True: 0, False: 0}
+    for row in range(8):
+        for col in range(8):
+            piece = board[row][col]
+            if not piece:
+                continue
+            white = piece.isupper()
+            kind = piece.lower()
+            value = _CHESS_AI_VALUES[kind]
+            sign = 1 if white else -1
+            if kind == "b":
+                bishops[white] += 1
+            if kind == "p":
+                advance = 6 - row if white else row - 1
+                value += max(0, advance) * 7
+                if col in (3, 4):
+                    value += 5
+            elif kind in ("n", "b"):
+                center = 7 - (abs(2 * row - 7) + abs(2 * col - 7))
+                value += center * (5 if kind == "n" else 3)
+            elif kind == "q":
+                center = 7 - (abs(2 * row - 7) + abs(2 * col - 7))
+                value += center
+            elif kind == "r":
+                advance = 7 - row if white else row
+                value += max(0, advance - 1) * 2
+            score += sign * value
+    if bishops[True] >= 2:
+        score += 26
+    if bishops[False] >= 2:
+        score -= 26
+    return score
+
+
+def _chess_ai_eval_for_turn(state, player_id):
+    white_score = _chess_ai_evaluate_white(state)
+    return white_score if state["color_by_player"][player_id] == "w" else -white_score
+
+
+def _chess_ai_child(state, player_id, move):
+    board = state["board"]
+    fr, to = move["from"], move["to"]
+    moving = board[fr[0]][fr[1]]
+    captured = board[to[0]][to[1]]
+    if move.get("en_passant"):
+        captured = "p" if moving.isupper() else "P"
+    new_board = _chess_apply_board(board, move)
+    rights = set(state.get("castling", []))
+    if moving == "K":
+        rights.difference_update({"K", "Q"})
+    elif moving == "k":
+        rights.difference_update({"k", "q"})
+    if fr == [7, 0] or (to == [7, 0] and captured == "R"):
+        rights.discard("Q")
+    if fr == [7, 7] or (to == [7, 7] and captured == "R"):
+        rights.discard("K")
+    if fr == [0, 0] or (to == [0, 0] and captured == "r"):
+        rights.discard("q")
+    if fr == [0, 7] or (to == [0, 7] and captured == "r"):
+        rights.discard("k")
+    opponent = _other(state["order"], player_id)
+    return {
+        "phase": "play",
+        "order": state["order"],
+        "turn": opponent,
+        "color_by_player": state["color_by_player"],
+        "board": new_board,
+        "castling": sorted(rights),
+        "en_passant": (
+            [(fr[0] + to[0]) // 2, fr[1]]
+            if moving.lower() == "p" and abs(to[0] - fr[0]) == 2 else None
+        ),
+        "halfmove_clock": (
+            0 if moving.lower() == "p" or captured or move.get("en_passant")
+            else int(state.get("halfmove_clock", 0)) + 1
+        ),
+        "fullmove_number": int(state.get("fullmove_number", 1)) + (1 if moving.islower() else 0),
+    }
+
+
+def _chess_ai_move_score(state, move):
+    board = state["board"]
+    fr, to = move["from"], move["to"]
+    attacker = board[fr[0]][fr[1]]
+    victim = board[to[0]][to[1]]
+    if move.get("en_passant"):
+        victim = "p" if attacker.isupper() else "P"
+    score = 0
+    if victim:
+        score += 10000 + 10 * _CHESS_AI_VALUES[victim.lower()] - _CHESS_AI_VALUES[attacker.lower()]
+    if attacker.lower() == "p" and to[0] in (0, 7):
+        score += 9000
+    if move.get("castle"):
+        score += 80
+    return score
+
+
+def _chess_ai_order_moves(state, player_id, moves, preferred=None):
+    preferred_key = (
+        (tuple(preferred["from"]), tuple(preferred["to"])) if preferred else None
+    )
+    return sorted(
+        moves,
+        key=lambda move: (
+            (tuple(move["from"]), tuple(move["to"])) == preferred_key,
+            _chess_ai_move_score(state, move),
+        ),
+        reverse=True,
+    )
+
+
+def _chess_ai_quiescence(state, player_id, alpha, beta, ply, remaining, context):
+    context["nodes"] += 1
+    if context["nodes"] >= context["max_nodes"]:
+        context["aborted"] = True
+        return _chess_ai_eval_for_turn(state, player_id)
+    if int(state.get("halfmove_clock", 0)) >= 100:
+        return 0
+
+    white_to_move = state["color_by_player"][player_id] == "w"
+    in_check = _chess_in_check(state["board"], white_to_move)
+    stand_pat = _chess_ai_eval_for_turn(state, player_id)
+    if in_check and remaining < 0:
+        return stand_pat - 350
+    if not in_check:
+        if stand_pat >= beta:
+            return beta
+        alpha = max(alpha, stand_pat)
+        if remaining <= 0:
+            return stand_pat
+
+    moves = _chess_pseudo_moves(state, player_id)
+    if not moves:
+        return -_CHESS_AI_MATE + ply if in_check else 0
+    if not in_check:
+        moves = [
+            move for move in moves
+            if state["board"][move["to"][0]][move["to"][1]] is not None
+            or move.get("en_passant")
+            or (
+                state["board"][move["from"][0]][move["from"][1]].lower() == "p"
+                and move["to"][0] in (0, 7)
+            )
+        ]
+        if not moves:
+            return stand_pat
+
+    best = -_CHESS_AI_INF if in_check else stand_pat
+    for move in _chess_ai_order_moves(state, player_id, moves):
+        opponent = _other(state["order"], player_id)
+        child = _chess_ai_child(state, player_id, move)
+        value = -_chess_ai_quiescence(
+            child, opponent, -beta, -alpha, ply + 1, remaining - 1, context
+        )
+        if context["aborted"]:
+            return best if best > -_CHESS_AI_INF else stand_pat
+        best = max(best, value)
+        alpha = max(alpha, value)
+        if alpha >= beta:
+            break
+    return best
+
+
+def _chess_ai_negamax(state, player_id, depth, alpha, beta, ply, context):
+    context["nodes"] += 1
+    if context["nodes"] >= context["max_nodes"]:
+        context["aborted"] = True
+        return _chess_ai_eval_for_turn(state, player_id)
+    if int(state.get("halfmove_clock", 0)) >= 100:
+        return 0
+
+    white_to_move = state["color_by_player"][player_id] == "w"
+    moves = _chess_pseudo_moves(state, player_id)
+    in_check = _chess_in_check(state["board"], white_to_move)
+    if not moves:
+        return -_CHESS_AI_MATE + ply if in_check else 0
+    if depth <= 0:
+        return _chess_ai_quiescence(
+            state, player_id, alpha, beta, ply, 3, context
+        )
+
+    key = _chess_ai_key(state, player_id)
+    preferred = context["table"].get(key)
+    moves = _chess_ai_order_moves(state, player_id, moves, preferred)
+    best = -_CHESS_AI_INF
+    best_move = None
+    for move in moves:
+        opponent = _other(state["order"], player_id)
+        child = _chess_ai_child(state, player_id, move)
+        value = -_chess_ai_negamax(
+            child, opponent, depth - 1, -beta, -alpha, ply + 1, context
+        )
+        if context["aborted"]:
+            return best if best > -_CHESS_AI_INF else _chess_ai_eval_for_turn(state, player_id)
+        if value > best:
+            best = value
+            best_move = move
+        alpha = max(alpha, value)
+        if alpha >= beta:
+            break
+    if best_move is not None:
+        context["table"][key] = best_move
+    return best
+
+
+def choose_chess_move(state: dict, player_id: str):
+    """Choose a strong tactical move with bounded iterative-deepening search."""
+    if state.get("turn") != player_id:
+        return None
+    legal_moves = _chess_pseudo_moves(state, player_id)
+    if not legal_moves:
+        return None
+
+    best_move = _chess_ai_order_moves(state, player_id, legal_moves)[0]
+    opponent = _other(state["order"], player_id)
+    for depth in (1, 2, 3, 4):
+        context = {"nodes": 0, "max_nodes": 8000, "aborted": False, "table": {}}
+        alpha, beta = -_CHESS_AI_INF, _CHESS_AI_INF
+        iteration_best = None
+        iteration_score = -_CHESS_AI_INF
+        for move in _chess_ai_order_moves(state, player_id, legal_moves, best_move):
+            child = _chess_ai_child(state, player_id, move)
+            score = -_chess_ai_negamax(
+                child, opponent, depth - 1, -beta, -alpha, 1, context
+            )
+            if context["aborted"]:
+                break
+            if score > iteration_score:
+                iteration_score = score
+                iteration_best = move
+            alpha = max(alpha, score)
+        if context["aborted"] or iteration_best is None:
+            break
+        best_move = iteration_best
+        if iteration_score >= _CHESS_AI_MATE - 20:
+            break
+    return {"from": list(best_move["from"]), "to": list(best_move["to"])}
+
 # Checkers
 
 def _checkers_capture_moves(state: dict, player_id: str, only_piece=None) -> list[dict]:

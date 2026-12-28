@@ -2049,7 +2049,7 @@ function connect(){
 function send(data){if(socket&&socket.readyState===1)socket.send(JSON.stringify(data));else notify('Нет соединения с сервером. Обнови страницу.')}
 function roomLink(id){return location.origin+location.pathname+'?room='+encodeURIComponent(id)}
 function createLobby(){startCreate('lobby',false)}
-async function startCreate(game,versusAi=false){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=game==='ttt'?'hard':($('aiDifficulty')?.value||'medium');send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});showGamePanel();setGameTitle(game);$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
+async function startCreate(game,versusAi=false){try{await connect();currentGame=game;const name=localStorage.getItem('ugrax:name')||prompt('Как тебя называть?')||'Игрок 1';localStorage.setItem('ugrax:name',name);const aiDifficulty=(game==='ttt'||game==='chess')?'hard':($('aiDifficulty')?.value||'medium');send({action:'create',game,name,vs_ai:!!versusAi,ai_difficulty:aiDifficulty});showGamePanel();setGameTitle(game);$('gameSubtitle').textContent=versusAi?'Подключаем компьютерного соперника…':'Создаём игровую комнату…';$('gameArea').innerHTML='<div class="notice">Подготавливаем комнату…</div>';$('gamePanel').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){notify(e.message)}}
 async function startJoin(id){
   id=String(id||'').trim().toUpperCase();
   if(!/^[A-Z0-9_-]{5,16}$/.test(id)){notify('В ссылке неверный код комнаты. Попроси ведущего скопировать приглашение заново.');return;}
@@ -2192,16 +2192,18 @@ function openGame(game){
     currentGame=game;showGamePanel();
     setGameTitle(game);$('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
-    const aiAllowed=!['colorwheel','monopoly','territory','skribbl','chess','checkers','dominoes','ludo','dots'].includes(game);
+    const aiAllowed=!['colorwheel','monopoly','territory','skribbl','checkers','dominoes','ludo','dots'].includes(game);
     const inviteOnlyText=game==='monopoly'?'Для «Монополии» нужно минимум 2 игрока.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':game==='colorwheel'?'Для «Цветовой барабана» нужно минимум 2 игрока.':(game==='chess'||game==='checkers')?'Для этой игры нужны 2 игрока.':'Для этой игры нужно от 2 до 4 игроков.';
     const aiIntro=game==='ttt'
       ?'Сразись с сильным компьютерным соперником. Он всегда выбирает оптимальный ход.'
-      :'Позови компьютерного соперника или создай комнату для игры с другом.';
-    const aiDifficultyMarkup=game==='ttt'
-      ?'<div class="notice">Максимальная сила ИИ · без выбора сложности. Равносильные ходы меняются между партиями. При идеальной игре обоих будет ничья.</div>'
+      :game==='chess'
+        ?'Сразись с UGRAX Chess Engine — он просчитывает продолжения и ищет тактические возможности.'
+        :'Позови компьютерного соперника или создай комнату для игры с другом.';
+    const aiDifficultyMarkup=(game==='ttt'||game==='chess')
+      ?'<div class="notice">Максимальная сила ИИ · без выбора сложности. Он анализирует варианты, материал и тактику. При идеальной защите возможна ничья.</div>'
       :'<label class="ai-difficulty-label" for="aiDifficulty">Сложность ИИ</label><select class="field ai-difficulty" id="aiDifficulty"><option value="easy">Лёгкая</option><option value="medium" selected>Средняя</option><option value="hard">Сложная</option></select>';
-    $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">'+(aiAllowed?'Как хочешь играть?':'Играть с друзьями')+'</div><p>'+(aiAllowed?(game==='ttt'?aiIntro:'Позови компьютерного соперника или создай комнату для игры с другом.'):'Создай комнату, отправь приглашение и начинайте партию.')+'</p>'+
-      (aiAllowed?(game==='ttt'?aiDifficultyMarkup:aiDifficultyMarkup):'')+
+    $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">'+(aiAllowed?'Как хочешь играть?':'Играть с друзьями')+'</div><p>'+(aiAllowed?((game==='ttt'||game==='chess')?aiIntro:'Позови компьютерного соперника или создай комнату для игры с другом.'):'Создай комнату, отправь приглашение и начинайте партию.')+'</p>'+
+      (aiAllowed?aiDifficultyMarkup:'')+
       '<div class="ai-mode-actions">'+(aiAllowed?'<button class="primary" onclick="startCreate(\''+game+'\',true)">🤖 Играть с ИИ</button>':'')+
       '<button class="secondary" onclick="startCreate(\''+game+'\',false)">'+(aiAllowed?'👥 Играть с другом':'Создать комнату')+'</button></div>'+(aiAllowed?'':'<div class="notice">'+inviteOnlyText+'</div>')+'</div>';
     return;
@@ -3008,6 +3010,21 @@ function chessCell(row,col){
  }
  selectedChessCell=mine?[row,col]:null;renderChess(s);
 }
+
+const CHESS_PIECE_SHAPES={
+  k:'<path d="M29 4h6v8h8v6h-8v6h-6v-6h-8v-6h8z"/><path d="M20 27h24l-3 13H23z"/><path d="M17 42h30l4 10H13z"/><path d="M10 54h44v6H10z"/>',
+  q:'<circle cx="12" cy="15" r="4"/><circle cx="24" cy="9" r="4"/><circle cx="40" cy="9" r="4"/><circle cx="52" cy="15" r="4"/><circle cx="32" cy="5" r="4"/><path d="M12 19 18 39h28l6-20-10 9-10-17-10 17z"/><path d="M18 42h28l4 9H14z"/><path d="M10 54h44v6H10z"/>',
+  r:'<path d="M12 8h9v8h6V8h10v8h6V8h9v14H12z"/><path d="M17 24h30l-3 16H20z"/><path d="M14 43h36l4 9H10z"/><path d="M8 54h48v6H8z"/>',
+  b:'<circle cx="32" cy="10" r="5"/><path d="M32 17c-8 7-14 12-14 19 0 4 3 6 6 7h16c3-1 6-3 6-7 0-7-6-12-14-19z"/><path d="M18 45h28l5 7H13z"/><path d="M10 54h44v6H10z"/>',
+  n:'<path d="M16 50c2-9 4-17 1-24-2-5 1-10 7-12l7-7 7 6 8 2-3 8 9 10-2 14H16z"/><path d="M14 52h38l4 8H10z"/>',
+  p:'<circle cx="32" cy="14" r="9"/><path d="M26 24h12c0 8 3 12 7 17H19c4-5 7-9 7-17z"/><path d="M18 43h28l5 9H13z"/><path d="M10 54h44v6H10z"/>'
+};
+function chessPieceMarkup(piece){
+  const kind=piece.toLowerCase(),white=piece===piece.toUpperCase();
+  const names={k:'Король',q:'Ферзь',r:'Ладья',b:'Слон',n:'Конь',p:'Пешка'};
+  return '<svg class="chess-piece '+(white?'white':'black')+'" viewBox="0 0 64 64" role="img" aria-label="'+(white?'Белые ':'Чёрные ')+names[kind]+'"><g class="chess-piece-shape">'+CHESS_PIECE_SHAPES[kind]+'</g></svg>';
+}
+
 function renderChess(s){
   const board=s.board||[],legal=s.legal_moves||[],me=roomState.you,myTurn=s.turn===me&&!roomState.finished;
   if(!myTurn)selectedChessCell=null;
@@ -3040,7 +3057,7 @@ function renderChess(s){
     const movingFrom=moveAnimation&&moveAnimation.from[0]===r&&moveAnimation.from[1]===c;
     const movingTo=moveAnimation&&moveAnimation.to[0]===r&&moveAnimation.to[1]===c;
     const captureClass=movingTo&&moveAnimation.captured?' chess-capture-target':'';
-    html+='<button type="button" class="classic-square chess-square '+(light?'light':'dark')+(selected?' selected':'')+(target?' legal-target':'')+(last?' last-move':'')+(movingFrom?' chess-move-source':'')+(movingTo?' chess-move-target':'')+captureClass+'" data-chess-pos="'+r+'-'+c+'" onclick="chessCell('+r+','+c+')" '+(!myTurn?'disabled':'')+' aria-label="Клетка '+String.fromCharCode(97+c)+(8-r)+'">'+(p?'<span class="chess-piece '+(p===p.toUpperCase()?'white':'black')+'">'+glyph[p]+'</span>':'')+'</button>';
+    html+='<button type="button" class="classic-square chess-square '+(light?'light':'dark')+(selected?' selected':'')+(target?' legal-target':'')+(last?' last-move':'')+(movingFrom?' chess-move-source':'')+(movingTo?' chess-move-target':'')+captureClass+'" data-chess-pos="'+r+'-'+c+'" onclick="chessCell('+r+','+c+')" '+(!myTurn?'disabled':'')+' aria-label="Клетка '+String.fromCharCode(97+c)+(8-r)+'">'+(p?chessPieceMarkup(p):'')+'</button>';
   }
   html+='</div><div class="notice">Правила: обычные ходы, взятия, рокировка, взятие на проходе и превращение пешки в ферзя.</div>';
   html+=renderEnd(s);
@@ -3088,7 +3105,7 @@ function renderCheckers(s){
   const dark=(r+c)%2===1,p=board[r]?.[c];
   const selected=selectedCheckersCell&&selectedCheckersCell[0]===r&&selectedCheckersCell[1]===c;
   const target=selectedCheckersCell&&legal.some(m=>m.from[0]===selectedCheckersCell[0]&&m.from[1]===selectedCheckersCell[1]&&m.to[0]===r&&m.to[1]===c);
-  html+='<button type="button" class="classic-square checkers-square '+(dark?'dark':'light')+(selected?' selected':'')+(target?' legal-target':'')+'" onclick="checkersCell('+r+','+c+')" '+(!myTurn||!dark?'disabled':'')+'>'+(p?'<span class="checker-piece '+(p.toLowerCase()==='w'?'white':'black')+' '+(p===p.toUpperCase()?'king':'')+'">'+(p===p.toUpperCase()?'♛':'●')+'</span>':'')+'</button>';
+  html+='<button type="button" class="classic-square checkers-square '+(dark?'dark':'light')+(selected?' selected':'')+(target?' legal-target':'')+'" onclick="checkersCell('+r+','+c+')" '+(!myTurn||!dark?'disabled':'')+'>'+(p?'<span class="checker-piece '+(p.toLowerCase()==='w'?'white':'black')+' '+(p===p.toUpperCase()?'king':'')+'" aria-label="'+(p.toLowerCase()==='w'?'Белая':'Чёрная')+' шашка'+(p===p.toUpperCase()?', дамка':'')+'"></span>':'')+'</button>';
  }
  html+='</div><div class="notice">Бить обязательно. После взятия продолжай ход той же шашкой, если доступно новое взятие. На последней линии шашка становится дамкой.</div>';
  html+=renderEnd(s);$('gameArea').innerHTML=html;
@@ -5464,6 +5481,23 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
   .four-disc.just-dropped,.four-winner-cell,.domino-tile.domino-enter-left,.domino-tile.domino-enter-right,
   .color-wheel-reveal .color-wheel-pointer,.color-wheel-result-pop,.color-wheel-reveal .color-wheel-hint{animation:none!important;transition:none!important}
 }
+</style>
+
+<style id="ugrax-chess-checkers-piece-upgrade">
+/* Filled, high-contrast chess silhouettes. */
+.chess-square{overflow:visible}
+.chess-piece{display:block;width:88%;height:88%;overflow:visible;line-height:1;filter:drop-shadow(0 2px 2px #0008);user-select:none;pointer-events:none}
+.chess-piece-shape{stroke:var(--chess-piece-edge);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.chess-piece.white{color:#f7f5ed;--chess-piece-edge:#252525;filter:drop-shadow(0 2px 2px #000b)}
+.chess-piece.black{color:#242424;--chess-piece-edge:#f1f1f1;filter:drop-shadow(0 2px 2px #000c)}
+.checker-piece{position:relative;isolation:isolate;display:grid;place-items:center;overflow:visible;font-size:0;line-height:1}
+.checker-piece:before{content:"";position:absolute;inset:23%;border-radius:50%;z-index:1;box-shadow:inset 0 1px 2px #fff8,0 1px 3px #0008}
+.checker-piece.white:before{background:radial-gradient(circle at 35% 28%,#fff,#ededed 65%,#c9c9c9);border:2px solid #515151}
+.checker-piece.black:before{background:radial-gradient(circle at 35% 28%,#3b3b3b,#080808 68%);border:2px solid #ededed;box-shadow:inset 0 2px 4px #fff3,0 1px 3px #000a}
+.checker-piece.king:after{content:"♛";position:relative;z-index:2;font-family:"Segoe UI Symbol",serif;font-size:clamp(17px,4vw,27px);line-height:1;color:#e5c76d;text-shadow:0 1px 2px #000,0 0 5px #000}
+.checker-piece.king.white:after{color:#9a751e;text-shadow:0 1px 1px #fff,0 0 3px #0008}
+@media(max-width:520px){.chess-piece{width:90%;height:90%}.checker-piece.king:after{font-size:clamp(15px,4.7vw,22px)}}
+@media(prefers-reduced-motion:reduce){.chess-piece,.checker-piece{transition:none!important}}
 </style>
 </body>
 </html>

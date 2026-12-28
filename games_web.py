@@ -16,6 +16,7 @@ from classic_games_engine import (
     create_state as _create_classic_state,
     handle_action as _handle_classic_action,
     safe_state as _classic_safe_state,
+    choose_chess_move as _choose_chess_move,
 )
 from ludo_engine import (
     LudoRuleError,
@@ -1375,7 +1376,21 @@ def _advance_ai(room):
     human_ids = {p["id"] for p in humans}
     difficulty = room.get("ai_difficulty", "medium")
 
-    if game == "ttt" and state.get("turn") == "O":
+    if game == "chess" and state.get("turn") in bot_ids:
+        bot = next(p for p in bots if p["id"] == state["turn"])
+        move = _choose_chess_move(state, bot["id"])
+        if move:
+            outcome = _handle_classic_action(
+                "chess", state, bot["id"], "chess_move",
+                {"from": move["from"], "to": move["to"], "promotion": "q"},
+            )
+            if outcome:
+                if outcome.get("draw"):
+                    _set_result(room, draw=True, text=outcome.get("text") or "Ничья!")
+                elif outcome.get("winner"):
+                    _set_result(room, outcome["winner"], text=outcome.get("text") or "Победил UGRAX ИИ!")
+
+    elif game == "ttt" and state.get("turn") == "O":
         index = _ai_ttt_move(state["board"], "hard")
         if index is not None:
             state["board"][index] = "O"
@@ -1627,7 +1642,7 @@ async def _handle_create(ws, data, name):
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
     vs_ai = bool(data.get("vs_ai"))
-    if vs_ai and game in ({"colorwheel", "ludo", "monopoly", "territory", "lobby", "skribbl"} | CLASSIC_GAMES):
+    if vs_ai and game in ({"colorwheel", "ludo", "monopoly", "territory", "lobby", "skribbl"} | (CLASSIC_GAMES - {"chess"})):
         await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
         return None
 
@@ -1638,7 +1653,7 @@ async def _handle_create(ws, data, name):
 
     if vs_ai:
         room["ai_mode"] = True
-        room["ai_difficulty"] = "hard" if game == "ttt" else str(data.get("ai_difficulty", "medium"))
+        room["ai_difficulty"] = "hard" if game in {"ttt", "chess"} else str(data.get("ai_difficulty", "medium"))
         if room["ai_difficulty"] not in {"easy", "medium", "hard"}:
             room["ai_difficulty"] = "medium"
 
@@ -1656,7 +1671,12 @@ async def _handle_create(ws, data, name):
                     "bot": True,
                 })
 
-            if game == "mafia":
+            if game == "chess":
+                error = _start_classic(room)
+                if error:
+                    await _send(ws, {"type": "error", "message": error})
+                    return None
+            elif game == "mafia":
                 _start_mafia(room)
             elif game == "spy":
                 _start_spy(room)
