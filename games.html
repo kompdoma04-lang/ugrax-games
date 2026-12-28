@@ -2401,6 +2401,18 @@ function renderLobbyDock(){
         <h3>${escapeHtml(gameName)}</h3>
         <div class="lobby-members">${roster}</div>
         <p class="lobby-dock-hint">${host?'Выбирай любую игру в каталоге — все участники перейдут вместе с тобой.':'Ведущий выбирает игру. Когда он её запустит, она откроется у тебя автоматически.'}</p>
+        <div class="lobby-reactions" aria-label="Быстрые реакции">
+          <span>Реакции</span>
+          <button type="button" onclick="sendRoomReaction('😂')">😂</button>
+          <button type="button" onclick="sendRoomReaction('🔥')">🔥</button>
+          <button type="button" onclick="sendRoomReaction('👍')">👍</button>
+          <button type="button" onclick="sendRoomReaction('😎')">😎</button>
+          <button type="button" onclick="sendRoomReaction('👏')">👏</button>
+          <button type="button" onclick="sendRoomReaction('😮')">😮</button>
+          <button type="button" onclick="sendRoomReaction('❤️')">❤️</button>
+          <button type="button" onclick="sendRoomReaction('🤔')">🤔</button>
+        </div>
+        \${host&&roomState.game==='lobby'?'<div class="lobby-settings"><span>Видимость комнаты</span><button type="button" class="secondary" onclick="toggleLobbyVisibility()">'+(roomState.is_public===false?'🔒 Закрытая':'🌐 Открытая')+'</button></div>':''}
       </div>
       <div class="lobby-dock-actions">
         <button class="primary" type="button" onclick="copyInvite()">↗ Пригласить друга</button>
@@ -2414,6 +2426,15 @@ function renderLobbyDock(){
     lastLobbyDockMarkup=markup;
   }
   dock.classList.remove('hidden');
+}
+function sendRoomReaction(emoji){
+  if(!roomId||!playerId||!roomState)return;
+  action({action:'reaction',emoji});
+}
+function toggleLobbyVisibility(){
+  if(!roomState||roomState.you!==roomState.host||roomState.game!=='lobby')return;
+  action({action:'room_settings',is_public:roomState.is_public===false});
+  notify(roomState.is_public===false?'Комната снова открытая.':'Комната теперь закрытая.');
 }
 function returnToLobby(){
   if(!roomId||!playerId||!roomState)return;
@@ -2548,6 +2569,11 @@ function closeGame(){
   $('catalog').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function handleMessage(m){
+  if(m.type==='reaction'){
+    const name=String(m.player_name||'Игрок').slice(0,32);
+    notify(name+' '+m.emoji);
+    return;
+  }
   if(m.type==='action_ack'){
     if(m.request_id)reliableActionQueue.delete(m.request_id);
     return;
@@ -6203,5 +6229,5 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 .profile-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:20px 0}.profile-stats-grid>div{display:grid;gap:6px;padding:12px 9px;border:1px solid #292929;border-radius:13px;background:#171717}.profile-stats-grid small{color:#999;font-size:10px}.profile-stats-grid b{font-size:21px}.profile-achievements{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.profile-achievement{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #292929;border-radius:12px;background:#171717;opacity:.5}.profile-achievement.is-unlocked{opacity:1;border-color:#555}.profile-achievement>span{font-size:21px}.profile-achievement>div{display:grid;gap:3px}.profile-achievement b{font-size:11px}.profile-achievement small,.profile-achievement i{font-size:9px;color:#999}.profile-achievement i{margin-left:auto;font-style:normal}.profile-history{display:grid;gap:6px}.profile-history-item{display:grid;grid-template-columns:80px 1fr auto;align-items:center;gap:8px;padding:9px;border:1px solid #292929;border-radius:10px;background:#171717}.profile-history-item b{font-size:11px}.profile-history-item small{font-size:9px;color:#999}.profile-history-result{font-size:10px;font-weight:700}.profile-history-result.is-win{color:#9ad7b0}.profile-history-result.is-loss{color:#e59a9a}.profile-history-empty{padding:14px;border:1px dashed #333;border-radius:12px;color:#999;text-align:center;font-size:11px}.profile-local-note{margin:14px 0 0;color:#777;font-size:10px;line-height:1.5}
 @media(max-width:480px){.profile-modal-card{padding:20px 15px}.profile-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-achievements{grid-template-columns:1fr}.profile-entry-row{align-items:stretch}.profile-open-button{flex:1}}
 </style>
-</body>
+<style id="ugrax-lobby-social">.lobby-reactions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}.lobby-reactions>span,.lobby-settings>span{font-size:10px;color:#929292;margin-right:4px}.lobby-reactions button{display:grid;place-items:center;width:34px;height:34px;border:1px solid #303030;border-radius:10px;background:#181818;font-size:17px;cursor:pointer;transition:transform .15s,border-color .15s}.lobby-reactions button:hover{transform:translateY(-2px);border-color:#777}.lobby-settings{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:11px}.lobby-settings .secondary{padding:7px 11px;font-size:11px}</style></body>
 </html>
