@@ -691,7 +691,7 @@ def _load_skribbl_word_bank():
 
 
 SKRIBBL_WORDS = _load_skribbl_word_bank()
-TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "memory", "four", "battleship", "territory", "chess", "checkers"}
+TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "memory", "four", "battleship", "territory", "chess", "checkers", "blockblast"}
 
 CROCODILE_WORDS = [
     "самолёт", "подводная лодка", "пингвин", "микрофон", "велосипед",
@@ -810,6 +810,8 @@ def _initial_game_state(game):
         return {"board": [None] * 9, "turn": "X", "winner": None}
     if game == "four":
         return {"board": [[None] * 7 for _ in range(6)], "turn": None, "moves": 0}
+    if game == "blockblast":
+        return {"round": 1, "pieces": [], "boards": {}, "scores": {}, "used": {}, "finished_players": []}
     if game == "battleship":
         return {
             "phase": "placing", "placements": {}, "ready": {},
@@ -871,6 +873,107 @@ def _initial_game_state(game):
     if game == "canvas":
         return {"strokes": []}
     return {}
+
+
+# Block Blast uses a shared three-piece tray so both players receive identical shapes.
+BLOCKBLAST_SHAPES = (
+    ((0, 0),),
+    ((0, 0), (0, 1)),
+    ((0, 0), (1, 0)),
+    ((0, 0), (0, 1), (0, 2)),
+    ((0, 0), (1, 0), (2, 0)),
+    ((0, 0), (0, 1), (0, 2), (0, 3)),
+    ((0, 0), (1, 0), (2, 0), (3, 0)),
+    ((0, 0), (0, 1), (1, 0), (1, 1)),
+    ((0, 0), (1, 0), (1, 1)),
+    ((0, 1), (1, 0), (1, 1)),
+    ((0, 0), (0, 1), (1, 1)),
+    ((0, 0), (1, 0), (1, 1), (2, 1)),
+    ((0, 1), (1, 1), (2, 0), (2, 1)),
+    ((0, 0), (1, 0), (2, 0), (2, 1)),
+    ((0, 0), (0, 1), (0, 2), (1, 1)),
+    ((0, 1), (1, 0), (1, 1), (1, 2)),
+    ((0, 0), (1, 0), (2, 0), (2, 1), (2, 2)),
+    ((0, 0), (0, 1), (0, 2), (1, 0), (2, 0)),
+    ((0, 0), (0, 1), (1, 1), (1, 2)),
+    ((0, 1), (1, 0), (1, 1), (2, 0)),
+)
+
+
+def _blockblast_can_place(board, shape, row, col):
+    for dr, dc in shape:
+        r, c = row + dr, col + dc
+        if not (0 <= r < 8 and 0 <= c < 8) or board[r * 8 + c]:
+            return False
+    return True
+
+
+def _blockblast_has_move(board, pieces, used):
+    for slot, shape_id in enumerate(pieces):
+        if slot in used:
+            continue
+        shape = BLOCKBLAST_SHAPES[shape_id]
+        height = max(point[0] for point in shape) + 1
+        width = max(point[1] for point in shape) + 1
+        for row in range(8 - height + 1):
+            for col in range(8 - width + 1):
+                if _blockblast_can_place(board, shape, row, col):
+                    return True
+    return False
+
+
+def _blockblast_finish_match(room):
+    state = room["state"]
+    players = [player for player in room["players"] if not player.get("bot")]
+    ranked = sorted(players, key=lambda player: state["scores"].get(player["id"], 0), reverse=True)
+    if not ranked:
+        _set_result(room, draw=True, text="Партия завершена.")
+    elif len(ranked) < 2 or state["scores"].get(ranked[0]["id"], 0) == state["scores"].get(ranked[-1]["id"], 0):
+        _set_result(room, draw=True, text="Ничья! Очки игроков совпали.")
+    else:
+        winner = ranked[0]
+        _set_result(room, winner["id"], text=f'{winner["name"]} победил в Block Blast!')
+    state["phase"] = "finished"
+
+
+def _blockblast_advance(room):
+    state = room["state"]
+    while True:
+        finished = set(state.setdefault("finished_players", []))
+        active = [player["id"] for player in room["players"] if not player.get("bot") and player["id"] not in finished]
+        if not active:
+            _blockblast_finish_match(room)
+            return
+        if not all(len(state.setdefault("used", {}).get(pid, [])) >= len(state["pieces"]) for pid in active):
+            return
+
+        state["round"] = int(state.get("round", 1)) + 1
+        state["pieces"] = [secrets.randbelow(len(BLOCKBLAST_SHAPES)) for _ in range(3)]
+        for pid in active:
+            state["used"][pid] = []
+
+        for pid in active:
+            if not _blockblast_has_move(state["boards"][pid], state["pieces"], state["used"][pid]):
+                state["finished_players"].append(pid)
+                state["used"][pid] = list(range(len(state["pieces"])))
+
+
+def _start_blockblast(room):
+    player_ids = [player["id"] for player in room["players"] if not player.get("bot")]
+    if len(player_ids) != 2:
+        return "Для Block Blast нужны ровно два игрока."
+    room["state"] = _initial_game_state("blockblast")
+    state = room["state"]
+    state["pieces"] = [secrets.randbelow(len(BLOCKBLAST_SHAPES)) for _ in range(3)]
+    state["boards"] = {pid: [0] * 64 for pid in player_ids}
+    state["scores"] = {pid: 0 for pid in player_ids}
+    state["used"] = {pid: [] for pid in player_ids}
+    state["finished_players"] = []
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+    return None
+
 
 
 def _new_room(game):
@@ -955,7 +1058,9 @@ def _switch_room_game(room, game):
     if game in COLLAB_GAMES:
         room["started"] = True
     elif game in TWO_PLAYER_GAMES and game != "animal" and len(room["players"]) == 2:
-        if game in DUEL_GAMES:
+        if game == "blockblast":
+            _start_blockblast(room)
+        elif game in DUEL_GAMES:
             _start_classic(room)
         elif game == "territory":
             _start_territory(room)
@@ -2722,7 +2827,9 @@ async def _handle_join(ws, data, name):
         })
         room["last_active"] = _now()
         if room["game"] in TWO_PLAYER_GAMES and room["game"] != "animal" and len(room["players"]) == MAX_PLAYERS:
-            if room["game"] in DUEL_GAMES:
+            if room["game"] == "blockblast":
+                _start_blockblast(room)
+            elif room["game"] in DUEL_GAMES:
                 _start_classic(room)
             elif room["game"] == "territory":
                 _start_territory(room)
@@ -2904,7 +3011,9 @@ async def _handle_room_action(room, player_id, action, data):
         ]
         if all(p["id"] in ready for p in required_players):
             room["rematch_ready"] = []
-            if room["game"] == "memory":
+            if room["game"] == "blockblast":
+                _start_blockblast(room)
+            elif room["game"] == "memory":
                 _start_memory(room)
             elif room["game"] == "mafia":
                 _start_mafia(room)
@@ -3008,7 +3117,9 @@ async def _handle_room_action(room, player_id, action, data):
             return "Для «Барабана» нужно минимум 2 игрока. Пригласи друга по ссылке."
 
         game = room["game"]
-        if game == "mafia":
+        if game == "blockblast":
+            _start_blockblast(room)
+        elif game == "mafia":
             _start_mafia(room)
         elif game == "spy":
             _start_spy(room)
@@ -3209,6 +3320,53 @@ async def _handle_room_action(room, player_id, action, data):
     players = room["players"]
     state = room["state"]
     role = next(i for i, p in enumerate(players) if p["id"] == player_id)
+
+
+    if room["game"] == "blockblast" and action == "blockblast_place":
+        state = room["state"]
+        if player_id in state.get("finished_players", []):
+            return "Твоя партия уже завершена. Дождись результата."
+        try:
+            slot = int(data.get("slot"))
+            row = int(data.get("row"))
+            col = int(data.get("col"))
+        except (TypeError, ValueError):
+            return "Не удалось определить фигуру или клетку."
+        pieces = state.get("pieces", [])
+        used = state.setdefault("used", {}).setdefault(player_id, [])
+        if not 0 <= slot < len(pieces):
+            return "Эта фигура недоступна."
+        if slot in used:
+            return "Эта фигура уже использована."
+        if not (0 <= row < 8 and 0 <= col < 8):
+            return "Выбери клетку на поле."
+        shape = BLOCKBLAST_SHAPES[pieces[slot]]
+        if not _blockblast_can_place(state["boards"][player_id], shape, row, col):
+            return "Фигура не помещается в этом месте."
+        board = state["boards"][player_id]
+        for dr, dc in shape:
+            board[(row + dr) * 8 + col + dc] = 1
+        used.append(slot)
+
+        full_rows = [r for r in range(8) if all(board[r * 8 + c] for c in range(8))]
+        full_cols = [c for c in range(8) if all(board[r * 8 + c] for r in range(8))]
+        cleared = set()
+        for r in full_rows:
+            cleared.update(r * 8 + c for c in range(8))
+        for c in full_cols:
+            cleared.update(r * 8 + c for r in range(8))
+        for index in cleared:
+            board[index] = 0
+        state["scores"][player_id] = state["scores"].get(player_id, 0) + len(shape) * 10 + (len(full_rows) + len(full_cols)) * 100
+
+        remaining_slots = [index for index in range(len(pieces)) if index not in used]
+        if remaining_slots and not _blockblast_has_move(board, pieces, used):
+            state.setdefault("finished_players", []).append(player_id)
+            used[:] = list(range(len(pieces)))
+        state["last_move"] = {"player_id": player_id, "cleared_rows": len(full_rows), "cleared_cols": len(full_cols)}
+        _blockblast_advance(room)
+        room["last_active"] = _now()
+        return None
 
     if room["game"] in MONOPOLY_GAMES:
         outcome = _handle_monopoly_action(state, player_id, action, data)
