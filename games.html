@@ -2599,8 +2599,9 @@ function renderPartyLobby(){
   let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков.${currentGame==='monopoly'?' Для старта нужно минимум 2 игрока.':currentGame==='mafia'?' Для «Мафии» нужно минимум 4 игрока.':''}</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${String(p.id)===String(roomState.you)?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${String(p.id)===String(roomState.host)?(p.online?' · ведущий':' · ведущий · не в сети'):''}${String(p.id)===String(roomState.you)?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
   const memoryNeedsOpponent=currentGame==='memory'&&count<2;
   const soloTtt=count===1&&currentGame==='ttt';
-  if(manualStart&&canLead&&canStart&&!memoryNeedsOpponent){
-    const startLabel=soloTtt?'🤖 Играть против сильного ИИ':(!isHost?'↗ Стать ведущим и начать':'▶ Начать игру');
+  const equalStart=currentGame==='dominoes'||currentGame==='dots';
+  if(manualStart&&(canLead||equalStart)&&canStart&&!memoryNeedsOpponent){
+    const startLabel=soloTtt?'🤖 Играть против сильного ИИ':(!isHost&&canTakeHost?'↗ Стать ведущим и начать':'▶ Начать игру');
     html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})">${startLabel}</button></div>`;
   }
   if(memoryNeedsOpponent){html+='<div class="notice">Для игры «Найди пару» нужен второй игрок. Отправь другу ссылку на комнату.</div>';}
@@ -2615,7 +2616,7 @@ function renderPartyLobby(){
       :'<div class="notice">Можно начать одному: к тебе подключится UGRAX ИИ.</div>';
   }
   else if(count===1){html+='<div class="notice">Для этой игры нужен хотя бы один соперник. Отправь другу ссылку на комнату.</div>';}
-  else if(count>1&&!canLead){html+='<div class="notice">Ожидаем, пока ведущий запустит игру.</div>';}
+  else if(count>1&&!canLead&&!equalStart){html+='<div class="notice">Ожидаем, пока ведущий запустит игру.</div>';}
   else if(count>1&&canTakeHost){html+='<div class="notice">Ведущий не в сети. Ты можешь продолжить и запустить игру вместо него.</div>';}
   $('gameArea').innerHTML=html;
 }
