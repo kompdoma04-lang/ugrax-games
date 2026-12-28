@@ -3456,8 +3456,6 @@ async def _handle_room_action(room, player_id, action, data):
         if state.get("shared_board"):
             if active and (active.get("player_id") != player_id or active.get("slot") != slot):
                 return "Эту фигурку сейчас держит друг."
-            if active and (active.get("row") != row or active.get("col") != col):
-                return "Позиция фигурки изменилась. Попробуй ещё раз."
         if not (0 <= row < 8 and 0 <= col < 8):
             return "Выбери клетку на поле."
         shape = BLOCKBLAST_SHAPES[pieces[slot]]
@@ -3488,7 +3486,11 @@ async def _handle_room_action(room, player_id, action, data):
 
         remaining_slots = [index for index in range(len(pieces)) if index not in used]
         if remaining_slots and not _blockblast_has_move(board, pieces, used):
-            state.setdefault("finished_players", []).append(player_id)
+            if state.get("shared_board"):
+                active_ids = [p["id"] for p in room["players"] if not p.get("bot")]
+                state["finished_players"] = list(active_ids)
+            else:
+                state.setdefault("finished_players", []).append(player_id)
             used[:] = list(range(len(pieces)))
         state["last_move_id"] = int(state.get("last_move_id", 0)) + 1
         state["last_move"] = {
@@ -4376,6 +4378,10 @@ async def games_websocket(request):
                 player = _player(current_room_state, current_player) if current_room_state is room else None
                 if player and player.get("ws") is ws:
                     player["ws"] = None
+                    if room.get("game") == "blockblast":
+                        drag = room.get("state", {}).get("active_drag")
+                        if drag and drag.get("player_id") == current_player:
+                            room["state"]["active_drag"] = None
                     room["last_active"] = _now()
                     changed = True
             if changed and ROOMS.get(room_id) is room:
