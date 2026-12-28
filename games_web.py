@@ -1405,6 +1405,12 @@ async def _run_chess_ai(room_id):
                 return
             bot_id = bot["id"]
             position = copy.deepcopy(room["state"])
+            # Keep one randomized playing personality for the full match.
+            room.setdefault(
+                "chess_ai_style",
+                secrets.choice(("development", "central", "aggressive", "flank", "solid")),
+            )
+            position["_ai_style"] = room["chess_ai_style"]
 
         # Keep CPU-heavy search away from the aiohttp/WebSocket event loop.
         move = await asyncio.to_thread(_choose_chess_move, position, bot_id)
