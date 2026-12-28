@@ -3344,8 +3344,11 @@ async def _handle_room_action(room, player_id, action, data):
         if not _blockblast_can_place(state["boards"][player_id], shape, row, col):
             return "Фигура не помещается в этом месте."
         board = state["boards"][player_id]
+        placed_cells = []
         for dr, dc in shape:
-            board[(row + dr) * 8 + col + dc] = 1
+            cell_index = (row + dr) * 8 + col + dc
+            board[cell_index] = 1
+            placed_cells.append(cell_index)
         used.append(slot)
 
         full_rows = [r for r in range(8) if all(board[r * 8 + c] for c in range(8))]
@@ -3363,7 +3366,12 @@ async def _handle_room_action(room, player_id, action, data):
         if remaining_slots and not _blockblast_has_move(board, pieces, used):
             state.setdefault("finished_players", []).append(player_id)
             used[:] = list(range(len(pieces)))
-        state["last_move"] = {"player_id": player_id, "cleared_rows": len(full_rows), "cleared_cols": len(full_cols)}
+        state["last_move_id"] = int(state.get("last_move_id", 0)) + 1
+        state["last_move"] = {
+            "player_id": player_id, "move_id": state["last_move_id"],
+            "placed_cells": placed_cells,
+            "cleared_rows": len(full_rows), "cleared_cols": len(full_cols),
+        }
         _blockblast_advance(room)
         room["last_active"] = _now()
         return None
@@ -3399,9 +3407,11 @@ async def _handle_room_action(room, player_id, action, data):
         if action == "skribbl_chat":
             if state.get("phase") != "drawing":
                 return "Сейчас чат для ответов закрыт."
-            message = str(data.get("message", "")).strip()[:80]
+            message = str(data.get("message", "")).strip()
+            # Keep the game chat text-only: strip emoji and decorative pictographs.
+            message = re.sub(r"[\U0001F000-\U0001FAFF\U0001FC00-\U0001FFFF\u2600-\u27BF\uFE0F\u200D]", "", message).strip()[:80]
             if not message:
-                return "Напиши сообщение."
+                return "Напиши текст без эмодзи."
             if player_id != state.get("drawer") and player_id in state.get("guessed", []):
                 return "Ты уже угадал слово. Дождись следующего хода."
             if player_id != state.get("drawer") and _normalize_word(message) == _normalize_word(state.get("word", "")):
