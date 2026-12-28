@@ -954,6 +954,7 @@ def _blockblast_advance(room, player_id):
             next_pieces = [secrets.randbelow(len(BLOCKBLAST_SHAPES)) for _ in range(3)]
             round_pieces[str(next_round)] = next_pieces
         state["round"] = next_round
+        state["active_drags"] = {}
         state["pieces"] = list(next_pieces)
         shared_used = []
         for pid in active_ids:
@@ -1006,7 +1007,7 @@ def _start_blockblast(room):
     state["pieces_by_player"] = {pid: list(first_pieces) for pid in player_ids}
     state["scores"] = {pid: 0 for pid in player_ids}
     state["finished_players"] = []
-    state["active_drag"] = None
+    state["active_drags"] = {}
     if room.get("solo_mode"):
         state["boards"] = {pid: [0] * 64 for pid in player_ids}
         state["used"] = {pid: [] for pid in player_ids}
@@ -1174,7 +1175,7 @@ def _safe_state(room, player_id):
         raw = room["state"]
         state["round"] = raw.get("player_rounds", {}).get(player_id, raw.get("round", 1))
         state["pieces"] = list(raw.get("pieces_by_player", {}).get(player_id, raw.get("pieces", [])))
-        state["active_drag"] = dict(raw["active_drag"]) if raw.get("active_drag") else None
+        state["active_drags"] = {str(slot): dict(drag) for slot, drag in raw.get("active_drags", {}).items()}
         state["shared_board"] = bool(raw.get("shared_board"))
 
     if game in SKRIBBL_GAMES:
@@ -3397,7 +3398,7 @@ async def _handle_room_action(room, player_id, action, data):
         if not state.get("shared_board"):
             return "Совместное перетаскивание доступно в игре с другом."
         phase = str(data.get("phase", ""))
-        active = state.get("active_drag")
+        active_drags = state.setdefault("active_drags", {})
         if phase == "start":
             try:
                 slot = int(data.get("slot"))
@@ -3406,29 +3407,37 @@ async def _handle_room_action(room, player_id, action, data):
             used = state.setdefault("used", {}).setdefault(player_id, [])
             if slot < 0 or slot >= len(state.get("pieces", [])) or slot in used:
                 return "Эта фигурка уже недоступна."
+            active = active_drags.get(str(slot))
             if active and active.get("player_id") != player_id:
-                return "Друг уже держит фигурку. Выбери другую."
-            if active and active.get("player_id") == player_id and active.get("slot") != slot:
-                return "Сначала отпусти текущую фигурку."
-            state["active_drag"] = {"player_id": player_id, "slot": slot, "row": None, "col": None, "valid": False}
+                return "Друг уже держит эту фигурку."
+            active_drags[str(slot)] = {"player_id": player_id, "slot": slot, "row": None, "col": None, "valid": False}
         elif phase == "move":
+            try:
+                slot = int(data.get("slot"))
+            except (TypeError, ValueError):
+                return "Не удалось определить фигурку."
+            active = active_drags.get(str(slot))
             if not active or active.get("player_id") != player_id:
-                return "Сначала возьми свободную фигурку."
+                return "Ты больше не держишь эту фигурку."
             try:
                 row, col = int(data.get("row")), int(data.get("col"))
             except (TypeError, ValueError):
-                state["active_drag"].update({"row": None, "col": None, "valid": False})
+                active.update({"row": None, "col": None, "valid": False})
             else:
                 if not (0 <= row < 8 and 0 <= col < 8):
                     return "Некорректная позиция фигурки."
-                shape_id = state["pieces"][active["slot"]]
+                shape_id = state["pieces"][slot]
                 shape = BLOCKBLAST_SHAPES[shape_id]
                 board = state["boards"][next(iter(state["boards"]))]
-                valid = _blockblast_can_place(board, shape, row, col)
-                state["active_drag"].update({"row": row, "col": col, "valid": valid})
+                active.update({"row": row, "col": col, "valid": _blockblast_can_place(board, shape, row, col)})
         elif phase == "cancel":
+            try:
+                slot = int(data.get("slot"))
+            except (TypeError, ValueError):
+                return "Не удалось определить фигурку."
+            active = active_drags.get(str(slot))
             if active and active.get("player_id") == player_id:
-                state["active_drag"] = None
+                active_drags.pop(str(slot), None)
             else:
                 return "У тебя нет захваченной фигурки."
         else:
@@ -3452,9 +3461,9 @@ async def _handle_room_action(room, player_id, action, data):
             return "Эта фигура недоступна."
         if slot in used:
             return "Эта фигура уже использована."
-        active = state.get("active_drag")
+        active = state.setdefault("active_drags", {}).get(str(slot))
         if state.get("shared_board"):
-            if active and (active.get("player_id") != player_id or active.get("slot") != slot):
+            if active and active.get("player_id") != player_id:
                 return "Эту фигурку сейчас держит друг."
         if not (0 <= row < 8 and 0 <= col < 8):
             return "Выбери клетку на поле."
@@ -3471,7 +3480,7 @@ async def _handle_room_action(room, player_id, action, data):
         if state.get("shared_board"):
             for pid in [p["id"] for p in room["players"] if not p.get("bot")]:
                 state.setdefault("used", {})[pid] = used
-            state["active_drag"] = None
+            state.setdefault("active_drags", {}).pop(str(slot), None)
 
         full_rows = [r for r in range(8) if all(board[r * 8 + c] for c in range(8))]
         full_cols = [c for c in range(8) if all(board[r * 8 + c] for r in range(8))]
@@ -4379,9 +4388,11 @@ async def games_websocket(request):
                 if player and player.get("ws") is ws:
                     player["ws"] = None
                     if room.get("game") == "blockblast":
-                        drag = room.get("state", {}).get("active_drag")
-                        if drag and drag.get("player_id") == current_player:
-                            room["state"]["active_drag"] = None
+                        drags = room.get("state", {}).get("active_drags", {})
+                        room["state"]["active_drags"] = {
+                            slot: drag for slot, drag in drags.items()
+                            if drag.get("player_id") != current_player
+                        }
                     room["last_active"] = _now()
                     changed = True
             if changed and ROOMS.get(room_id) is room:
