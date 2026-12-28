@@ -1,6 +1,7 @@
 """UGRAX Games web portal routes and lightweight multiplayer rooms."""
 
 import asyncio
+import copy
 import json
 import re
 import secrets
@@ -126,6 +127,7 @@ ROOMS = {}
 ROOM_LOCKS = {}
 _TTT_AI_LAST_MOVE_BY_POSITION = {}
 TERRITORY_TASKS = {}
+CHESS_AI_TASKS = {}
 SKRIBBL_TASKS = {}
 WS_SEND_LOCKS = {}
 WS_SEND_QUEUES = {}
@@ -1383,6 +1385,79 @@ def _ai_finish_spy(room):
     state["spy_id"] = spy_id
 
 
+async def _run_chess_ai(room_id):
+    """Calculate a chess reply off the event loop, then apply it safely."""
+    try:
+        lock = ROOM_LOCKS.get(room_id)
+        room = ROOMS.get(room_id)
+        if room is None or lock is None:
+            return
+
+        async with lock:
+            room = ROOMS.get(room_id)
+            if room is None or room.get("game") != "chess" or room.get("finished"):
+                return
+            bots = [p for p in room.get("players", []) if p.get("bot")]
+            if not (room.get("ai_mode") or room.get("solo_ai_mode")) or not bots:
+                return
+            bot = next((p for p in bots if p["id"] == room["state"].get("turn")), None)
+            if bot is None:
+                return
+            bot_id = bot["id"]
+            position = copy.deepcopy(room["state"])
+
+        # Keep CPU-heavy search away from the aiohttp/WebSocket event loop.
+        move = await asyncio.to_thread(_choose_chess_move, position, bot_id)
+        if not move:
+            return
+
+        lock = ROOM_LOCKS.get(room_id)
+        if lock is None:
+            return
+        async with lock:
+            room = ROOMS.get(room_id)
+            if (
+                room is None
+                or room.get("game") != "chess"
+                or room.get("finished")
+                or room["state"].get("turn") != bot_id
+                or room["state"].get("board") != position.get("board")
+                or room["state"].get("last_move") != position.get("last_move")
+            ):
+                return
+
+            outcome = _handle_classic_action(
+                "chess", room["state"], bot_id, "chess_move",
+                {"from": move["from"], "to": move["to"], "promotion": "q"},
+            )
+            if outcome:
+                if outcome.get("draw"):
+                    _set_result(room, draw=True, text=outcome.get("text") or "Ничья!")
+                elif outcome.get("winner"):
+                    _set_result(room, outcome["winner"], text=outcome.get("text") or "Победил UGRAX ИИ!")
+            room["last_active"] = _now()
+            if room.get("finished"):
+                result = room.get("state", {}).get("result")
+                if isinstance(result, dict):
+                    result.setdefault("result_id", secrets.token_hex(8))
+            await _broadcast(room)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:
+        # Keep the room usable even if an unexpected AI-search error occurs.
+        print(f"UGRAX chess AI error in room {room_id}: {exc}")
+    finally:
+        task = asyncio.current_task()
+        if CHESS_AI_TASKS.get(room_id) is task:
+            CHESS_AI_TASKS.pop(room_id, None)
+
+
+def _queue_chess_ai(room_id):
+    task = CHESS_AI_TASKS.get(room_id)
+    if task is None or task.done():
+        CHESS_AI_TASKS[room_id] = asyncio.create_task(_run_chess_ai(room_id))
+
+
 def _advance_ai(room):
     """Apply one turn of each scripted computer opponent."""
     if not (room.get("ai_mode") or room.get("solo_ai_mode")) or room.get("finished"):
@@ -1398,18 +1473,9 @@ def _advance_ai(room):
     difficulty = room.get("ai_difficulty", "medium")
 
     if game == "chess" and state.get("turn") in bot_ids:
-        bot = next(p for p in bots if p["id"] == state["turn"])
-        move = _choose_chess_move(state, bot["id"])
-        if move:
-            outcome = _handle_classic_action(
-                "chess", state, bot["id"], "chess_move",
-                {"from": move["from"], "to": move["to"], "promotion": "q"},
-            )
-            if outcome:
-                if outcome.get("draw"):
-                    _set_result(room, draw=True, text=outcome.get("text") or "Ничья!")
-                elif outcome.get("winner"):
-                    _set_result(room, outcome["winner"], text=outcome.get("text") or "Победил UGRAX ИИ!")
+        # The WebSocket handler can broadcast the human move immediately;
+        # the worker sends a second snapshot after the computer replies.
+        _queue_chess_ai(room["id"])
 
     elif game == "ttt" and state.get("turn") == "O":
         index = _ai_ttt_move(state["board"], "hard")
