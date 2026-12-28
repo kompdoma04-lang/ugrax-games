@@ -4406,7 +4406,8 @@ function renderStrawberry(state){
   const myEaten=eaten[me]||[];
   const theirEaten=eaten[opponent?.id]||[];
   const myTurn=state.turn===me;
-  let html='<section class="strawberry-panel"><div class="strawberry-top"><span>ДУЭЛЬ 1 НА 1</span><b>'+(myTurn?'Твой ход':'Ход соперника')+'</b></div><div class="strawberry-score">';
+  const deciding=!!state.deciding_player;
+  let html='<section class="strawberry-panel"><div class="strawberry-top"><span>ДУЭЛЬ 1 НА 1</span><b>'+(deciding?(myTurn?'РЕШАЮЩИЙ ХОД':'РЕШАЮЩИЙ ХОД СОПЕРНИКА'):(myTurn?'Твой ход':'Ход соперника'))+'</b></div><div class="strawberry-score">';
   for(const p of players)html+='<div><b>'+escapeHtml(p.name)+'</b><span>Яда съедено: '+(counts[p.id]||0)+'/3</span></div>';
   html+='</div><div class="strawberry-turn">'+escapeHtml(state.last_message||'Выбирай ягоду на поле соперника.')+'</div><div class="strawberry-board-label">ТВОЁ ПОЛЕ</div><div class="strawberry-grid">';
   for(let i=0;i<9;i++){
