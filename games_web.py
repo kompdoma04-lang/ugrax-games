@@ -764,10 +764,19 @@ def _now():
 
 def _cleanup_expired():
     now = _now()
-    expired_rooms = [
-        rid for rid, room in ROOMS.items()
-        if now - room.get("last_active", room["created"]) > ROOM_TTL
-    ]
+    expired_rooms = []
+    for room_id, room in tuple(ROOMS.items()):
+        if now - room.get("last_active", room["created"]) <= ROOM_TTL:
+            continue
+        # A room with a live socket is still in use even if nobody has acted
+        # recently. Start its inactivity window again when it becomes idle.
+        if any(
+            player.get("ws") is not None and not player["ws"].closed
+            for player in room.get("players", [])
+        ):
+            room["last_active"] = now
+            continue
+        expired_rooms.append(room_id)
     for room_id in expired_rooms:
         task = TERRITORY_TASKS.pop(room_id, None)
         if task is not None:
@@ -3935,7 +3944,7 @@ async def games_websocket(request):
             if action == "magic_ball":
                 await _send(ws, {"type": "magic_ball_result", "answer": secrets.choice(MAGIC_ANSWERS)})
                 continue
-            if current_room and current_player and current_room in ROOMS:
+            if current_room and current_player:
                 room = ROOMS.get(current_room)
                 lock = ROOM_LOCKS.get(current_room)
                 if room is None or lock is None:
