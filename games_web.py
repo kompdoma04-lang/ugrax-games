@@ -1424,6 +1424,15 @@ def _set_result(room, winner_id=None, draw=False, text=None):
 def _start_pizdabol(room):
     player_ids = [player["id"] for player in room["players"]]
     room["state"] = _create_pizdabol_state(player_ids)
+    # In solo mode, always let the human make the first move.
+    if room.get("ai_mode") or room.get("solo_ai_mode"):
+        human = next((player for player in room["players"] if not player.get("bot")), None)
+        if human:
+            human_id = human["id"]
+            room["state"]["order"] = [human_id] + [
+                pid for pid in room["state"]["order"] if pid != human_id
+            ]
+            room["state"]["turn"] = human_id
     room["started"] = True
     room["finished"] = False
     room["rematch_ready"] = []
