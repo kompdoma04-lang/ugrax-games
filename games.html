@@ -2771,7 +2771,7 @@ function renderPartyLobby(){
   // Use the server's room snapshot as the source of truth after reconnects.
   if(roomState.game)currentGame=roomState.game;
   const count=(roomState.players||[]).length;
-  const min=currentGame==='mafia'?4:(['memory','monopoly','colorwheel','chess','checkers','dominoes','ludo','dots','pizdabol'].includes(currentGame)?2:1);
+  const min=currentGame==='mafia'?4:(['animal','memory','monopoly','colorwheel','chess','checkers','dominoes','ludo','dots','pizdabol'].includes(currentGame)?2:1);
   const max=roomState.max_players||8;
   const hostMember=(roomState.players||[]).find(p=>String(p.id)===String(roomState.host));
   const isHost=String(roomState.you)===String(roomState.host);
@@ -2779,7 +2779,7 @@ function renderPartyLobby(){
   const canLead=isHost||canTakeHost;
   if(currentGame==='skribbl'){renderSkribblLobby();return;}
   const manualStart=MULTIPLAYER_GAMES.includes(currentGame)&&currentGame!=='pizdabol';
-  const soloStartGames=['ttt','rps','dice','coin','animal','mafia','four','battleship','blackwhite','territory'];
+  const soloStartGames=['ttt','rps','dice','coin','mafia','four','battleship','blackwhite','territory'];
   const canStart=count>=min||(count===1&&soloStartGames.includes(currentGame));
   let html=`<div class="notice">В лобби: <b>${count}/${max}</b> игроков.${currentGame==='monopoly'?' Для старта нужно минимум 2 игрока.':currentGame==='mafia'?' Для «Мафии» нужно минимум 4 игрока.':''}</div><div class="party-roster">${(roomState.players||[]).map(p=>`<span class="player ${String(p.id)===String(roomState.you)?'me':''}">${escapeHtml(p.name)}${p.bot?' · 🤖 ИИ':''}${String(p.id)===String(roomState.host)?(p.online?' · ведущий':' · ведущий · не в сети'):''}${String(p.id)===String(roomState.you)?' · ты':''}${p.online?'':' · не в сети'}</span>`).join('')}</div>`;
   const memoryNeedsOpponent=currentGame==='memory'&&count<2;
