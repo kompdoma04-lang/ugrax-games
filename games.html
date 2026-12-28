@@ -2294,7 +2294,9 @@ async function startLobbyGame(game){
   const hostMember=(roomState.players||[]).find(p=>String(p.id)===String(roomState.host));
   const canTakeHost=!hostMember||!hostMember.online;
   if(String(roomState.you)!==String(roomState.host)&&!canTakeHost){notify('Выбрать следующую игру может ведущий комнаты.');return;}
+  if(game==='pizdabol'&&(roomState.players||[]).length>6){notify('В «Пиздабол» можно играть максимум вшестером. Убери лишних участников из комнаты.');return;}
   const targetRoom=roomId,targetPlayer=playerId,previousGame=roomState.game;
+  const needsRejoin=!(socket&&socket.readyState===WebSocket.OPEN);
   stopMiniTimers();stopTerritoryUi();
   if(blackWhiteSpinTimer){clearTimeout(blackWhiteSpinTimer);blackWhiteSpinTimer=null;}
   currentGame=game;
@@ -2308,10 +2310,12 @@ async function startLobbyGame(game){
   try{
     await connect();
     if(!socket||socket.readyState!==WebSocket.OPEN)throw new Error('Нет соединения с сервером.');
-    const savedName=localStorage.getItem('ugrax:name')||'Игрок';
-    // Re-associate this websocket with the existing room before sending the
-    // switch command. Both frames are processed in order by the server.
-    socket.send(JSON.stringify({action:'join',room:targetRoom,pid:targetPlayer,name:savedName}));
+    // An already-open socket is already bound to this room. Rejoining it
+    // would send a stale "joined" snapshot for the old game during the switch.
+    if(needsRejoin){
+      const savedName=localStorage.getItem('ugrax:name')||'Игрок';
+      socket.send(JSON.stringify({action:'join',room:targetRoom,pid:targetPlayer,name:savedName}));
+    }
     socket.send(JSON.stringify({action:'switch_game',game}));
     lobbySwitchTimer=setTimeout(()=>{
       if(roomId===targetRoom&&lobbySwitchTarget===game&&roomState?.game!==game){
@@ -2415,10 +2419,9 @@ function handleMessage(m){
     $('shareArea').innerHTML='';
     showGameCatalog();refreshLobbyList();notify('Ты вышел из лобби.');return;
   }
-  if(m.type==='error'){if(roomCreateTimer){clearTimeout(roomCreateTimer);roomCreateTimer=null;}pendingCreateGame=null;if(lobbySwitchTimer){clearTimeout(lobbySwitchTimer);lobbySwitchTimer=null;}lobbySwitchTarget=null;if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if((roomId&&!currentGame)||(currentGame&&!roomState))$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){roomId=m.room;refreshLobbyList();playerId=m.you;currentGame=m.game;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);localStorage.setItem('ugrax:lastGame',currentGame);history.replaceState({},'','?room='+encodeURIComponent(roomId));setGameTitle(currentGame);$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button></div>`;
-    if(currentGame==='lobby')showGameCatalog();
-    renderLobbyDock();
-    return}if(m.type==='state'){
+  if(m.type==='error'){if(roomCreateTimer){clearTimeout(roomCreateTimer);roomCreateTimer=null;}pendingCreateGame=null;if(lobbySwitchTimer){clearTimeout(lobbySwitchTimer);lobbySwitchTimer=null;}lobbySwitchTarget=null;if(roomState&&currentGame&&currentGame!==roomState.game){currentGame=roomState.game;if(!$('gamePanel').classList.contains('hidden'))renderRoom();}notify(m.message);if((roomId&&!currentGame)||(currentGame&&!roomState))$('gameArea').innerHTML='<div class=\"notice\">'+escapeHtml(m.message||'Не удалось войти в комнату.')+'</div>';if(roomId&&/Комната не найдена|срок её действия истёк/i.test(m.message||'')){localStorage.removeItem('ugrax:'+roomId);if(localStorage.getItem('ugrax:lastRoom')===roomId){localStorage.removeItem('ugrax:lastRoom');localStorage.removeItem('ugrax:lastGame')}history.replaceState({},'',location.pathname);roomId=null;playerId=null;$('gameArea').innerHTML='<div class="notice">Старая комната больше не хранится на сервере. Создай новую игру и снова пригласи друга.</div><div class="choices"><button class="primary" onclick="closeGame()">Вернуться к играм</button></div>';}return}if(m.type==='created'||m.type==='joined'){const switching=!!lobbySwitchTarget;roomId=m.room;refreshLobbyList();playerId=m.you;sessionStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:'+roomId,playerId);localStorage.setItem('ugrax:lastRoom',roomId);if(!switching){currentGame=m.game;localStorage.setItem('ugrax:lastGame',currentGame);setGameTitle(currentGame);$('gameSubtitle').textContent=labels[currentGame][1];$('shareArea').innerHTML=`<div class="share share-invite"><button class="primary invite-copy" onclick="copyInvite()">↗ Скопировать ссылку для друга</button></div>`;if(currentGame==='lobby')showGameCatalog();}history.replaceState({},'','?room='+encodeURIComponent(roomId));renderLobbyDock();return}if(m.type==='state'){
+    // Ignore stale snapshots from the previous game while a room switch is pending.
+    if(lobbySwitchTarget&&m.game!==lobbySwitchTarget)return;
     if(pendingCreateGame&&m.game===pendingCreateGame){pendingCreateGame=null;if(roomCreateTimer){clearTimeout(roomCreateTimer);roomCreateTimer=null;}}
     const previousState=roomState;
     if(lobbySwitchTimer&&m.game===lobbySwitchTarget){clearTimeout(lobbySwitchTimer);lobbySwitchTimer=null;lobbySwitchTarget=null;}
@@ -2728,15 +2731,11 @@ function renderPartyLobby(){
   const soloTtt=count===1&&currentGame==='ttt';
   const equalStart=currentGame==='dominoes'||currentGame==='dots';
   if(currentGame==='pizdabol'){
-    if(count>=2&&canLead){
-      const startLabel=!isHost&&canTakeHost?'↗ Стать ведущим и начать':'▶ Начать игру';
-      html+='<div class="choices"><button class="primary" onclick="action({action:\'start_party\'})">'+startLabel+'</button></div>';
-    }else if(count>=2){
-      const hostName=hostMember?.name?escapeHtml(hostMember.name):'ведущий комнаты';
-      html+='<div class="notice">Начать партию может '+hostName+'. Ожидаем запуска от ведущего.</div>';
-    }else{
-      html+='<div class="notice">Для начала «Пиздабола» нужны минимум 2 игрока. Скопируй ссылку-приглашение и позови друга.</div>';
-    }
+    const canStartPizdabol=count>=2&&count<=6;
+    const startLabel=canStartPizdabol?'▶ Начать игру':'Нужен второй игрок';
+    html+='<div class="choices"><button class="primary" '+(canStartPizdabol?'':'disabled title="Пригласи ещё одного игрока"')+' onclick="action({action:\'start_party\'})">'+startLabel+'</button></div>';
+    if(count<2)html+='<div class="notice">Для начала «Пиздабола» нужны минимум 2 игрока. Скопируй ссылку-приглашение и позови друга.</div>';
+    else if(count>6)html+='<div class="notice">В «Пиздаболе» максимум 6 игроков. Убери лишних участников из комнаты.</div>';
   }else if(manualStart&&(canLead||equalStart)&&canStart&&!memoryNeedsOpponent){
     const startLabel=soloTtt?'🤖 Играть против сильного ИИ':(!isHost&&canTakeHost?'↗ Стать ведущим и начать':'▶ Начать игру');
     html+='<div class="choices"><button class="primary" onclick="action({action:\'start_party\'})">'+startLabel+'</button></div>';
