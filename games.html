@@ -4139,12 +4139,19 @@ const BLOCKBLAST_SHAPES=[
  [[0,0],[0,1],[1,1],[1,2]],[[0,1],[1,0],[1,1],[2,0]]
 ];
 let blockBlastSelectedSlot=null;
+let blockBlastLastAnimatedMoveId=null;
+let blockBlastPointerX=0,blockBlastPointerY=0;
+if(!window.__blockBlastPointerTracking){
+ window.__blockBlastPointerTracking=true;
+ document.addEventListener('pointerdown',e=>{blockBlastPointerX=e.clientX;blockBlastPointerY=e.clientY;},{passive:true});
+ document.addEventListener('pointermove',e=>{blockBlastPointerX=e.clientX;blockBlastPointerY=e.clientY;const held=document.getElementById('blockBlastHeldPiece');if(held){held.style.left=blockBlastPointerX+'px';held.style.top=blockBlastPointerY+'px';}},{passive:true});
+}
 function blockBlastPiecePreview(shape){
  const height=Math.max(...shape.map(p=>p[0]))+1,width=Math.max(...shape.map(p=>p[1]))+1;
  const filled=new Set(shape.map(p=>p.join(':')));
  let html='';
  for(let r=0;r<height;r++)for(let c=0;c<width;c++)html+='<i class="blockblast-piece-dot '+(filled.has(r+':'+c)?'':'empty')+'"></i>';
- return '<span class="blockblast-piece-preview" style="grid-template-columns:repeat('+width+',12px);grid-template-rows:repeat('+height+',12px)">'+html+'</span>';
+ return '<span class="blockblast-piece-preview" style="grid-template-columns:repeat('+width+',16px);grid-template-rows:repeat('+height+',16px)">'+html+'</span>';
 }
 function blockBlastSelect(slot){
  blockBlastSelectedSlot=slot;
@@ -4176,13 +4183,17 @@ function renderBlockBlast(s){
  if(blockBlastSelectedSlot===null||blockBlastSelectedSlot<0||used.includes(blockBlastSelectedSlot)){
    blockBlastSelectedSlot=pieces.findIndex((_,i)=>!used.includes(i));
  }
+ const lastMove=s.last_move||{};
+ const animateMove=lastMove.player_id===mine&&lastMove.move_id&&lastMove.move_id!==blockBlastLastAnimatedMoveId;
+ const animatedCells=new Set(animateMove?(lastMove.placed_cells||[]):[]);
+ if(animateMove)blockBlastLastAnimatedMoveId=lastMove.move_id;
  const cells=board.map((value,index)=>{
    const row=Math.floor(index/8),col=index%8;
-   return '<button type="button" class="blockblast-cell '+(value?'filled':'')+'" '+(finished||roomState.finished?'disabled':'')+' onclick="blockBlastCell('+row+','+col+')" aria-label="Строка '+(row+1)+', столбец '+(col+1)+'"></button>';
+   return '<button type="button" class="blockblast-cell '+(value?'filled ':'')+(animatedCells.has(index)?'placed':'')+'" '+(finished||roomState.finished?'disabled':'')+' onclick="blockBlastCell('+row+','+col+')" aria-label="Строка '+(row+1)+', столбец '+(col+1)+'"></button>';
  }).join('');
  let html='<div class="blockblast-wrap">'+scoreHtml;
  html+='<div class="blockblast-round"><span>Раунд '+(s.round||1)+'</span><span>Блок: 10 очков · линия: +100</span></div>';
- html+='<div class="blockblast-board" role="group" aria-label="Твоё поле 8 на 8">'+cells+'</div>';
+ html+='<div class="blockblast-board" role="group" aria-label="Игровое поле 8 на 8">'+cells+'</div>';
  if(roomState.finished){
    html+='<div class="blockblast-result-scores">'+players.map(p=>'<div class="blockblast-score"><b>'+escapeHtml(p.name)+'</b><strong>'+((scores[p.id]||0).toLocaleString('ru-RU'))+' очков</strong></div>').join('')+'</div>'+renderEnd(s);
  }else if(finished){
@@ -4195,6 +4206,9 @@ function renderBlockBlast(s){
      return '<button type="button" class="blockblast-piece '+(blockBlastSelectedSlot===slot?'selected':'')+'" '+(disabled?'disabled':'')+' onclick="blockBlastSelect('+slot+')">'+blockBlastPiecePreview(shape)+'<small>'+(disabled?'Использована':blockBlastSelectedSlot===slot?'Выбрана':'Выбрать')+'</small></button>';
    }).join('');
    html+='</div>';
+   if(blockBlastSelectedSlot!==null&&blockBlastSelectedSlot>=0&&!used.includes(blockBlastSelectedSlot)){
+     html+='<div id="blockBlastHeldPiece" class="blockblast-held-piece" style="left:'+(blockBlastPointerX||window.innerWidth/2)+'px;top:'+(blockBlastPointerY||window.innerHeight/2)+'px">'+blockBlastPiecePreview(BLOCKBLAST_SHAPES[pieces[blockBlastSelectedSlot]])+'</div>';
+   }
    if(used.length===pieces.length)html+='<div class="blockblast-waiting">Все три фигуры использованы. Ждём, пока друг закончит свой набор.</div>';
    else if(opponent&&finishedPlayers.includes(opponent.id))html+='<div class="blockblast-waiting">Друг уже закончил. Продолжай, чтобы определить победителя.</div>';
  }
@@ -6342,6 +6356,32 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 .blockblast-waiting{padding:13px;border:1px solid #444;border-radius:12px;background:#1b1b1b;color:#eee;text-align:center;font-size:13px}
 .blockblast-result-scores{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
 @media(max-width:480px){.blockblast-board{gap:3px;padding:5px;border-radius:11px}.blockblast-cell{border-radius:3px}.blockblast-piece{min-height:78px}.blockblast-piece-dot{width:10px;height:10px}}
+
+
+/* Larger Block Blast board and tactile piece handling */
+.blockblast-wrap{max-width:760px;margin:18px auto 0;color:#ededed}
+.blockblast-scoreboard{gap:12px;margin:16px 0}
+.blockblast-score{padding:14px 16px;border-radius:15px}
+.blockblast-score b{font-size:15px}.blockblast-score small{font-size:12px}
+.blockblast-score strong{font-size:27px;margin-top:6px}
+.blockblast-round{font-size:14px;margin:16px 0}
+.blockblast-board{width:min(100%,640px);gap:5px;padding:10px;border-radius:18px;margin:16px auto}
+.blockblast-cell{border-radius:6px;touch-action:manipulation}
+.blockblast-cell.placed{animation:blockBlastPlace .32s cubic-bezier(.2,.85,.25,1) both}
+@keyframes blockBlastPlace{0%{transform:scale(.35);opacity:.25;background:#fff}65%{transform:scale(1.13);opacity:1;background:#fff}100%{transform:scale(1);opacity:1;background:#ededed}}
+.blockblast-tray{gap:12px;margin:18px 0}
+.blockblast-piece{min-height:118px;padding:14px 8px;border-radius:15px;gap:10px;touch-action:none;transition:transform .18s,border-color .18s,background .18s,box-shadow .18s}
+.blockblast-piece.selected{transform:translateY(-5px) scale(1.045);box-shadow:0 12px 26px #0008,inset 0 0 0 1px #f4f4f4}
+.blockblast-piece-preview{gap:4px}
+.blockblast-piece-dot{width:16px;height:16px;border-radius:4px}
+.blockblast-piece small{font-size:12px}
+.blockblast-held-piece{position:fixed;z-index:9999;pointer-events:none;display:grid;place-items:center;padding:13px 15px;border:1px solid #fff;border-radius:16px;background:#181818ee;box-shadow:0 16px 38px #000b;transform:translate(12px,12px) scale(1.12);animation:blockBlastHold .18s ease-out both;backdrop-filter:blur(8px)}
+.blockblast-held-piece .blockblast-piece-dot{width:19px;height:19px}
+@keyframes blockBlastHold{from{opacity:0;transform:translate(12px,20px) scale(.72)}to{opacity:1;transform:translate(12px,12px) scale(1.12)}}
+.blockblast-help{font-size:14px;margin:14px 0}
+.blockblast-waiting{padding:16px;font-size:15px}
+.blockblast-result-scores{gap:12px;margin:16px 0}
+@media(max-width:520px){.blockblast-wrap{width:100%;margin-top:12px}.blockblast-board{width:100%;gap:4px;padding:7px;border-radius:14px}.blockblast-cell{border-radius:4px}.blockblast-piece{min-height:105px;padding:10px 4px}.blockblast-piece-dot{width:13px;height:13px}.blockblast-held-piece .blockblast-piece-dot{width:16px;height:16px}}
 
 </style></body>
 </html>
