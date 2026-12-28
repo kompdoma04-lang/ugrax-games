@@ -644,6 +644,35 @@ SKRIBBL_WORDS = [
     "шахматный ферзь",
 ]
 
+SKRIBBL_VERB_ENDING_RE = re.compile(r"(?:ать|ять|ить|еть|уть|оть|ыть|ти|чь|ться)$", re.IGNORECASE)
+SKRIBBL_NONVERB_EXCEPTIONS = {
+    "йети", "мечеть", "почти", "опять", "путь", "ночь", "мать", "кровать",
+    "печать", "печь", "память", "дочь", "речь", "сеть", "суть", "жуть",
+    "муть", "хоть", "чуть", "кстати", "девять", "пять", "десять",
+    "двадцать", "тридцать", "четырнадцать", "пятнадцать", "шестнадцать",
+    "семнадцать", "восемнадцать", "девятнадцать", "рать", "благодать",
+}
+SKRIBBL_FINITE_VERB_FORMS = {
+    "может", "значит", "говорят", "идет", "дает", "скажем", "есть",
+    "кажется", "разумеется", "пошел", "пришел", "нашел", "бывало", "устало",
+}
+
+
+def _is_skribbl_verb_word(word):
+    normalized = str(word).strip().casefold().replace("ё", "е")
+    if not normalized:
+        return False
+    if normalized in SKRIBBL_NONVERB_EXCEPTIONS:
+        return False
+    if normalized in SKRIBBL_FINITE_VERB_FORMS:
+        return True
+    tokens = re.findall(r"[а-я]+", normalized)
+    return any(
+        token not in SKRIBBL_NONVERB_EXCEPTIONS and SKRIBBL_VERB_ENDING_RE.search(token)
+        for token in tokens
+    )
+
+
 def _load_skribbl_word_bank():
     word_file = BASE_DIR / "assets" / "words" / "skribbl_words_ru.txt"
     try:
@@ -653,6 +682,8 @@ def _load_skribbl_word_bank():
     unique = {}
     for raw_word in list(SKRIBBL_WORDS) + extra_words:
         word = str(raw_word).strip().casefold()
+        if _is_skribbl_verb_word(word):
+            continue
         normalized = re.sub(r"[^a-zа-я0-9]+", "", word.replace("ё", "е"))
         if normalized and normalized not in unique:
             unique[normalized] = word
@@ -1204,12 +1235,12 @@ def _schedule_send(ws, payload):
         WS_SEND_TASKS[ws_id] = asyncio.create_task(_flush_send_queue(ws, ws_id))
 
 
-async def _broadcast(room):
+async def _broadcast(room, exclude_ws=None):
     # Build immutable snapshots now, but never wait for client network writes
     # while the caller may still hold the room lock.
     for player in tuple(room.get("players", [])):
         ws = player.get("ws")
-        if ws is None or ws.closed:
+        if ws is None or ws.closed or ws is exclude_ws:
             continue
         try:
             snapshot = _safe_state(room, player["id"])
@@ -2388,9 +2419,45 @@ async def _handle_create(ws, data, name):
         await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
         return None
 
+    client_id = str(data.get("client_id", "")).strip()
+    if not re.fullmatch(r"[A-Za-z0-9._-]{16,80}", client_id):
+        client_id = ""
+
+    # Keep one unfinished room per browser profile, even across tabs.
+    if client_id:
+        for existing_room in tuple(ROOMS.values()):
+            if (
+                existing_room.get("owner_client_id") != client_id
+                or existing_room.get("finished")
+                or _now() - existing_room.get("last_active", existing_room.get("created", 0)) > ROOM_TTL
+            ):
+                continue
+            owner_id = existing_room.get("owner_player_id")
+            owner_lock = ROOM_LOCKS.get(existing_room.get("id"))
+            if not owner_id or owner_lock is None:
+                continue
+            async with owner_lock:
+                current_room = ROOMS.get(existing_room.get("id"))
+                owner = _player(current_room, owner_id) if current_room else None
+                if current_room is None or current_room.get("finished") or owner is None:
+                    continue
+                old_ws = owner.get("ws")
+                owner["ws"] = ws
+                current_room["last_active"] = _now()
+                await _send(ws, {
+                    "type": "joined", "room": current_room["id"],
+                    "you": owner_id, "game": current_room["game"],
+                })
+                await _send(ws, _safe_state(current_room, owner_id))
+                if old_ws is not None and old_ws is not ws and not old_ws.closed:
+                    await old_ws.close()
+                return current_room["id"], owner_id
+
     room = _new_room(game)
     pid = _new_id(12)
     room["host"] = pid
+    room["owner_client_id"] = client_id
+    room["owner_player_id"] = pid
     room["players"].append({"id": pid, "name": name[:32] or "Игрок 1", "ws": ws, "bot": False})
 
     if vs_ai:
@@ -2452,12 +2519,8 @@ async def _handle_create(ws, data, name):
         room["started"] = True
 
     await _send(ws, {"type": "created", "room": room["id"], "you": pid, "game": game})
-    if game in CARD_GAMES:
-        # Deliver the initial lobby snapshot directly and in-order. Do not rely
-        # on the background broadcast queue for the creator's first render.
-        await _send(ws, _safe_state(room, pid))
-    else:
-        await _broadcast(room)
+    await _send(ws, _safe_state(room, pid))
+    await _broadcast(room, exclude_ws=ws)
     return room["id"], pid
 
 
@@ -2482,7 +2545,8 @@ async def _handle_join(ws, data, name):
             existing["ws"] = ws
             room["last_active"] = _now()
             await _send(ws, {"type": "joined", "room": room_id, "you": pid, "game": room["game"]})
-            await _broadcast(room)
+            await _send(ws, _safe_state(room, pid))
+            await _broadcast(room, exclude_ws=ws)
             if old_ws is not None and old_ws is not ws and not old_ws.closed:
                 await old_ws.close()
             return room_id, pid
@@ -2527,7 +2591,8 @@ async def _handle_join(ws, data, name):
             else:
                 room["started"] = True
         await _send(ws, {"type": "joined", "room": room_id, "you": pid, "game": room["game"]})
-        await _broadcast(room)
+        await _send(ws, _safe_state(room, pid))
+        await _broadcast(room, exclude_ws=ws)
         return room_id, pid
 
 
@@ -3647,6 +3712,14 @@ async def games_websocket(request):
                 continue
 
             if action == "create":
+                active_room = ROOMS.get(current_room) if current_room else None
+                active_player = _player(active_room, current_player) if active_room and current_player else None
+                if active_player and active_player.get("ws") is ws:
+                    await _send(ws, {
+                        "type": "error",
+                        "message": f"Ты уже находишься в комнате {current_room}. Выйди из неё перед созданием новой.",
+                    })
+                    continue
                 created = await _handle_create(ws, data, name)
                 if created:
                     current_room, current_player = created
