@@ -936,26 +936,31 @@ def _blockblast_finish_match(room):
     state["phase"] = "finished"
 
 
-def _blockblast_advance(room):
+def _blockblast_advance(room, player_id):
+    """Advance only the player who used their tray; the opponent never has to wait."""
     state = room["state"]
-    while True:
-        finished = set(state.setdefault("finished_players", []))
-        active = [player["id"] for player in room["players"] if not player.get("bot") and player["id"] not in finished]
-        if not active:
-            _blockblast_finish_match(room)
-            return
-        if not all(len(state.setdefault("used", {}).get(pid, [])) >= len(state["pieces"]) for pid in active):
-            return
+    if player_id in state.setdefault("finished_players", []):
+        return
+    pieces = state.setdefault("pieces_by_player", {}).get(player_id, state.get("pieces", []))
+    used = state.setdefault("used", {}).setdefault(player_id, [])
+    if len(used) < len(pieces):
+        return
+    next_round = int(state.setdefault("player_rounds", {}).get(player_id, 1)) + 1
+    round_pieces = state.setdefault("round_pieces", {})
+    next_pieces = round_pieces.get(str(next_round))
+    if next_pieces is None:
+        next_pieces = [secrets.randbelow(len(BLOCKBLAST_SHAPES)) for _ in range(3)]
+        round_pieces[str(next_round)] = next_pieces
+    state["player_rounds"][player_id] = next_round
+    state["pieces_by_player"][player_id] = list(next_pieces)
+    state["used"][player_id] = []
+    if not _blockblast_has_move(state["boards"][player_id], next_pieces, []):
+        state["finished_players"].append(player_id)
+        state["used"][player_id] = list(range(len(next_pieces)))
+    active_ids = [p["id"] for p in room["players"] if not p.get("bot")]
+    if active_ids and all(pid in state["finished_players"] for pid in active_ids):
+        _blockblast_finish_match(room)
 
-        state["round"] = int(state.get("round", 1)) + 1
-        state["pieces"] = [secrets.randbelow(len(BLOCKBLAST_SHAPES)) for _ in range(3)]
-        for pid in active:
-            state["used"][pid] = []
-
-        for pid in active:
-            if not _blockblast_has_move(state["boards"][pid], state["pieces"], state["used"][pid]):
-                state["finished_players"].append(pid)
-                state["used"][pid] = list(range(len(state["pieces"])))
 
 
 def _start_blockblast(room):
@@ -964,7 +969,11 @@ def _start_blockblast(room):
         return "Для Block Blast нужны ровно два игрока."
     room["state"] = _initial_game_state("blockblast")
     state = room["state"]
-    state["pieces"] = [secrets.randbelow(len(BLOCKBLAST_SHAPES)) for _ in range(3)]
+    first_pieces = [secrets.randbelow(len(BLOCKBLAST_SHAPES)) for _ in range(3)]
+    state["pieces"] = list(first_pieces)
+    state["round_pieces"] = {"1": list(first_pieces)}
+    state["player_rounds"] = {pid: 1 for pid in player_ids}
+    state["pieces_by_player"] = {pid: list(first_pieces) for pid in player_ids}
     state["boards"] = {pid: [0] * 64 for pid in player_ids}
     state["scores"] = {pid: 0 for pid in player_ids}
     state["used"] = {pid: [] for pid in player_ids}
@@ -1120,6 +1129,11 @@ def _safe_state(room, player_id):
             card if index in visible else None
             for index, card in enumerate(raw.get("cards", []))
         ]
+
+    if game == "blockblast":
+        raw = room["state"]
+        state["round"] = raw.get("player_rounds", {}).get(player_id, raw.get("round", 1))
+        state["pieces"] = list(raw.get("pieces_by_player", {}).get(player_id, raw.get("pieces", [])))
 
     if game in SKRIBBL_GAMES:
         raw = room["state"]
@@ -3332,7 +3346,7 @@ async def _handle_room_action(room, player_id, action, data):
             col = int(data.get("col"))
         except (TypeError, ValueError):
             return "Не удалось определить фигуру или клетку."
-        pieces = state.get("pieces", [])
+        pieces = state.setdefault("pieces_by_player", {}).get(player_id, state.get("pieces", []))
         used = state.setdefault("used", {}).setdefault(player_id, [])
         if not 0 <= slot < len(pieces):
             return "Эта фигура недоступна."
@@ -3372,7 +3386,7 @@ async def _handle_room_action(room, player_id, action, data):
             "placed_cells": placed_cells,
             "cleared_rows": len(full_rows), "cleared_cols": len(full_cols),
         }
-        _blockblast_advance(room)
+        _blockblast_advance(room, player_id)
         room["last_active"] = _now()
         return None
 
