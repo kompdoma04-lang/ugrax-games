@@ -2716,7 +2716,7 @@ function renderPartyLobby(){
   const hostMember=(roomState.players||[]).find(p=>String(p.id)===String(roomState.host));
   const isHost=String(roomState.you)===String(roomState.host);
   const canTakeHost=!hostMember||!hostMember.online;
-  const canLead=isHost||canTakeHost;
+  const canLead=isHost||canTakeHost||currentGame==='pizdabol';
   if(currentGame==='skribbl'){renderSkribblLobby();return;}
   const manualStart=MULTIPLAYER_GAMES.includes(currentGame);
   const soloStartGames=['ttt','rps','dice','coin','animal','mafia','four','battleship','blackwhite','territory'];
@@ -2725,9 +2725,9 @@ function renderPartyLobby(){
   const memoryNeedsOpponent=currentGame==='memory'&&count<2;
   const soloTtt=count===1&&currentGame==='ttt';
   const equalStart=currentGame==='dominoes'||currentGame==='dots';
-  if(manualStart&&(canLead||equalStart)&&canStart&&!memoryNeedsOpponent){
-    const startLabel=soloTtt?'🤖 Играть против сильного ИИ':(!isHost&&canTakeHost?'↗ Стать ведущим и начать':'▶ Начать игру');
-    html+=`<div class="choices"><button class="primary" onclick="action({action:'start_party'})">${startLabel}</button></div>`;
+  if(manualStart&&(canLead||equalStart)&&(canStart||currentGame==='pizdabol')&&!memoryNeedsOpponent){
+    const startLabel=currentGame==='pizdabol'&&count<2?'Нужен второй игрок':(soloTtt?'🤖 Играть против сильного ИИ':(!isHost&&canTakeHost?'↗ Стать ведущим и начать':'▶ Начать игру'));
+    html+=`<div class="choices"><button class="primary" ${canStart?'':'disabled title="Пригласи хотя бы одного игрока"'} onclick="action({action:'start_party'})">${startLabel}</button></div>`;
   }
   if(memoryNeedsOpponent){html+='<div class="notice">Для игры «Найди пару» нужен второй игрок. Отправь другу ссылку на комнату.</div>';}
   else if(currentGame==='monopoly'&&count<2){html+='<div class="notice">Пригласи хотя бы одного друга по ссылке, чтобы начать партию.</div>';}
