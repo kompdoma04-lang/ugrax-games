@@ -2896,6 +2896,34 @@ function renderDice(s){
   $('gameArea').innerHTML=html;
 }
 function renderCoin(s){const picks=s.picks||{},role=(roomState.players||[]).findIndex(p=>p.id===roomState.you),mine=picks[String(role)];let html=roomState.finished?`<div class="magic-answer">${s.coin_result==='heads'?'🪙 Орёл':s.coin_result==='tails'?'⚫ Решка':''}</div>`+renderEnd(s):`<div class="notice">${mine?'Твой выбор принят. Ждём соперника.':'Выбери сторону монетки.'}</div><div class="choices"><button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'heads'})">🪙<br><small>Орёл</small></button><button class="choice" ${mine?'disabled':''} onclick="action({action:'pick',choice:'tails'})">⚫<br><small>Решка</small></button></div>`;$('gameArea').innerHTML=html}
+function getAnimalEmoji(name){
+  const n=String(name||'').toLocaleLowerCase('ru');
+  const rules=[
+    [/лошад|кон[её]к|пони|зебр/, '🐎'],[/ос[её]л|ишак/, '🫏'],
+    [/собак|пёс|песец|волк|шакал|койот/, '🐕'],[/лиса|лисиц|фенек/, '🦊'],
+    [/кошк|кот[её]нок|рысь|манул/, '🐈'],[/лев|львиц/, '🦁'],[/тигр/, '🐅'],[/леопард|ягуар|пантера/, '🐆'],
+    [/медвед|панд/, '🐻'],[/слон/, '🐘'],[/жираф/, '🦒'],[/верблюд|дромадер/, '🐪'],[/лама|альпака/, '🦙'],
+    [/носорог/, '🦏'],[/бегемот|гиппопотам/, '🦛'],[/крокодил|аллигатор|кайман/, '🐊'],
+    [/черепах/, '🐢'],[/зме[яи]|полоз|гадюк|уж|питон|удав/, '🐍'],[/ящериц|геккон|игуан/, '🦎'],
+    [/лягуш|жаб[аы]|квакш/, '🐸'],[/дельфин|касатк/, '🐬'],[/кит|кашалот/, '🐋'],[/акул/, '🦈'],
+    [/осьминог/, '🐙'],[/краб/, '🦀'],[/кревет|рак/, '🦐'],[/медуз/, '🪼'],[/кальмар|каракатиц/, '🦑'],
+    [/рыб|аквариум|карп|лосос|форел|оку[ньн]|сом|щук|сазан|скат/, '🐟'],
+    [/ор[её]л|беркут/, '🦅'],[/сова|филин|сплюшк/, '🦉'],[/пингвин/, '🐧'],[/попуг|ара|какаду|корелл/, '🦜'],
+    [/фламинго/, '🦩'],[/павлин/, '🦚'],[/лебед/, '🦢'],[/утк|гусь|гусын/, '🦆'],[/куриц|петух|цыпл|фазан|перепел|куропатк/, '🐔'],
+    [/голуб|горлиц/, '🕊️'],[/дятел/, '🪶'],[/колибри/, '🐦'],[/ворон|ворон[аы]|грач|сорок/, '🐦‍⬛'],
+    [/аист|цапл|журавл|ибис/, '🪽'],[/страус|эму|казуар/, '🪶'],[/сокол|ястреб|коршун/, '🦅'],
+    [/пчел|шмел/, '🐝'],[/бабоч|мотыл/, '🦋'],[/божь|божья коровк/, '🐞'],[/паук|тарантул/, '🕷️'],
+    [/мурав/, '🐜'],[/жук|жужелиц|светляк/, '🪲'],[/стрекоз/, '🪰'],[/улитк|слизн/, '🐌'],
+    [/коров|бык|буйвол|зубр|бизон/, '🐄'],[/овц|баран|ягн/, '🐑'],[/коз[аы]|козл/, '🐐'],[/свин|кабан|боров/, '🐖'],
+    [/олень|лось|косул|северный олень/, '🦌'],[/кенгуру|валлаби/, '🦘'],[/кролик|заяц|зайц/, '🐇'],
+    [/белк/, '🐿️'],[/мыш|крыса|хомяк|песчанк/, '🐁'],[/ёж|еж|ежа/, '🦔'],[/летучая мыш/, '🦇'],
+    [/обезьян|мартыш|макак|лемур|тамарин|горилл|шимпанз/, '🐒'],[/выдр/, '🦦'],[/бобр/, '🦫'],[/тюлен|морской котик|морской лев|морж/, '🦭'],
+    [/ежевик|дикобраз/, '🦔']
+  ];
+  for(const [pattern,emoji] of rules) if(pattern.test(n)) return emoji;
+  if(/птиц|дрозд|синиц|ласточ|вороб|солов|сквор|чайк|тукан|пеликан|баклан|крачк|жаворон|трясогуз|пополз|стри[жж]|сверчк|пеночк|овсянк|зяблик|щегол|канаре|чеч[её]тк|свирист|мухолов|крапивник|цесарк|кукушк|голуб|якан|поганк|буревест|альбатрос|поморник|козод|чибис|рябок|тинaму|таук|зарянк|пересмеш|питт|виреон|эления|цистикол|амазон|нектарниц|танагр|корол[её]к|крапивник|пеночка|колпи[цч]/i.test(n)) return '🐦';
+  return '🐾';
+}
 function renderAnimal(s){
   const role=(roomState.players||[]).findIndex(p=>p.id===roomState.you);
   const animals=s.animals||[];
@@ -2912,7 +2940,7 @@ function renderAnimal(s){
       const disabled=!chooser&&(role===0||eliminated);
       const animalParts=String(animal).match(/^(\S+)\s+(.+)$/u);
       const hasEmoji=!!(animalParts&&/[\p{Extended_Pictographic}\u2600-\u27BF]/u.test(animalParts[1]));
-      const sticker=eliminated?'❌':(hasEmoji?animalParts[1]:'🐾');
+      const sticker=eliminated?'❌':(hasEmoji?animalParts[1]:getAnimalEmoji(animal));
       const animalName=hasEmoji?animalParts[2]:String(animal);
       const label='<span class="animal-sticker">'+escapeHtml(sticker)+'</span><span class="animal-name">'+escapeHtml(animalName)+'</span>'+(secret?'<span class="animal-secret-mark">✓</span>':'');
       return '<button type="button" class="'+classes+'" '+(disabled?'disabled':'')+(chooser?' onclick="action({action:\'choose_animal\',index:'+index+'})"':!disabled?' onclick="action({action:\'remove_animal\',index:'+index+'})"':'')+'>'+label+'</button>';
