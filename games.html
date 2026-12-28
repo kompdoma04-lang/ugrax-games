@@ -4118,12 +4118,9 @@ const BLOCKBLAST_SHAPES=[
 ];
 let blockBlastSelectedSlot=null;
 let blockBlastLastAnimatedMoveId=null;
-let blockBlastPointerX=0,blockBlastPointerY=0;
-if(!window.__blockBlastPointerTracking){
- window.__blockBlastPointerTracking=true;
- document.addEventListener('pointerdown',e=>{blockBlastPointerX=e.clientX;blockBlastPointerY=e.clientY;},{passive:true});
- document.addEventListener('pointermove',e=>{blockBlastPointerX=e.clientX;blockBlastPointerY=e.clientY;const held=document.getElementById('blockBlastHeldPiece');if(held){held.style.left=blockBlastPointerX+'px';held.style.top=blockBlastPointerY+'px';}},{passive:true});
-}
+let blockBlastDrag=null;
+let blockBlastHeldNode=null;
+
 function blockBlastPiecePreview(shape){
  const height=Math.max(...shape.map(p=>p[0]))+1,width=Math.max(...shape.map(p=>p[1]))+1;
  const filled=new Set(shape.map(p=>p.join(':')));
@@ -4144,26 +4141,102 @@ function blockBlastCanPlace(shape,row,col,board){
    return r>=0&&r<8&&c>=0&&c<8&&!board[r*8+c];
  });
 }
+function blockBlastClearPreview(){
+ const wrap=$('gameArea')?.querySelector('.blockblast-board');
+ if(wrap)wrap.querySelectorAll('.blockblast-cell').forEach(cell=>cell.classList.remove('preview-valid','preview-invalid','preview-line'));
+ if(wrap)delete wrap.dataset.previewValid;
+}
 function blockBlastPreviewAt(row,col){
  const wrap=$('gameArea')?.querySelector('.blockblast-board');
- if(!wrap||blockBlastSelectedSlot===null)return;
+ if(!wrap||blockBlastSelectedSlot===null)return false;
  const state=roomState?.state||{};
  const used=state.used?.[roomState.you]||[];
+ if(used.includes(blockBlastSelectedSlot))return false;
  const shapeId=(state.pieces||[])[blockBlastSelectedSlot];
  const shape=BLOCKBLAST_SHAPES[shapeId]||[];
  const board=(state.boards||{})[roomState.you]||Array(64).fill(0);
  const valid=shape.length>0&&blockBlastCanPlace(shape,row,col,board);
- wrap.querySelectorAll('.blockblast-cell').forEach(cell=>cell.classList.remove('preview-valid','preview-invalid'));
+ blockBlastClearPreview();
  shape.forEach(([dr,dc])=>{
    const r=row+dr,c=col+dc;
    if(r<0||r>=8||c<0||c>=8)return;
    wrap.children[r*8+c]?.classList.add(valid?'preview-valid':'preview-invalid');
  });
+ if(valid){
+   const next=board.slice();
+   shape.forEach(([dr,dc])=>{next[(row+dr)*8+col+dc]=1;});
+   const fullRows=[];
+   const fullCols=[];
+   for(let r=0;r<8;r++)if(next.slice(r*8,r*8+8).every(Boolean))fullRows.push(r);
+   for(let c=0;c<8;c++)if(Array.from({length:8},(_,r)=>next[r*8+c]).every(Boolean))fullCols.push(c);
+   fullRows.forEach(r=>{for(let c=0;c<8;c++)wrap.children[r*8+c]?.classList.add('preview-line');});
+   fullCols.forEach(c=>{for(let r=0;r<8;r++)wrap.children[r*8+c]?.classList.add('preview-line');});
+ }
  wrap.dataset.previewRow=String(row);
  wrap.dataset.previewCol=String(col);
  wrap.dataset.previewValid=valid?'1':'0';
+ return valid;
+}
+function blockBlastStartDrag(event,slot){
+ const state=roomState?.state||{};
+ const used=state.used?.[roomState.you]||[];
+ if(used.includes(slot)||roomState.finished)return;
+ event.preventDefault();
+ blockBlastSelectedSlot=slot;
+ const shapeId=(state.pieces||[])[slot];
+ const shape=BLOCKBLAST_SHAPES[shapeId]||[];
+ const height=Math.max(...shape.map(p=>p[0]))+1,width=Math.max(...shape.map(p=>p[1]))+1;
+ blockBlastDrag={slot,pointerId:event.pointerId,row:null,col:null,valid:false};
+ if(blockBlastHeldNode)blockBlastHeldNode.remove();
+ blockBlastHeldNode=document.createElement('div');
+ blockBlastHeldNode.className='blockblast-held-piece';
+ blockBlastHeldNode.innerHTML=blockBlastPiecePreview(shape);
+ blockBlastHeldNode.style.gridTemplateColumns='none';
+ blockBlastHeldNode.style.left=event.clientX+'px';
+ blockBlastHeldNode.style.top=event.clientY+'px';
+ blockBlastHeldNode.style.setProperty('--piece-width',width);
+ document.body.appendChild(blockBlastHeldNode);
+ blockBlastMoveDrag(event);
+}
+function blockBlastMoveDrag(event){
+ if(!blockBlastDrag||event.pointerId!==blockBlastDrag.pointerId)return;
+ if(blockBlastHeldNode){
+   blockBlastHeldNode.style.left=event.clientX+'px';
+   blockBlastHeldNode.style.top=event.clientY+'px';
+ }
+ const target=document.elementFromPoint(event.clientX,event.clientY);
+ const cell=target?.closest?.('.blockblast-cell');
+ const boardEl=$('gameArea')?.querySelector('.blockblast-board');
+ if(!cell||!boardEl||!boardEl.contains(cell)){
+   blockBlastClearPreview();
+   blockBlastDrag.row=null;blockBlastDrag.col=null;blockBlastDrag.valid=false;
+   return;
+ }
+ const index=Array.prototype.indexOf.call(boardEl.children,cell);
+ const row=Math.floor(index/8),col=index%8;
+ blockBlastDrag.row=row;blockBlastDrag.col=col;
+ blockBlastDrag.valid=blockBlastPreviewAt(row,col);
+}
+function blockBlastEndDrag(event){
+ if(!blockBlastDrag||event.pointerId!==blockBlastDrag.pointerId)return;
+ const drag=blockBlastDrag;
+ blockBlastDrag=null;
+ if(blockBlastHeldNode){blockBlastHeldNode.remove();blockBlastHeldNode=null;}
+ if(drag.valid&&drag.row!==null&&drag.col!==null){
+   action({action:'blockblast_place',slot:drag.slot,row:drag.row,col:drag.col});
+   blockBlastSelectedSlot=null;
+ }else{
+   blockBlastClearPreview();
+ }
+}
+if(!window.__blockBlastDragTracking){
+ window.__blockBlastDragTracking=true;
+ document.addEventListener('pointermove',blockBlastMoveDrag,{passive:false});
+ document.addEventListener('pointerup',blockBlastEndDrag,{passive:true});
+ document.addEventListener('pointercancel',blockBlastEndDrag,{passive:true});
 }
 function blockBlastCell(row,col){
+ if(blockBlastDrag)return;
  const state=roomState?.state||{};
  const used=state.used?.[roomState.you]||[];
  if(blockBlastSelectedSlot===null||blockBlastSelectedSlot<0||used.includes(blockBlastSelectedSlot)){
@@ -4194,9 +4267,7 @@ function renderBlockBlast(s){
  const finished=finishedPlayers.includes(mine);
  const used=(s.used||{})[mine]||[];
  const pieces=s.pieces||[];
- if(blockBlastSelectedSlot!==null&&(blockBlastSelectedSlot<0||used.includes(blockBlastSelectedSlot))){
-   blockBlastSelectedSlot=null;
- }
+ if(blockBlastSelectedSlot!==null&&(blockBlastSelectedSlot<0||used.includes(blockBlastSelectedSlot)))blockBlastSelectedSlot=null;
  const lastMove=s.last_move||{};
  const animateMove=lastMove.player_id===mine&&lastMove.move_id&&lastMove.move_id!==blockBlastLastAnimatedMoveId;
  const animatedCells=new Set(animateMove?(lastMove.placed_cells||[]):[]);
@@ -4213,33 +4284,18 @@ function renderBlockBlast(s){
  }else if(finished){
    html+='<div class="blockblast-waiting">Твоя доска заполнена. Друг продолжает игру, пока не закончит свою партию.</div>';
  }else{
-   html+='<div class="blockblast-help">Вы играете одновременно: размещай фигуры в своём темпе, не дожидаясь друга.</div><div class="blockblast-tray">';
+   html+='<div class="blockblast-help">Зажми фигурку и веди её пальцем на поле. Когда линия заполнится, подсветится целиком.</div><div class="blockblast-tray">';
    html+=pieces.map((shapeId,slot)=>{
      const shape=BLOCKBLAST_SHAPES[shapeId]||[];
      const disabled=used.includes(slot);
-     return '<button type="button" class="blockblast-piece '+(blockBlastSelectedSlot===slot?'selected':'')+'" '+(disabled?'disabled':'')+' onclick="blockBlastSelect('+slot+')">'+blockBlastPiecePreview(shape)+'<small>'+(disabled?'Использована':blockBlastSelectedSlot===slot?'Взята · наведи на поле':'Нажми, чтобы взять')+'</small></button>';
+     return '<button type="button" class="blockblast-piece '+(blockBlastSelectedSlot===slot?'selected':'')+'" '+(disabled?'disabled':'')+' onpointerdown="blockBlastStartDrag(event,'+slot+')" onclick="blockBlastSelect('+slot+')">'+blockBlastPiecePreview(shape)+'<small>'+(disabled?'Использована':blockBlastSelectedSlot===slot?'Взята':'Зажми и перетащи')+'</small></button>';
    }).join('');
    html+='</div>';
-   if(blockBlastSelectedSlot!==null&&blockBlastSelectedSlot>=0&&!used.includes(blockBlastSelectedSlot)){
-     html+='<div class="blockblast-help">Фигура взята. Наведи её на поле — подходящие клетки подсветятся.</div>';
-   }
    if(used.length===pieces.length)html+='<div class="blockblast-waiting">Набор готов. Ты уже можешь продолжать — друг играет независимо.</div>';
    else if(opponent&&finishedPlayers.includes(opponent.id))html+='<div class="blockblast-waiting">Друг уже закончил. Продолжай, чтобы определить победителя.</div>';
  }
  html+='</div>';
  $('gameArea').innerHTML=html;
- const boardEl=$('gameArea').querySelector('.blockblast-board');
- if(boardEl){
-   boardEl.addEventListener('pointermove',e=>{
-     const cell=e.target.closest('.blockblast-cell');
-     if(!cell||blockBlastSelectedSlot===null)return;
-     const index=Array.prototype.indexOf.call(boardEl.children,cell);
-     blockBlastPreviewAt(Math.floor(index/8),index%8);
-   },{passive:true});
-   boardEl.addEventListener('pointerleave',()=>{
-     boardEl.querySelectorAll('.blockblast-cell').forEach(cell=>cell.classList.remove('preview-valid','preview-invalid'));
-   });
- }
 }
 
 function renderBlackWhite(s){
@@ -6409,6 +6465,15 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 .blockblast-result-scores{gap:12px;margin:16px 0}
 @media(max-width:520px){.blockblast-wrap{width:100%;margin-top:12px}.blockblast-board{width:100%;gap:4px;padding:7px;border-radius:14px}.blockblast-cell{border-radius:4px}.blockblast-piece{min-height:105px;padding:10px 4px}.blockblast-piece-dot{width:13px;height:13px}.blockblast-held-piece .blockblast-piece-dot{width:16px;height:16px}}
 
+
+/* Block Blast finger drag and full-line completion preview. */
+.blockblast-piece{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.blockblast-held-piece{position:fixed;z-index:9999;pointer-events:none;display:grid;place-items:center;padding:10px;border:1px solid #fff;border-radius:13px;background:#181818f2;box-shadow:0 14px 34px #000b;transform:translate(-50%,-115%) scale(1.06);backdrop-filter:blur(5px);will-change:left,top}
+.blockblast-held-piece .blockblast-piece-preview{gap:3px}
+.blockblast-held-piece .blockblast-piece-dot{width:17px;height:17px}
+.blockblast-cell.preview-valid{background:#e8e8e8!important;border-color:#fff!important;box-shadow:inset 0 0 0 2px #fff,0 0 9px #fff7}
+.blockblast-cell.preview-line{background:#fff!important;border-color:#fff!important;box-shadow:inset 0 0 0 2px #fff,0 0 13px #fff9;transform:scale(.94);z-index:1}
+.blockblast-cell.preview-invalid{background:#555!important;border-color:#aaa!important;box-shadow:inset 0 0 0 2px #aaa8;opacity:.72}
 
 /* Block Blast: pick explicitly, then preview the exact landing cells. */
 .blockblast-piece{transition:transform .28s cubic-bezier(.2,.8,.2,1),border-color .28s,background .28s,box-shadow .28s}
