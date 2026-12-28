@@ -568,7 +568,7 @@ def _chess_ai_negamax(state, player_id, depth, alpha, beta, ply, context):
 
 
 def choose_chess_move(state: dict, player_id: str):
-    """Choose tactically safe moves with a persistent, varied playing style."""
+    """Choose tactically safe moves with a varied strategic profile per reply."""
     if state.get("turn") != player_id:
         return None
 
@@ -630,41 +630,39 @@ def choose_chess_move(state: dict, player_id: str):
 
         if style == "development":
             if kind in {"n", "b"} and fr[0] == home_row and target_row != home_row:
-                bonus += 82
+                bonus += 132
             if move.get("castle"):
-                bonus += 90
+                bonus += 148
             if kind == "q" and fr[0] == home_row and target_row != home_row:
-                bonus -= 45
+                bonus -= 72
         elif style == "central":
             if kind == "p" and target_col in (3, 4):
-                bonus += 68 if target_row in (3, 4) else 32
+                bonus += 112 if target_row in (3, 4) else 52
             elif kind in {"n", "b"}:
-                bonus += max(0, int((5.5 - center_distance) * 18))
+                bonus += max(0, int((5.5 - center_distance) * 26))
         elif style == "aggressive":
             victim = board[target_row][target_col]
             if victim or move.get("en_passant"):
-                bonus += 55
+                bonus += 92
             if kind in {"n", "b", "q", "r"} and center_distance < 3.5:
-                bonus += 32
+                bonus += 54
             enemy_king = "k" if moving_white else "K"
             king_pos = next(
                 ((r, c) for r in range(8) for c in range(8) if board[r][c] == enemy_king),
                 None,
             )
             if king_pos and max(abs(target_row - king_pos[0]), abs(target_col - king_pos[1])) <= 2:
-                bonus += 38
+                bonus += 64
         elif style == "flank":
             if kind == "p" and target_col in (0, 1, 6, 7):
-                bonus += 66
+                bonus += 104
             elif kind in {"n", "b"} and target_col in (1, 2, 5, 6):
-                bonus += 24
+                bonus += 42
         elif style == "solid":
             if move.get("castle"):
-                bonus += 105
+                bonus += 152
             if kind == "p" and target_col in (2, 3, 4, 5):
-                bonus += 38
-            if kind == "k" and target_row == fr[0] and target_col == fr[1]:
-                bonus -= 100
+                bonus += 58
         return bonus
 
     moves = legal_moves(state, player_id)
