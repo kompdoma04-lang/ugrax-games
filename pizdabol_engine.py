@@ -64,10 +64,12 @@ def handle_action(state: dict, player_id: str, action: str, data: dict):
         raw_ids = data.get("card_ids")
         if not isinstance(raw_ids, list) or not raw_ids:
             return "Выбери хотя бы одну карту."
+        if any(not isinstance(card_id, str) for card_id in raw_ids):
+            return "Проверь выбранные карты."
         if len(raw_ids) > len(state["hands"][player_id]) or len(raw_ids) != len(set(raw_ids)):
             return "Проверь выбранные карты."
         hand = state["hands"][player_id]
-        if any(not isinstance(card_id, str) or card_id not in hand for card_id in raw_ids):
+        if any(card_id not in hand for card_id in raw_ids):
             return "Одна из выбранных карт уже не в руке."
         chosen = list(raw_ids)
         selected = set(chosen)
