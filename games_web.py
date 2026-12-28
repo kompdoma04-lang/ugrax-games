@@ -3114,6 +3114,7 @@ async def games_health(request):
 
 def setup_games_web(app):
     """Register the UGRAX Games website and WebSocket endpoint on bot's aiohttp app."""
+    app.router.add_static("/games/assets/", BASE_DIR / "assets", show_index=False)
     app.router.add_get("/games", games_page)
     app.router.add_get("/games/", games_page)
     app.router.add_get("/games/ws", games_websocket)

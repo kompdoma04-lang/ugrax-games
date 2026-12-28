@@ -1690,18 +1690,16 @@ body{
 @media(max-width:520px){.classic-board{gap:1px;padding:4px}.chess-piece{font-size:clamp(21px,8vw,37px)}.checker-piece{font-size:clamp(22px,7vw,34px)}.domino-hand{gap:6px}.domino-tile{min-width:52px;padding:6px}}
 </style>
 <style id="ugrax-battleship-real-ships">
-/* One continuous top-down ship silhouette per vessel, spanning its occupied cells. */
+/* Full 2D ship sprites span the cells occupied by each vessel. */
 .sea-grid{position:relative}
 .sea-grid>.sea-cell{position:relative;z-index:1}
 .sea-grid>.sea-cell.hit{z-index:3}
 .sea-grid>.sea-cell.placement-preview,.sea-grid>.sea-cell.placement-preview-invalid{z-index:4}
-.sea-grid>.sea-ship-overlay{display:block;align-self:stretch;justify-self:stretch;width:100%;height:100%;min-width:0;min-height:0;overflow:visible;pointer-events:none;z-index:2;filter:drop-shadow(0 3px 4px #000b)}
-.sea-ship-hull{fill:#173c57;stroke:#d9f3ff;stroke-width:3.5;stroke-linejoin:round}
-.sea-ship-deck{fill:#5798bd;stroke:#b8e4fb;stroke-width:2.2;stroke-linejoin:round}
-.sea-ship-rail{fill:none;stroke:#d9f4ff;stroke-width:2;stroke-linecap:round;opacity:.85}
-.sea-ship-cabin{fill:#dff3ff;stroke:#17415e;stroke-width:2.5}
-.sea-ship-window{fill:#285774}
-.sea-ship-turret{fill:#e6f7ff;stroke:#1c4968;stroke-width:2}
+.sea-grid>.sea-ship-overlay{position:relative;display:block;align-self:stretch;justify-self:stretch;width:100%;height:100%;min-width:0;min-height:0;overflow:visible;pointer-events:none;z-index:2;filter:drop-shadow(0 3px 4px #000b)}
+.sea-ship-overlay img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.sea-ship-overlay.flip img{transform:scaleX(-1)}
+.sea-ship-overlay.vertical img{transform:rotate(90deg)}
+.sea-ship-overlay.vertical.flip img{transform:rotate(90deg) scaleX(-1)}
 </style>
 </head>
 <body data-theme-mode="night"><svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
@@ -3449,18 +3447,6 @@ function setBattleshipOrientation(value){
   battleshipClearPreview();
   if(roomState&&currentGame==='battleship')renderBattleship(roomState.state||{});
 }
-function battleshipShipPartMap(placements){
-  const parts=new Map();
-  (Array.isArray(placements)?placements:[]).forEach(raw=>{
-    const ship=(Array.isArray(raw)?raw:[]).map(Number);
-    const vertical=ship.length>1&&ship[1]-ship[0]===5;
-    ship.forEach((cell,index)=>{
-      const part=ship.length===1?'single':index===0?'bow':index===ship.length-1?'stern':'middle';
-      parts.set(cell,{axis:vertical?'vertical':'horizontal',part});
-    });
-  });
-  return parts;
-}
 function battleshipShipOverlayMarkup(placements){
   let html='';
   (Array.isArray(placements)?placements:[]).forEach(raw=>{
@@ -3469,22 +3455,11 @@ function battleshipShipOverlayMarkup(placements){
     const length=cells.length;
     const vertical=length>1&&cells[1]-cells[0]===5;
     const start=cells[0],row=Math.floor(start/5)+1,col=start%5+1;
-    const width=length*100;
-    const hull=length===1
-      ? 'M 5 50 L 25 13 Q 30 8 39 8 H 75 Q 95 8 95 50 Q 95 92 75 92 H 39 Q 30 92 25 87 Z'
-      : `M 3 50 L 31 12 Q 36 7 45 7 H ${width-28} Q ${width-7} 7 ${width-7} 28 V 72 Q ${width-7} 93 ${width-28} 93 H 45 Q 36 93 31 88 Z`;
-    const deck=length===1
-      ? 'M 27 50 L 41 19 H 72 Q 84 19 84 37 V 63 Q 84 81 72 81 H 41 Z'
-      : `M 29 50 L 43 19 H ${width-36} Q ${width-18} 19 ${width-18} 37 V 63 Q ${width-18} 81 ${width-36} 81 H 43 Z`;
-    const cabinWidth=length===1?18:28;
-    const cabinHeight=length===1?25:30;
-    const cabinX=width/2-cabinWidth/2;
-    const cabinY=50-cabinHeight/2;
-    const viewBox=vertical?`0 0 100 ${width}`:`0 0 ${width} 100`;
-    const transform=vertical?'transform="translate(100 0) rotate(90)"':'';
+    const src=length===3?'/games/assets/ships/ship_3_cells.webp':length===2?'/games/assets/ships/ship_2_cells.webp':'/games/assets/ships/ship_1_cell.webp';
     const column=vertical?String(col):`${col} / span ${length}`;
     const gridRow=vertical?`${row} / span ${length}`:String(row);
-    html+=`<svg class="sea-ship-overlay ${vertical?'vertical':'horizontal'} ${length===1?'single':''}" role="img" aria-label="Корабль длиной ${length}" viewBox="${viewBox}" preserveAspectRatio="none" style="grid-column:${column};grid-row:${gridRow}"><g ${transform}><path class="sea-ship-hull" d="${hull}"/><path class="sea-ship-deck" d="${deck}"/><path class="sea-ship-rail" d="M ${length===1?38:45} 25 H ${width-(length===1?38:45)} M ${length===1?38:45} 75 H ${width-(length===1?38:45)}"/><rect class="sea-ship-cabin" x="${cabinX}" y="${cabinY}" width="${cabinWidth}" height="${cabinHeight}" rx="5"/><rect class="sea-ship-window" x="${cabinX+5}" y="${cabinY+5}" width="${cabinWidth-10}" height="7" rx="2"/><circle class="sea-ship-turret" cx="${length===1?50:Math.max(58,width*.25)}" cy="50" r="${length===1?5:7}"/><circle class="sea-ship-turret" cx="${length===1?50:Math.min(width-58,width*.75)}" cy="50" r="${length===1?3:5}"/></g></svg>`;
+    const flipped=length!==3?' flip':'';
+    html+=`<div class="sea-ship-overlay ${vertical?'vertical':'horizontal'}${flipped}" role="img" aria-label="Корабль длиной ${length}" style="grid-column:${column};grid-row:${gridRow}"><img src="${src}" alt="" draggable="false" loading="eager"></div>`;
   });
   return html;
 }
@@ -3507,7 +3482,7 @@ function renderBattleship(s){
   const finished=!!roomState.finished;
   const players=roomState.players||[];
   if(s.phase==='placing'){
-    const placements=s.my_placements||[],ships=new Set(s.my_ships||[]),shipParts=battleshipShipPartMap(placements),ready=!!s.placement_ready;
+    const placements=s.my_placements||[],ships=new Set(s.my_ships||[]),ready=!!s.placement_ready;
     const availableLengths=battleshipRemainingLengths(placements);
     const selectedLength=battleshipSelectedLengthFor(placements);
     battleshipSelectedLength=selectedLength||0;
@@ -3552,7 +3527,6 @@ function renderBattleship(s){
     incomingEntries.forEach(item=>{const index=Number(item.index);if(!seaMemory.incoming.has(index))newIncomingCells.add(index);seaMemory.incoming.add(index);});
   }
   const ships=new Set(s.my_ships||[]);
-  const ownShipParts=battleshipShipPartMap(s.my_ship_groups||s.my_placements||[]);
   const incomingSunk=new Set((s.my_incoming_sunk_ships||[]).flat());
   const enemySunk=new Set((s.my_sunk_enemy_ships||[]).flat());
   const incoming=Object.fromEntries(incomingEntries.map(x=>[x.index,x.hit?'hit':'miss']));
