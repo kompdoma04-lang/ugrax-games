@@ -399,6 +399,7 @@ def _safe_state(room, player_id):
         state.pop("placements", None)
         state.pop("ready", None)
         state["my_placements"] = own_placements
+        state["my_ship_groups"] = own_placements
         state["my_ships"] = list(boards.get(
             player_id, [cell for ship in own_placements for cell in ship]
         ))
@@ -411,6 +412,26 @@ def _safe_state(room, player_id):
         state["my_attacks"] = [
             {"index": shot["index"], "hit": shot["hit"]}
             for shot in shots if shot["by"] == player_id
+        ]
+        incoming_hits = {
+            shot["index"] for shot in shots
+            if shot["target"] == player_id and shot["hit"]
+        }
+        outgoing_hits = {
+            shot["index"] for shot in shots
+            if shot["by"] == player_id and shot["hit"]
+        }
+        opponent_id = next(
+            (participant["id"] for participant in room["players"] if participant["id"] != player_id),
+            None,
+        )
+        state["my_incoming_sunk_ships"] = [
+            list(ship) for ship in placements.get(player_id, [])
+            if ship and all(cell in incoming_hits for cell in ship)
+        ]
+        state["my_sunk_enemy_ships"] = [
+            list(ship) for ship in placements.get(opponent_id, [])
+            if opponent_id and ship and all(cell in outgoing_hits for cell in ship)
         ]
         state["my_turn"] = raw.get("turn") == player_id
 
@@ -1784,14 +1805,26 @@ async def _handle_join(ws, data, name):
         return room_id, pid
 
 
+def _claim_host_if_disconnected(room, player_id):
+    """Let an online participant take over only when the current host is offline."""
+    if room.get("host") == player_id:
+        return True
+    host = _player(room, room.get("host"))
+    host_ws = host.get("ws") if host else None
+    if host_ws is not None and not host_ws.closed:
+        return False
+    room["host"] = player_id
+    return True
+
+
 async def _handle_room_action(room, player_id, action, data):
     player = _player(room, player_id)
     if not player:
         return "Ты не участвуешь в этой игре."
 
     if action == "switch_game":
-        if room.get("host") != player_id:
-            return "Сменить игру может только создатель лобби."
+        if not _claim_host_if_disconnected(room, player_id):
+            return "Сменить игру может только ведущий комнаты. Текущий ведущий ещё в сети."
         return _switch_room_game(room, str(data.get("game", "")).strip())
 
     if room["game"] in SKRIBBL_GAMES and action == "skribbl_settings":
@@ -1976,8 +2009,8 @@ async def _handle_room_action(room, player_id, action, data):
         return None
 
     if room["game"] in (TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | CLASSIC_GAMES | MONOPOLY_GAMES | SKRIBBL_GAMES) and action == "start_party":
-        if room.get("host") != player_id:
-            return "Начать игру может только создатель комнаты."
+        if not _claim_host_if_disconnected(room, player_id):
+            return "Начать игру может только ведущий комнаты. Текущий ведущий ещё в сети."
         if room["started"]:
             return "Эта игра уже началась."
         humans = [p for p in room["players"] if not p.get("bot")]
