@@ -2513,7 +2513,7 @@ function openGame(game){
       $('gameArea').innerHTML='<div class="ai-mode-card"><div class="ai-mode-title">Как хочешь играть?</div><p>Играй в одиночку и набирай рекорд или создай комнату для игры с другом.</p><div class="ai-mode-actions"><button class="primary" onclick="startCreate(\'blockblast\',false,true)">Играть одному</button><button class="secondary" onclick="startCreate(\'blockblast\',false,false)">Играть с другом</button></div></div>';
       return;
     }
-    const aiAllowed=!['colorwheel','monopoly','territory','skribbl','checkers','dominoes','ludo','dots','blockblast'].includes(game);
+    const aiAllowed=!['strawberry','colorwheel','monopoly','territory','skribbl','checkers','dominoes','ludo','dots','blockblast'].includes(game);
     const inviteOnlyText=game==='pizdabol'?'Для «Пиздабола» нужно от 2 до 6 игроков.':game==='monopoly'?'Для «Монополии» нужно минимум 2 игрока.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':game==='colorwheel'?'Для «Цветовой барабана» нужно минимум 2 игрока.':game==='blockblast'?'Для Block Blast нужны ровно 2 игрока.':(game==='chess'||game==='checkers')?'Для этой игры нужны 2 игрока.':'Для этой игры нужно от 2 до 4 игроков.';
     const aiIntro=game==='pizdabol'
       ?'Сыграй против UGRAX ИИ: он будет выкладывать карты, блефовать и проверять твои ходы.'
