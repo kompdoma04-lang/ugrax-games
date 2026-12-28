@@ -2452,7 +2452,12 @@ async def _handle_create(ws, data, name):
         room["started"] = True
 
     await _send(ws, {"type": "created", "room": room["id"], "you": pid, "game": game})
-    await _broadcast(room)
+    if game in CARD_GAMES:
+        # Deliver the initial lobby snapshot directly and in-order. Do not rely
+        # on the background broadcast queue for the creator's first render.
+        await _send(ws, _safe_state(room, pid))
+    else:
+        await _broadcast(room)
     return room["id"], pid
 
 
