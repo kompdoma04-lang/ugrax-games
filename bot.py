@@ -61,9 +61,6 @@ register_daily_joke(dp)
 from podkat import get_inline_results, register_podkat
 register_podkat(dp)
 
-from detective import register_detective, handle_detective_start
-register_detective(dp, bot)
-
 games = {}
 game_locks = {}
 heart_tasks = {}
@@ -1115,16 +1112,6 @@ async def inline_games(query: InlineQuery):
                     ]]),
                 ))
 
-    elif search in ("детектив", "расследование"):
-        results.append(make_article(
-            "detective_help",
-            "🕵️ Совместное расследование",
-            "Раскройте дело вдвоём в личных сообщениях",
-            "🕵️ Детектив UGRAX Games\n\n"
-            "Чтобы начать новое расследование, открой личный чат с ботом и напиши /detective.\n"
-            "Пригласи напарника по ссылке — вы будете раскрывать дело вместе.",
-        ))
-
     elif search in ("сердечко", "сердце", "heart"):
         results.append(make_article(
             "heart_animation",
@@ -1311,14 +1298,6 @@ async def inline_games(query: InlineQuery):
             ))
 
     elif not search:
-        results.append(make_article(
-            "detective_menu",
-            "🕵️ Детектив — совместное расследование",
-            "Начните дело вдвоём в личных сообщениях",
-            "🕵️ Чтобы начать расследование, открой личный чат с @UGRAXGamesBot и напиши /detective.\n"
-            "Пригласи напарника по ссылке и раскройте дело вместе.",
-        ))
-
         results.append(make_article(
             "daily_prediction_menu",
             "🔮 Предсказание дня",
@@ -2785,10 +2764,6 @@ async def magic_ball_command(message: Message):
 async def start(message: Message):
     start_parts = (message.text or "").split(maxsplit=1)
     payload = start_parts[1].strip() if len(start_parts) > 1 else ""
-    if payload.startswith("detective_"):
-        await handle_detective_start(message, payload[len("detective_"):])
-        return
-
     await message.answer(
         "🎮 UGRAX Games\n\n"
         "Чтобы открыть список игр, напиши в любом чате:\n"
@@ -2801,8 +2776,7 @@ async def start(message: Message):
         "@UGRAXGamesBot коробка секрет\n\n"
         "🔒 Личная коробка:\n"
         "@UGRAXGamesBot бокс @username секрет\n\n"
-        "⏳ Коробки действуют 3 часа.\n\n"
-        "🕵️ Детектив для двоих: /detective"
+        "⏳ Коробки действуют 3 часа."
     )
 
 
@@ -2828,13 +2802,8 @@ async def health(request):
     return web.Response(text="UGRAX Games is running!")
 
 
-async def detective_home(request):
-    page = Path(__file__).with_name("detective_home.html")
-    if not page.exists():
-        raise web.HTTPNotFound(text="Detective website is not deployed")
-    response = web.FileResponse(page)
-    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    return response
+async def index(request):
+    raise web.HTTPFound("/games")
 
 
 async def webhook_registration_loop():
@@ -2900,7 +2869,7 @@ async def main():
     app = web.Application()
     setup_games_web(app)
 
-    app.router.add_get("/", detective_home)
+    app.router.add_get("/", index)
     app.router.add_get("/health", health)
 
     handler = SimpleRequestHandler(
