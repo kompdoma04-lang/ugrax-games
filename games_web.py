@@ -1419,10 +1419,25 @@ async def _run_chess_ai(room_id):
                 return
             bot_id = bot["id"]
             position = copy.deepcopy(room["state"])
-            # Give each fresh room a different personality from the last five rooms.
-            if "chess_ai_style" not in room:
-                room["chess_ai_style"] = _next_chess_ai_style()
-            position["_ai_style"] = room["chess_ai_style"]
+            # Change strategic profile on every AI reply, avoiding the last two.
+            # The first reply also rotates between styles across fresh rooms.
+            style_history = room.setdefault("chess_ai_style_history", [])
+            if not style_history:
+                style = _next_chess_ai_style()
+            else:
+                available_styles = [
+                    candidate for candidate in CHESS_AI_STYLES
+                    if candidate not in style_history[-2:]
+                ]
+                if not available_styles:
+                    available_styles = [
+                        candidate for candidate in CHESS_AI_STYLES
+                        if candidate != style_history[-1]
+                    ]
+                style = secrets.choice(available_styles or CHESS_AI_STYLES)
+            style_history.append(style)
+            del style_history[:-2]
+            position["_ai_style"] = style
 
         # Keep CPU-heavy search away from the aiohttp/WebSocket event loop.
         move = await asyncio.to_thread(_choose_chess_move, position, bot_id)
@@ -2052,7 +2067,8 @@ async def _handle_room_action(room, player_id, action, data):
                 _start_monopoly(room)
             elif room["game"] in CLASSIC_GAMES:
                 if room["game"] == "chess" and (room.get("ai_mode") or room.get("solo_ai_mode")):
-                    room["chess_ai_style"] = _next_chess_ai_style()
+                    room.pop("chess_ai_style", None)
+                    room["chess_ai_style_history"] = []
                 _start_classic(room)
             elif room["game"] == "ludo":
                 _start_ludo(room)
