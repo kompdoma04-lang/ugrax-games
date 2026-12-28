@@ -4161,28 +4161,7 @@ async def games_websocket(request):
                         recent_ids.append(request_id)
                         del recent_ids[:-256]
                     try:
-                        if action == "reaction":
-                            emoji = str(data.get("emoji", ""))
-                            allowed_reactions = {"😂", "🔥", "👍", "😎", "👏", "😮", "❤️", "🤔"}
-                            if emoji not in allowed_reactions:
-                                outcome = "Эта реакция недоступна."
-                            else:
-                                outcome = {"room_reaction": {"emoji": emoji, "player_id": current_player, "player_name": player.get("name", "Игрок"), "event_id": secrets.token_hex(6)}}
-                        elif action == "room_settings":
-                            if current_player != room.get("host"):
-                                outcome = "Настройки комнаты может менять только ведущий."
-                            elif room.get("game") != "lobby" or room.get("started"):
-                                outcome = "Настройки доступны в общем лобби до начала игры."
-                            else:
-                                room["is_public"] = bool(data.get("is_public", room.get("is_public", True)))
-                                room["last_active"] = _now()
-                                outcome = None
-                        elif action == "lobby_ready":
-                            player["lobby_ready"] = bool(data.get("ready"))
-                            room["last_active"] = _now()
-                            outcome = None
-                        else:
-                            outcome = await _handle_room_action(room, current_player, action, data)
+                        outcome = await _handle_room_action(room, current_player, action, data)
                         croc_visible_before_ai = None
                         if room.get("game") == "crocodile" and isinstance(outcome, dict) and (
                             "draw_line" in outcome or "draw_lines" in outcome
