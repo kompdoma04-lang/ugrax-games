@@ -3440,7 +3440,7 @@ function pizdabolToggleCard(cardId){
 function pizdabolPlaySelected(){
   if(!pizdabolSelectedCards.size){notify("Сначала выбери карты в руке.");return;}
   const card_ids=[...pizdabolSelectedCards];
-  pizdabolSelectedCards.clear();
+  // Keep the selection until the server confirms the cards left the hand.
   action({action:"pizdabol_play",card_ids});
 }
 function pizdabolBelieve(){action({action:"pizdabol_believe"});}
