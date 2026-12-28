@@ -4403,10 +4403,12 @@ function renderStrawberry(state){
     return;
   }
   if(roomState.finished){$('gameArea').innerHTML=renderEnd(state);return;}
-  // eaten is keyed by the owner of the field where a berry was taken.
-  // My field therefore uses eaten[me], opponent's field uses eaten[opponent].
-  const myEaten=eaten[me]||[];
-  const theirEaten=eaten[opponent?.id]||[];
+  // The server supplies field state explicitly from this player's view.
+  // The selectable lower board is always the opponent's field.
+  const myEaten=state.my_eaten||[];
+  const theirEaten=state.opponent_eaten||[];
+  const myRevealed=state.my_revealed||{};
+  const theirRevealed=state.opponent_revealed||{};
   const myTurn=state.turn===me;
   const deciding=!!state.deciding_player;
   let html='<section class="strawberry-panel"><div class="strawberry-top"><span>ДУЭЛЬ 1 НА 1</span><b>'+(deciding?(myTurn?'РЕШАЮЩИЙ ХОД':'РЕШАЮЩИЙ ХОД СОПЕРНИКА'):(myTurn?'Твой ход':'Ход соперника'))+'</b></div><div class="strawberry-score">';
@@ -4415,13 +4417,13 @@ function renderStrawberry(state){
   for(let i=0;i<9;i++){
     const wasEaten=myEaten.includes(i);
     const isPoison=myPoison.includes(i);
-    const known=(revealed[me]||{})[String(i)];
+    const known=myRevealed[String(i)];
     html+='<button class="strawberry-berry own '+(wasEaten?'eaten':'')+'" disabled>'+(wasEaten?(known?'☠':'✓'):(isPoison?'☠':'🍓'))+'</button>';
   }
   html+='</div><div class="strawberry-board-label">'+escapeHtml(opponent?.name||'Соперник').toUpperCase()+' · ВЫБЕРИ ЯГОДУ</div><div class="strawberry-grid">';
   for(let i=0;i<9;i++){
     const wasEaten=theirEaten.includes(i);
-    const known=(revealed[opponent?.id]||{})[String(i)];
+    const known=theirRevealed[String(i)];
     html+='<button class="strawberry-berry '+(wasEaten?'eaten':'')+'" '+(!myTurn||wasEaten?'disabled':'')+' onclick="action({action:\'strawberry_eat\',index:'+i+'})">'+(wasEaten?(known?'☠':'✓'):'🍓')+'</button>';
   }
   html+='</div><div class="strawberry-legend"><span>🍓 обычная</span><span>☠ ядовитая</span><span>✓ съедена</span></div></section>';
