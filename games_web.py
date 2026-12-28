@@ -877,6 +877,7 @@ def _new_room(game):
         "last_active": _now(),
         "players": [],
         "host": None,
+        "is_public": True,
         "max_players": (
             SKRIBBL_DEFAULT_SETTINGS["players"] if game in SKRIBBL_GAMES
             else CARD_GAME_MAX_PLAYERS if game in CARD_GAMES
@@ -1155,6 +1156,7 @@ def _safe_state(room, player_id):
             "name": p["name"],
             "online": bool(p.get("bot") or (p.get("ws") is not None and not p["ws"].closed)),
             "bot": bool(p.get("bot")),
+            "ready": bool(p.get("lobby_ready", False)),
         }
         if game == "battleship":
             item["ships_placed"] = len(room["state"].get("placements", {}).get(p["id"], []))
@@ -1189,6 +1191,7 @@ def _safe_state(room, player_id):
         "solo_ai_mode": bool(room.get("solo_ai_mode")),
         "min_players": 2 if game in ({"animal", "memory"} | MONOPOLY_GAMES) else 1,
         "max_players": room.get("max_players", MAX_PLAYERS),
+        "is_public": bool(room.get("is_public", True)),
         "rematch_ready": list(room.get("rematch_ready", [])),
         "state": state,
     }
@@ -3822,7 +3825,8 @@ async def games_websocket(request):
                 public_lobbies = []
                 for lobby in ROOMS.values():
                     if (
-                        lobby.get("game") != "lobby"
+                        not lobby.get("is_public", True)
+                        or lobby.get("game") != "lobby"
                         or lobby.get("started")
                         or lobby.get("finished")
                         or lobby.get("ai_mode")
@@ -3933,7 +3937,28 @@ async def games_websocket(request):
                         recent_ids.append(request_id)
                         del recent_ids[:-256]
                     try:
-                        outcome = await _handle_room_action(room, current_player, action, data)
+                        if action == "reaction":
+                            emoji = str(data.get("emoji", ""))
+                            allowed_reactions = {"😂", "🔥", "👍", "😎", "👏", "😮", "❤️", "🤔"}
+                            if emoji not in allowed_reactions:
+                                outcome = "Эта реакция недоступна."
+                            else:
+                                outcome = {"room_reaction": {"emoji": emoji, "player_id": current_player, "player_name": player.get("name", "Игрок"), "event_id": secrets.token_hex(6)}}
+                        elif action == "room_settings":
+                            if current_player != room.get("host"):
+                                outcome = "Настройки комнаты может менять только ведущий."
+                            elif room.get("game") != "lobby" or room.get("started"):
+                                outcome = "Настройки доступны в общем лобби до начала игры."
+                            else:
+                                room["is_public"] = bool(data.get("is_public", room.get("is_public", True)))
+                                room["last_active"] = _now()
+                                outcome = None
+                        elif action == "lobby_ready":
+                            player["lobby_ready"] = bool(data.get("ready"))
+                            room["last_active"] = _now()
+                            outcome = None
+                        else:
+                            outcome = await _handle_room_action(room, current_player, action, data)
                         croc_visible_before_ai = None
                         if room.get("game") == "crocodile" and isinstance(outcome, dict) and (
                             "draw_line" in outcome or "draw_lines" in outcome
@@ -3952,7 +3977,11 @@ async def games_websocket(request):
                             result = room.get("state", {}).get("result")
                             if isinstance(result, dict):
                                 result.setdefault("result_id", secrets.token_hex(8))
-                        if isinstance(outcome, str):
+                        if isinstance(outcome, dict) and "room_reaction" in outcome:
+                            payload = {"type": "reaction", **outcome["room_reaction"]}
+                            for participant in tuple(room["players"]):
+                                _schedule_send(participant.get("ws"), payload)
+                        elif isinstance(outcome, str):
                             await _send(ws, {"type": "error", "message": outcome})
                         elif isinstance(outcome, dict) and outcome.get("territory_direction"):
                             # Direction is consumed by the next 50 ms input poll.
