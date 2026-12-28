@@ -2721,6 +2721,20 @@ function ludoYardBackground(row,col){
 }
 function ludoBuildBoard(state,players,seatById,legal,animateMove){
   const occupants=new Map();
+  const pathCells=new Map();
+  if(animateMove&&state.last_move){
+    const move=state.last_move;
+    const seat=seatById.get(move.player_id);
+    const tokenIndex=Number(move.token),from=Number(move.from),to=Number(move.to);
+    if(Number.isInteger(seat)&&Number.isInteger(tokenIndex)&&Number.isFinite(from)&&Number.isFinite(to)){
+      const first=from<0?to:from+1;
+      let delay=0;
+      for(let step=first;step<=to;step++){
+        const cell=ludoCellForToken(seat,tokenIndex,step);
+        if(cell){pathCells.set(cell[0]+","+cell[1],delay);delay+=105;}
+      }
+    }
+  }
   const tokens=state.tokens&&typeof state.tokens==='object'?state.tokens:{};
   for(const player of players){
     const seat=seatById.get(player.id);
@@ -2766,11 +2780,13 @@ function ludoBuildBoard(state,players,seatById,legal,animateMove){
       if(isCenter){background='linear-gradient(135deg,#e0525e 0 25%,#39b9a2 25% 50%,#e7b94c 50% 75%,#668ee8 75%)';border='1px solid #ffffffaa';}
 
       const classes=['ludo-square'];
+      const pathDelay=pathCells.has(key)?pathCells.get(key):null;
       if(isTrack)classes.push('is-track');
       if(lane!==undefined)classes.push('is-lane');
       if(startSeat!==undefined)classes.push('is-safe');
       if(isCenter)classes.push('is-center');
       if(here.length)classes.push('has-tokens');
+      if(pathDelay!==null)classes.push('ludo-path-step');
 
       let cellContent='';
       if(here.length){
@@ -2790,7 +2806,7 @@ function ludoBuildBoard(state,players,seatById,legal,animateMove){
         cellContent='<span class="ludo-start-mark" aria-hidden="true">◆</span>';
       }
 
-      markup+='<div class="'+classes.join(' ')+'" style="grid-row:'+(row+1)+';grid-column:'+(col+1)+';background:'+background+';border:'+border+'" aria-label="'+(here.length?here.length+' фишек':'клетка')+'">'+cellContent+'</div>';
+      markup+='<div class="'+classes.join(' ')+'" style="grid-row:'+(row+1)+';grid-column:'+(col+1)+';background:'+background+';border:'+border+(pathDelay!==null?';--path-delay:'+pathDelay+'ms':'')+'" aria-label="'+(here.length?here.length+' фишек':'клетка')+'">'+cellContent+'</div>';
     }
   }
   return markup;
@@ -2949,6 +2965,37 @@ function monopolySpaceDetails(state,index,players){
 }
 
 let selectedChessCell=null, selectedCheckersCell=null, selectedDominoIndex=null;
+
+const EXTRA_GAME_ANIMATION_MEMORY = {
+  sea: {roomId:null, attacks:new Set(), incoming:new Set()},
+  chess: {roomId:null, moveKey:null, board:[]},
+  domino: {roomId:null, moveKey:null, board:[]},
+  four: {roomId:null, board:[]}
+};
+function fourWinningLine(board,row,col){
+  const mark=board[row]?.[col];
+  if(mark===null||mark===undefined)return [];
+  const axes=[[0,1],[1,0],[1,1],[1,-1]];
+  for(const [dr,dc] of axes){
+    const line=[[row,col]];
+    for(const direction of [-1,1]){
+      let r=row+dr*direction,c=col+dc*direction;
+      while(board[r]?.[c]===mark){line.push([r,c]);r+=dr*direction;c+=dc*direction;}
+    }
+    if(line.length>=4)return line;
+  }
+  return [];
+}
+function findFourWinningCells(board){
+  for(let r=0;r<board.length;r++){
+    for(let c=0;c<(board[r]||[]).length;c++){
+      if(board[r][c]===null||board[r][c]===undefined)continue;
+      const line=fourWinningLine(board,r,c);
+      if(line.length>=4)return new Set(line.map(cell=>cell[0]+","+cell[1]));
+    }
+  }
+  return new Set();
+}
 function chessCell(row,col){
  const s=roomState?.state||{},board=s.board||[];
  if(roomState.finished||s.turn!==roomState.you)return;
@@ -2962,21 +3009,60 @@ function chessCell(row,col){
  selectedChessCell=mine?[row,col]:null;renderChess(s);
 }
 function renderChess(s){
- const board=s.board||[],legal=s.legal_moves||[],me=roomState.you,myTurn=s.turn===me&&!roomState.finished;
- if(!myTurn)selectedChessCell=null;
- const side=s.color_by_player?.[me]==='w'?'белыми':'чёрными';
- const current=(roomState.players||[]).find(p=>p.id===s.turn);
- const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
- let html='<div class="notice">'+(roomState.finished?'Партия завершена.':myTurn?'Твой ход. Ты играешь '+side+'.':'Ходит '+escapeHtml(current?.name||'соперник')+'.')+(s.check?' Шах!':'')+'</div><div class="classic-board chess-board" role="grid" aria-label="Шахматная доска">';
- for(let r=0;r<8;r++)for(let c=0;c<8;c++){
-  const p=board[r]?.[c],light=(r+c)%2===0;
-  const selected=selectedChessCell&&selectedChessCell[0]===r&&selectedChessCell[1]===c;
-  const target=selectedChessCell&&legal.some(m=>m.from[0]===selectedChessCell[0]&&m.from[1]===selectedChessCell[1]&&m.to[0]===r&&m.to[1]===c);
-  const last=s.last_move&&(s.last_move.from[0]===r&&s.last_move.from[1]===c||s.last_move.to[0]===r&&s.last_move.to[1]===c);
-  html+='<button type="button" class="classic-square chess-square '+(light?'light':'dark')+(selected?' selected':'')+(target?' legal-target':'')+(last?' last-move':'')+'" onclick="chessCell('+r+','+c+')" '+(!myTurn?'disabled':'')+' aria-label="Клетка '+String.fromCharCode(97+c)+(8-r)+'">'+(p?'<span class="chess-piece '+(p===p.toUpperCase()?'white':'black')+'">'+glyph[p]+'</span>':'')+'</button>';
- }
- html+='</div><div class="notice">Правила: обычные ходы, взятия, рокировка, взятие на проходе и превращение пешки в ферзя.</div>';
- html+=renderEnd(s);$('gameArea').innerHTML=html;
+  const board=s.board||[],legal=s.legal_moves||[],me=roomState.you,myTurn=s.turn===me&&!roomState.finished;
+  if(!myTurn)selectedChessCell=null;
+  const side=s.color_by_player?.[me]==='w'?'белыми':'чёрными';
+  const current=(roomState.players||[]).find(p=>p.id===s.turn);
+  const glyph={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙',k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+  const memory=EXTRA_GAME_ANIMATION_MEMORY.chess;
+  const moveKey=s.last_move?JSON.stringify([s.last_move,board]):'';
+  let moveAnimation=null;
+  if(memory.roomId!==roomId){
+    memory.roomId=roomId;
+    memory.moveKey=moveKey;
+    memory.board=board.map(row=>Array.isArray(row)?row.slice():[]);
+  }else if(moveKey&&moveKey!==memory.moveKey&&s.last_move?.from&&s.last_move?.to){
+    const from=s.last_move.from,to=s.last_move.to;
+    const source=$('gameArea').querySelector('.chess-square[data-chess-pos="'+from[0]+'-'+from[1]+'"]');
+    moveAnimation={
+      from:from.slice(),
+      to:to.slice(),
+      sourceRect:source?source.getBoundingClientRect():null,
+      captured:!!memory.board?.[to[0]]?.[to[1]]
+    };
+  }
+  let html='<div class="notice '+(s.check?'chess-check-notice':'')+'">'+(roomState.finished?'Партия завершена.':myTurn?'Твой ход. Ты играешь '+side+'.':'Ходит '+escapeHtml(current?.name||'соперник')+'.')+(s.check?' Шах!':'')+'</div><div class="classic-board chess-board" role="grid" aria-label="Шахматная доска">';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=board[r]?.[c],light=(r+c)%2===0;
+    const selected=selectedChessCell&&selectedChessCell[0]===r&&selectedChessCell[1]===c;
+    const target=selectedChessCell&&legal.some(m=>m.from[0]===selectedChessCell[0]&&m.from[1]===selectedChessCell[1]&&m.to[0]===r&&m.to[1]===c);
+    const last=s.last_move&&(s.last_move.from[0]===r&&s.last_move.from[1]===c||s.last_move.to[0]===r&&s.last_move.to[1]===c);
+    const movingFrom=moveAnimation&&moveAnimation.from[0]===r&&moveAnimation.from[1]===c;
+    const movingTo=moveAnimation&&moveAnimation.to[0]===r&&moveAnimation.to[1]===c;
+    const captureClass=movingTo&&moveAnimation.captured?' chess-capture-target':'';
+    html+='<button type="button" class="classic-square chess-square '+(light?'light':'dark')+(selected?' selected':'')+(target?' legal-target':'')+(last?' last-move':'')+(movingFrom?' chess-move-source':'')+(movingTo?' chess-move-target':'')+captureClass+'" data-chess-pos="'+r+'-'+c+'" onclick="chessCell('+r+','+c+')" '+(!myTurn?'disabled':'')+' aria-label="Клетка '+String.fromCharCode(97+c)+(8-r)+'">'+(p?'<span class="chess-piece '+(p===p.toUpperCase()?'white':'black')+'">'+glyph[p]+'</span>':'')+'</button>';
+  }
+  html+='</div><div class="notice">Правила: обычные ходы, взятия, рокировка, взятие на проходе и превращение пешки в ферзя.</div>';
+  html+=renderEnd(s);
+  $('gameArea').innerHTML=html;
+  if(moveAnimation?.sourceRect){
+    const selector='.chess-square[data-chess-pos="'+moveAnimation.to[0]+'-'+moveAnimation.to[1]+'"]';
+    const targetSquare=$('gameArea').querySelector(selector);
+    const movingPiece=targetSquare?.querySelector('.chess-piece');
+    const targetRect=targetSquare?targetSquare.getBoundingClientRect():null;
+    if(movingPiece&&targetRect){
+      const dx=moveAnimation.sourceRect.left-targetRect.left;
+      const dy=moveAnimation.sourceRect.top-targetRect.top;
+      if(typeof movingPiece.animate==='function'&&(Math.abs(dx)+Math.abs(dy)>1)){
+        movingPiece.animate(
+          [{transform:'translate('+dx+'px,'+dy+'px) scale(.82)',opacity:.78},{transform:'translate(0,0) scale(1)',opacity:1}],
+          {duration:310,easing:'cubic-bezier(.2,.8,.2,1)'}
+        );
+      }else movingPiece.classList.add('chess-piece-arrive');
+    }
+  }
+  memory.moveKey=moveKey;
+  memory.board=board.map(row=>Array.isArray(row)?row.slice():[]);
 }
 function checkersCell(row,col){
  const s=roomState?.state||{},board=s.board||[];
@@ -3054,21 +3140,34 @@ function dominoPlaySide(side){
  action({action:'domino_play',index,side});
 }
 function renderDominoes(s){
- const players=roomState.players||[],order=s.order||players.map(p=>p.id),hand=s.my_hand||[],board=s.board||[];
- const myTurn=s.turn===roomState.you&&!roomState.finished;
- if(!myTurn)selectedDominoIndex=null;
- const current=players.find(p=>p.id===s.turn),canPlay=hand.some(tile=>dominoCanPlace(tile,s));
- const counts=order.map((id,i)=>'<span class="score-chip">'+escapeHtml(players.find(p=>p.id===id)?.name||'Игрок '+(i+1))+': <b>'+(s.hand_counts?.[id]??0)+'</b></span>').join('');
- const tileHtml=(tile,idx,disabled)=>'<button type="button" class="domino-tile '+(selectedDominoIndex===idx?'selected':'')+'" onclick="dominoSelect('+idx+')" '+(disabled?'disabled':'')+'><span>'+tile[0]+'</span><i></i><span>'+tile[1]+'</span></button>';
- let html='<div class="notice">'+(roomState.finished?'Партия завершена.':myTurn?'Твой ход. Выложи подходящую костяшку.':'Ходит '+escapeHtml(current?.name||'соперник')+'.')+'</div><div class="scoreboard">'+counts+'</div>';
- html+='<div class="domino-area"><div class="domino-caption">Цепочка на столе · осталось в базаре: '+(s.draw_count||0)+'</div><div class="domino-chain">'+(board.length?board.map(tile=>'<div class="domino-tile played"><span>'+tile[0]+'</span><i></i><span>'+tile[1]+'</span></div>').join(''):'<span class="muted">Первый игрок выкладывает старший дубль.</span>')+'</div></div>';
- html+='<div class="notice">Твоя рука · '+hand.length+' костяшек</div><div class="domino-hand">'+hand.map((tile,idx)=>tileHtml(tile,idx,!myTurn||!dominoCanPlace(tile,s))).join('')+'</div>';
- if(selectedDominoIndex!==null)html+='<div class="choices"><button class="secondary" onclick="dominoPlaySide(\'left\')">Положить слева</button><button class="primary" onclick="dominoPlaySide(\'right\')">Положить справа</button><button class="ghost" onclick="selectedDominoIndex=null;renderDominoes(roomState.state)">Отмена</button></div>';
- if(myTurn&&!canPlay&&s.draw_count>0)html+='<div class="choices"><button class="primary" onclick="action({action:\'domino_draw\'})">Взять костяшку</button></div>';
- if(myTurn&&!canPlay&&s.draw_count===0)html+='<div class="choices"><button class="secondary" onclick="action({action:\'domino_pass\'})">Пас</button></div>';
- html+=renderEnd(s);$('gameArea').innerHTML=html;
+  const players=roomState.players||[],order=s.order||players.map(p=>p.id),hand=s.my_hand||[],board=s.board||[];
+  const myTurn=s.turn===roomState.you&&!roomState.finished;
+  if(!myTurn)selectedDominoIndex=null;
+  const current=players.find(p=>p.id===s.turn),canPlay=hand.some(tile=>dominoCanPlace(tile,s));
+  const counts=order.map((id,i)=>'<span class="score-chip">'+escapeHtml(players.find(p=>p.id===id)?.name||'Игрок '+(i+1))+': <b>'+(s.hand_counts?.[id]??0)+'</b></span>').join('');
+  const memory=EXTRA_GAME_ANIMATION_MEMORY.domino;
+  const moveKey=s.last_move?JSON.stringify([s.last_move,board.length]):'';
+  let animatedTileIndex=-1,animatedSide='right';
+  if(memory.roomId!==roomId){
+    memory.roomId=roomId;
+    memory.moveKey=moveKey;
+    memory.board=board.map(tile=>Array.isArray(tile)?tile.slice():tile);
+  }else if(board.length>memory.board.length&&moveKey&&moveKey!==memory.moveKey){
+    animatedSide=s.last_move?.side==='left'?'left':'right';
+    animatedTileIndex=animatedSide==='left'?0:board.length-1;
+  }
+  memory.moveKey=moveKey;
+  memory.board=board.map(tile=>Array.isArray(tile)?tile.slice():tile);
+  const tileHtml=(tile,idx,disabled)=>'<button type="button" class="domino-tile '+(selectedDominoIndex===idx?'selected':'')+'" onclick="dominoSelect('+idx+')" '+(disabled?'disabled':'')+'><span>'+tile[0]+'</span><i></i><span>'+tile[1]+'</span></button>';
+  let html='<div class="notice">'+(roomState.finished?'Партия завершена.':myTurn?'Твой ход. Выложи подходящую костяшку.':'Ходит '+escapeHtml(current?.name||'соперник')+'.')+'</div><div class="scoreboard">'+counts+'</div>';
+  html+='<div class="domino-area"><div class="domino-caption">Цепочка на столе · осталось в базаре: '+(s.draw_count||0)+'</div><div class="domino-chain">'+(board.length?board.map((tile,index)=>'<div class="domino-tile played '+(index===animatedTileIndex?'domino-enter-'+animatedSide:'')+'"><span>'+tile[0]+'</span><i></i><span>'+tile[1]+'</span></div>').join(''):'<span class="muted">Первый игрок выкладывает старший дубль.</span>')+'</div></div>';
+  html+='<div class="notice">Твоя рука · '+hand.length+' костяшек</div><div class="domino-hand">'+hand.map((tile,idx)=>tileHtml(tile,idx,!myTurn||!dominoCanPlace(tile,s))).join('')+'</div>';
+  if(selectedDominoIndex!==null)html+='<div class="choices"><button class="secondary" onclick="dominoPlaySide(\'left\')">Положить слева</button><button class="primary" onclick="dominoPlaySide(\'right\')">Положить справа</button><button class="ghost" onclick="selectedDominoIndex=null;renderDominoes(roomState.state)">Отмена</button></div>';
+  if(myTurn&&!canPlay&&s.draw_count>0)html+='<div class="choices"><button class="primary" onclick="action({action:\'domino_draw\'})">Взять костяшку</button></div>';
+  if(myTurn&&!canPlay&&s.draw_count===0)html+='<div class="choices"><button class="secondary" onclick="action({action:\'domino_pass\'})">Пас</button></div>';
+  html+=renderEnd(s);
+  $('gameArea').innerHTML=html;
 }
-
 function renderMonopoly(state){
   latestMonopolyState=state;
   const players=Array.isArray(roomState.players)?roomState.players:[];
@@ -3185,19 +3284,35 @@ function renderMonopoly(state){
 function renderFour(s){
   const board=s.board||Array.from({length:6},()=>Array(7).fill(null));
   const isTurn=s.turn===roomState.you;
-  let html=`<div class="notice">${roomState.finished?'Партия завершена.':(isTurn?'Твой ход — выбери столбец.':'Ход соперника.')}</div>`;
+  const memory=EXTRA_GAME_ANIMATION_MEMORY.four;
+  let droppedCell=null;
+  if(memory.roomId!==roomId){
+    memory.roomId=roomId;
+    memory.board=board.map(row=>row.slice());
+  }else{
+    for(let r=0;r<6;r++)for(let c=0;c<7;c++){
+      if((memory.board[r]?.[c]===null||memory.board[r]?.[c]===undefined)&&board[r]?.[c]!==null&&board[r]?.[c]!==undefined)droppedCell=r+","+c;
+    }
+    memory.board=board.map(row=>row.slice());
+  }
+  const winningCells=roomState.finished?findFourWinningCells(board):new Set();
+  let html='<div class="notice">'+(roomState.finished?'Партия завершена.':(isTurn?'Твой ход — выбери столбец.':'Ход соперника.'))+'</div>';
   html+='<div class="four-columns">';
   for(let c=0;c<7;c++){
     const full=board[0][c]!==null;
-    html+=`<button class="four-drop" onclick="action({action:'four_drop',column:${c}})" ${(!isTurn||full||roomState.finished)?'disabled':''}>▼</button>`;
+    html+='<button class="four-drop" onclick="action({action:\'four_drop\',column:'+c+'})" '+(!isTurn||full||roomState.finished?'disabled':'')+'>▼</button>';
   }
-  html+='</div><div class="four-grid">';
+  html+='</div><div class="four-grid '+(roomState.finished?'four-grid-finished':'')+'">';
   for(let r=0;r<6;r++)for(let c=0;c<7;c++){
-    const v=board[r][c];
-    html+=`<div class="four-cell" style="display:grid;place-items:center;background:${v===0?'#d84e5c':v===1?'#e7b949':'#0b1220'}">${v===0?'🔴':v===1?'🟡':''}</div>`;
+    const v=board[r][c],key=r+","+c;
+    const dropped=key===droppedCell;
+    const winner=winningCells.has(key);
+    const piece=v===0?'<span class="four-disc red '+(dropped?'just-dropped':'')+'">🔴</span>':v===1?'<span class="four-disc yellow '+(dropped?'just-dropped':'')+'">🟡</span>':'';
+    html+='<div class="four-cell '+(winner?'four-winner-cell':'')+'" style="display:grid;place-items:center;background:'+(v===0?'#d84e5c':v===1?'#e7b949':'#0b1220')+'">'+piece+'</div>';
   }
   html+='</div><div class="notice">Первый игрок — красные фишки. Второй — жёлтые.</div>';
-  html+=renderEnd(s);$('gameArea').innerHTML=html;
+  html+=renderEnd(s);
+  $('gameArea').innerHTML=html;
 }
 function setBattleshipOrientation(value){
   battleshipOrientation=value==='vertical'?'vertical':'horizontal';
@@ -3245,8 +3360,19 @@ function renderBattleship(s){
     html+=`<button class="primary" onclick="battleshipReady()" ${ready||placements.length!==3?'disabled':''}>✓ Готов к бою</button></div><div class="party-roster">${status}</div></div>`;
     $('gameArea').innerHTML=html;return;
   }
+  const seaMemory=EXTRA_GAME_ANIMATION_MEMORY.sea;
+  const attackEntries=s.my_attacks||[],incomingEntries=s.my_incoming||[];
+  const newAttackCells=new Set(),newIncomingCells=new Set();
+  if(seaMemory.roomId!==roomId){
+    seaMemory.roomId=roomId;
+    seaMemory.attacks=new Set(attackEntries.map(item=>Number(item.index)));
+    seaMemory.incoming=new Set(incomingEntries.map(item=>Number(item.index)));
+  }else{
+    attackEntries.forEach(item=>{const index=Number(item.index);if(!seaMemory.attacks.has(index))newAttackCells.add(index);seaMemory.attacks.add(index);});
+    incomingEntries.forEach(item=>{const index=Number(item.index);if(!seaMemory.incoming.has(index))newIncomingCells.add(index);seaMemory.incoming.add(index);});
+  }
   const ships=new Set(s.my_ships||[]);
-  const incoming=Object.fromEntries((s.my_incoming||[]).map(x=>[x.index,x.hit?'hit':'miss']));
+  const incoming=Object.fromEntries(incomingEntries.map(x=>[x.index,x.hit?'hit':'miss']));
   const attacks=Object.fromEntries((s.my_attacks||[]).map(x=>[x.index,x.hit?'hit':'miss']));
   const myTurn=!!s.my_turn&&!finished;
   const hitsDone=(s.my_attacks||[]).filter(x=>x.hit).length;
@@ -3257,20 +3383,22 @@ function renderBattleship(s){
   html+='<div class="sea-battle-layout"><section class="sea-board-card"><div class="sea-board-top"><h3>🛡️ Твоя акватория</h3><span class="sea-board-tag">ОБОРОНА</span></div><div class="sea-grid">';
   for(let i=0;i<25;i++){
     const state=incoming[i]|| (ships.has(i)?'ship':'water');
+    const recent=newIncomingCells.has(i);
     const mark=state==='hit'
-      ? '<span class="sea-hit-stack"><span class="sea-ship-under">🚢</span><b>💥</b></span>'
+      ? '<span class="'+(recent?'sea-hit-burst':'sea-hit-mark')+'"><span class="sea-ship-under">🚢</span><b>💥</b></span>'
       : state==='miss' ? '<span class="sea-miss-mark">•</span>'
       : state==='ship' ? '<span class="sea-cell-mark">🚢</span>' : '';
     const title=state==='hit'?'Попадание по твоему кораблю':state==='miss'?'Соперник промахнулся':state==='ship'?'Твой корабль':'Море';
-    html+=`<button class="sea-cell ${state}" disabled title="${title}">${mark}</button>`;
+    html+=`<button class="sea-cell ${state} ${recent?'sea-shot-impact':''}" disabled title="${title}">${mark}</button>`;
   }
   html+='</div><div class="sea-board-foot"><span>Попадания по тебе: '+hitsReceived+'/6</span></div></section>';
   html+='<section class="sea-board-card"><div class="sea-board-top"><h3>🎯 Поле соперника</h3><span class="sea-board-tag">АТАКА</span></div><div class="sea-grid">';
   for(let i=0;i<25;i++){
     const state=attacks[i]||'target';
-    const mark=state==='hit' ? '<span class="sea-hit-burst">💥</span>' : state==='miss' ? '<span class="sea-miss-mark">•</span>' : '';
+    const recent=newAttackCells.has(i);
+    const mark=state==='hit' ? '<span class="'+(recent?'sea-hit-burst':'sea-hit-mark')+'">💥</span>' : state==='miss' ? '<span class="sea-miss-mark">•</span>' : '';
     const title=state==='hit'?'Попадание':state==='miss'?'Промах':`Выстрелить: ряд ${Math.floor(i/5)+1}, столбец ${i%5+1}`;
-    html+=`<button class="sea-cell ${state}" onclick="action({action:'fire',index:${i}})" ${(!myTurn||state!=='target'||finished)?'disabled':''} title="${title}">${mark}</button>`;
+    html+=`<button class="sea-cell ${state} ${recent?'sea-shot-impact':''}" onclick="action({action:'fire',index:${i}})" ${(!myTurn||state!=='target'||finished)?'disabled':''} title="${title}">${mark}</button>`;
   }
   html+='</div><div class="sea-board-foot"><span>Твои попадания: '+hitsDone+'/6</span></div></section></div>';
   html+='<div class="sea-legend"><span>🚢 Твой корабль</span><span>💥 Попадание</span><span>• Промах</span><span>🌊 Неизвестная клетка</span></div>';
@@ -3320,14 +3448,14 @@ function renderColorWheel(s){
   const animate=s.phase==='reveal'&&lastColorWheelAnimationKey!==roundKey;
   if(animate)lastColorWheelAnimationKey=roundKey;
   const slot=Number.isFinite(Number(s.result_slot))?Number(s.result_slot):0;
-  const wheel=`<div class="color-wheel-wrap">${partyWheelSvg(slot,animate)}<div class="color-wheel-hint">Секторы 0–12 · UGRAX Games</div></div>`;
+  const wheel=`<div class="color-wheel-wrap ${animate?'color-wheel-reveal':''}">${partyWheelSvg(slot,animate)}<div class="color-wheel-hint">Секторы 0–12 · UGRAX Games</div></div>`;
   const gridColors=PARTY_WHEEL_COLORS;
   const numberGrid='<div class="color-wheel-board">'+gridColors.map((c,i)=>`<button class="color-sector-choice ${c}" ${s.my_pick?'disabled':''} onclick="action({action:'color_pick_number',number:${i}})" title="Выбрать сектор ${i}">${i}</button>`).join('')+'</div>';
   if(s.phase==='reveal'){
     const myReward=awardColorWheelRound(s);
     const color=s.result_color||'black';
     const resultText=`Сектор ${slot} · ${emojis[color]} ${names[color]}`;
-    let html=scoreHtml+`<div class="mini-stat"><span>Раунд ${s.round||1}/10</span><span>Твои общие очки: ${profilePoints.toLocaleString('ru-RU')}</span></div><div class="color-game-felt">${wheel}<div class="color-wheel-result ${color}">${resultText}</div><div class="notice">За правильный цвет начисляется +2 очка, за точный сектор вместе с цветом — +3 очка. За ошибку очки не снимаются.</div><div class="party-roster">${(roomState.players||[]).map(p=>{const pick=(s.round_picks||{})[p.id];let label='—';let reward=0;if(pick&&typeof pick==='object'){label=pick.kind==='number'?`№ ${pick.value} · ${emojis[PARTY_WHEEL_COLORS[Number(pick.value)] ]||''}`:((emojis[pick.value]||'')+' '+(names[pick.value]||''));if(pick.kind==='number'&&Number(pick.value)===slot)reward=3;else if(pick.kind==='color'&&pick.value===color)reward=2;}return `<span class="score-chip">${escapeHtml(p.name)}: ${escapeHtml(label)} ${reward?'✓ +'+reward+' очк.':'— 0'}</span>`}).join('')}</div>${myReward?`<div class="notice">Тебе начислено +${myReward} очка. Всего: ${profilePoints.toLocaleString('ru-RU')}.</div>`:''}</div>`;
+    let html=scoreHtml+`<div class="mini-stat"><span>Раунд ${s.round||1}/10</span><span>Твои общие очки: ${profilePoints.toLocaleString('ru-RU')}</span></div><div class="color-game-felt">${wheel}<div class="color-wheel-result ${color} color-wheel-result-pop">${resultText}</div><div class="notice">За правильный цвет начисляется +2 очка, за точный сектор вместе с цветом — +3 очка. За ошибку очки не снимаются.</div><div class="party-roster">${(roomState.players||[]).map(p=>{const pick=(s.round_picks||{})[p.id];let label='—';let reward=0;if(pick&&typeof pick==='object'){label=pick.kind==='number'?`№ ${pick.value} · ${emojis[PARTY_WHEEL_COLORS[Number(pick.value)] ]||''}`:((emojis[pick.value]||'')+' '+(names[pick.value]||''));if(pick.kind==='number'&&Number(pick.value)===slot)reward=3;else if(pick.kind==='color'&&pick.value===color)reward=2;}return `<span class="score-chip">${escapeHtml(p.name)}: ${escapeHtml(label)} ${reward?'✓ +'+reward+' очк.':'— 0'}</span>`}).join('')}</div>${myReward?`<div class="notice">Тебе начислено +${myReward} очка. Всего: ${profilePoints.toLocaleString('ru-RU')}.</div>`:''}</div>`;
     if(roomState.finished)html+=renderEnd(s);
     else if(roomState.you===roomState.host)html+=`<div class="choices"><button class="primary" onclick="action({action:'color_next'})">Следующий раунд →</button></div>`;
     else html+='<div class="notice">Ждём ведущего — он запустит следующий раунд.</div>';
@@ -5291,6 +5419,50 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 }
 @media(prefers-reduced-motion:reduce){
   .mafia-game-scene *, .mafia-game-scene *:before, .mafia-game-scene *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+</style>
+
+<style id="ugrax-extra-game-animations">
+/* Six-game animation polish: effects only; server rules and turn flow stay unchanged. */
+.sea-cell{position:relative;overflow:hidden}
+.sea-cell.sea-shot-impact:after{content:"";position:absolute;inset:13%;border:2px solid rgba(218,241,255,.92);border-radius:50%;pointer-events:none;animation:sea-shot-ripple .62s cubic-bezier(.15,.7,.25,1) both}
+.sea-cell.hit.sea-shot-impact:after{border-color:#ffb1bb;box-shadow:0 0 15px #ff647b99}
+.sea-hit-mark{display:grid;place-items:center;width:100%;height:100%;font-size:clamp(20px,3.8vw,28px);filter:drop-shadow(0 2px 3px #000b)}
+.sea-hit-mark .sea-ship-under,.sea-hit-burst .sea-ship-under{grid-area:1/1}
+@keyframes sea-shot-ripple{0%{opacity:.9;transform:scale(.18)}75%{opacity:.55}100%{opacity:0;transform:scale(1.5)}}
+.ludo-square.ludo-path-step:after{content:"";position:absolute;z-index:2;inset:19%;border:2px solid #fff;border-radius:50%;box-shadow:0 0 13px #fff9;pointer-events:none;opacity:0;animation:ludo-path-pulse .34s ease var(--path-delay,0ms) both}
+@keyframes ludo-path-pulse{0%{opacity:0;transform:scale(.35)}35%{opacity:.95;transform:scale(1.12)}100%{opacity:0;transform:scale(1.5)}}
+.chess-square{overflow:hidden}
+.chess-square.chess-move-source{box-shadow:inset 0 0 0 3px #ffffff55}
+.chess-square.chess-move-target{box-shadow:inset 0 0 0 3px #ffffffaa,0 0 12px #fff4}
+.chess-square.chess-capture-target{animation:chess-capture-flash .5s ease both}
+.chess-piece-arrive{animation:chess-piece-arrive .34s cubic-bezier(.2,.8,.2,1) both}
+.chess-check-notice{border-color:#d8d8d8;background:linear-gradient(100deg,#343434,#171717);color:#fff;animation:chess-check-pulse .8s ease 2}
+@keyframes chess-piece-arrive{0%{opacity:.35;transform:scale(.72)}70%{opacity:1;transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes chess-capture-flash{0%{box-shadow:inset 0 0 0 0 #fff0}45%{box-shadow:inset 0 0 0 4px #fff9,0 0 18px #fff8}100%{box-shadow:inset 0 0 0 2px #fff5}}
+@keyframes chess-check-pulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.42)}}
+.four-cell{position:relative;overflow:hidden}
+.four-disc{display:grid;place-items:center;width:86%;height:86%;font-size:clamp(18px,3vw,27px);line-height:1;filter:drop-shadow(0 2px 3px #0008)}
+.four-disc.just-dropped{animation:four-disc-drop .54s cubic-bezier(.2,.8,.2,1) both}
+.four-winner-cell{position:relative;z-index:1;animation:four-winner-flash .62s ease-in-out 3}
+.four-grid-finished{box-shadow:0 0 0 2px #ffffff35,0 10px 24px #0005}
+@keyframes four-disc-drop{0%{opacity:0;transform:translateY(-340%) scale(.72);filter:brightness(1.55)}65%{opacity:1;transform:translateY(10%) scale(1.08)}82%{transform:translateY(-4%) scale(.98)}100%{opacity:1;transform:translateY(0) scale(1);filter:none}}
+@keyframes four-winner-flash{0%,100%{filter:brightness(1)}50%{filter:brightness(1.65);box-shadow:inset 0 0 0 3px #fff,0 0 15px #fff8}}
+.domino-chain{perspective:700px}
+.domino-tile.played.domino-enter-left{transform-origin:left center;animation:domino-enter-left .44s cubic-bezier(.2,.8,.2,1) both}
+.domino-tile.played.domino-enter-right{transform-origin:right center;animation:domino-enter-right .44s cubic-bezier(.2,.8,.2,1) both}
+@keyframes domino-enter-left{0%{opacity:0;transform:translateX(-28px) rotateY(-28deg) scale(.86)}70%{opacity:1;transform:translateX(3px) rotateY(5deg) scale(1.03)}100%{opacity:1;transform:translateX(0) rotateY(0) scale(1)}}
+@keyframes domino-enter-right{0%{opacity:0;transform:translateX(28px) rotateY(28deg) scale(.86)}70%{opacity:1;transform:translateX(-3px) rotateY(-5deg) scale(1.03)}100%{opacity:1;transform:translateX(0) rotateY(0) scale(1)}}
+.color-wheel-reveal .color-wheel-pointer{transform-origin:50% 0;animation:color-pointer-tick 4.1s cubic-bezier(.1,.72,.1,1) both}
+.color-wheel-result-pop{animation:color-result-arrive .58s cubic-bezier(.2,.8,.2,1) 3.75s both}
+.color-wheel-reveal .color-wheel-hint{animation:color-hint-fade .4s ease both}
+@keyframes color-pointer-tick{0%,10%,20%,30%,40%,50%,60%,70%,80%,90%{transform:translateX(-50%) rotate(0)}12%,22%,32%,42%,52%,62%,72%,82%,92%{transform:translateX(-50%) rotate(7deg)}100%{transform:translateX(-50%) rotate(0)}}
+@keyframes color-result-arrive{0%{opacity:0;transform:translateY(13px) scale(.95);filter:blur(4px)}70%{opacity:1;transform:translateY(-2px) scale(1.025);filter:none}100%{opacity:1;transform:translateY(0) scale(1);filter:none}}
+@keyframes color-hint-fade{0%{opacity:.4;transform:translateY(5px)}100%{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+  .sea-shot-impact:after,.ludo-path-step:after,.chess-piece-arrive,.chess-capture-target,.chess-check-notice,
+  .four-disc.just-dropped,.four-winner-cell,.domino-tile.domino-enter-left,.domino-tile.domino-enter-right,
+  .color-wheel-reveal .color-wheel-pointer,.color-wheel-result-pop,.color-wheel-reveal .color-wheel-hint{animation:none!important;transition:none!important}
 }
 </style>
 </body>
