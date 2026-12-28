@@ -714,7 +714,14 @@ SPY_LOCATIONS = [
 ]
 
 ANIMAL_NAMES_DATA = json.loads((BASE_DIR / "animal_names_ru.json").read_text(encoding="utf-8"))
-ANIMALS = ANIMAL_NAMES_DATA["animals"]
+ANIMALS = list(ANIMAL_NAMES_DATA.get("animals") or [])
+if len(ANIMALS) < 2:
+    ANIMALS = [
+        "🐶 Собака", "🐱 Кошка", "🐻 Медведь", "🦊 Лиса", "🐺 Волк",
+        "🐰 Кролик", "🐴 Лошадь", "🐮 Корова", "🐷 Свинья", "🐸 Лягушка",
+        "🦁 Лев", "🐯 Тигр", "🐘 Слон", "🦒 Жираф", "🐼 Панда",
+        "🐧 Пингвин", "🦉 Сова", "🦅 Орёл", "🐬 Дельфин", "🦈 Акула",
+    ]
 
 MAGIC_ANSWERS = [
     "Да", "Нет", "Может быть", "Скорее да", "Скорее нет",
@@ -825,8 +832,8 @@ def _initial_game_state(game):
     if game == "coin":
         return {"picks": {}, "result": None}
     if game == "animal":
-        # Every round shows a fresh random sample of exactly 20 names from the full catalogue.
-        animals = secrets.SystemRandom().sample(ANIMALS, 20)
+        # Use up to 20 names; the fallback above protects game switching if the file is incomplete.
+        animals = secrets.SystemRandom().sample(ANIMALS, min(20, len(ANIMALS)))
         return {
             "animals": animals,
             "remaining": list(range(20)),
@@ -3089,6 +3096,7 @@ async def _handle_room_action(room, player_id, action, data):
                         "color": str(raw.get("color", "#111111")),
                         "width": max(0.001, min(0.05, float(raw.get("width", 0.007)))),
                         "opacity": max(0.08, min(1.0, float(raw.get("opacity", 1.0)))),
+                        "erase": bool(raw.get("erase", False)),
                         "group": str(raw.get("group", ""))[:48],
                     }
                 except (TypeError, ValueError):
@@ -3896,6 +3904,19 @@ async def games_websocket(request):
                 room = ROOMS[current_room]
                 lock = ROOM_LOCKS[current_room]
                 async with lock:
+                    player = _player(room, current_player)
+                    if player is None or player.get("ws") is not ws:
+                        await ws.close(code=4001, message=b"Connection replaced")
+                        break
+                    request_id = str(data.get("request_id", "")).strip()[:80]
+                    if request_id:
+                        recent_ids = player.setdefault("recent_action_ids", [])
+                        if request_id in recent_ids:
+                            _schedule_send(ws, {"type": "action_ack", "request_id": request_id})
+                            _schedule_send(ws, _safe_state(room, current_player))
+                            continue
+                        recent_ids.append(request_id)
+                        del recent_ids[:-256]
                     try:
                         outcome = await _handle_room_action(room, current_player, action, data)
                         croc_visible_before_ai = None
@@ -3974,8 +3995,12 @@ async def games_websocket(request):
                         )
                         await _send(ws, {
                             "type": "error",
-                            "message": "Не удалось выполнить действие. Соединение сохранено — попробуй ещё раз.",
+                            "message": "Не удалось выполнить действие. Состояние игры синхронизировано — попробуй ещё раз.",
                         })
+                        await _send(ws, _safe_state(room, current_player))
+                    finally:
+                        if request_id:
+                            _schedule_send(ws, {"type": "action_ack", "request_id": request_id})
         elif msg.type == WSMsgType.ERROR:
             break
 
