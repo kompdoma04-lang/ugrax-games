@@ -11,6 +11,12 @@ from aiohttp import WSMsgType, web
 from detective3d import setup_detective3d
 from hide_seek import setup_hide_seek
 from monopoly_engine import create_state as _create_monopoly_state, handle_action as _handle_monopoly_action
+from classic_games_engine import (
+    CLASSIC_GAMES, DUEL_GAMES, GAME_CAPACITIES as CLASSIC_GAME_CAPACITIES,
+    create_state as _create_classic_state,
+    handle_action as _handle_classic_action,
+    safe_state as _classic_safe_state,
+)
 from ludo_engine import (
     LudoRuleError,
     create_state as _create_ludo_state,
@@ -32,7 +38,7 @@ MAX_PLAYERS = 2
 PARTY_MAX_PLAYERS = 8
 PARTY_GAMES = {"mafia"}
 THREE_PLAYER_GAMES = {"colorwheel", "blackwhite"}
-LUDO_GAMES = set()  # Ludo has been replaced in the catalogue.
+LUDO_GAMES = {"ludo"}
 MONOPOLY_GAMES = {"monopoly"}
 MONOPOLY_MAX_PLAYERS = 6
 COLLAB_GAMES = {"canvas"}
@@ -68,7 +74,7 @@ SKRIBBL_WORDS = [
     "трактор", "лодка", "воздушный змей", "лифт", "эскалатор",
     "мяч", "ракетка", "медаль", "кубок", "свисток",
 ]
-TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "memory", "four", "battleship", "territory"}
+TWO_PLAYER_GAMES = {"ttt", "rps", "dice", "coin", "animal", "memory", "four", "battleship", "territory", "chess", "checkers"}
 
 CROCODILE_WORDS = [
     "самолёт", "подводная лодка", "пингвин", "микрофон", "велосипед",
@@ -151,7 +157,7 @@ def _new_id(length=7):
 
 def _initial_game_state(game):
     """Return a clean state for a new round without replacing the party."""
-    if game in LOBBY_GAMES:
+    if game in LOBBY_GAMES or game in CLASSIC_GAMES:
         return {"phase": "lobby"}
     if game in SKRIBBL_GAMES:
         return {
@@ -246,6 +252,7 @@ def _new_room(game):
             SKRIBBL_DEFAULT_SETTINGS["players"] if game in SKRIBBL_GAMES
             else PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES)
             else MONOPOLY_MAX_PLAYERS if game in MONOPOLY_GAMES
+            else CLASSIC_GAME_CAPACITIES.get(game, MAX_PLAYERS) if game in CLASSIC_GAMES
             else 4 if game in LUDO_GAMES else (3 if game in THREE_PLAYER_GAMES else MAX_PLAYERS)
         ),
         "started": False,
@@ -262,7 +269,7 @@ def _new_room(game):
 
 def _switch_room_game(room, game):
     """Restart the current room as another game without changing its players or invite code."""
-    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | MONOPOLY_GAMES | COLLAB_GAMES | LOBBY_GAMES | SKRIBBL_GAMES
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | CLASSIC_GAMES | MONOPOLY_GAMES | COLLAB_GAMES | LOBBY_GAMES | SKRIBBL_GAMES
     if game not in allowed:
         return "Неизвестная игра."
     if room.get("ai_mode"):
@@ -279,6 +286,7 @@ def _switch_room_game(room, game):
         SKRIBBL_DEFAULT_SETTINGS["players"] if game in SKRIBBL_GAMES
         else PARTY_MAX_PLAYERS if game in (PARTY_GAMES | COLLAB_GAMES | LOBBY_GAMES)
         else MONOPOLY_MAX_PLAYERS if game in MONOPOLY_GAMES
+        else CLASSIC_GAME_CAPACITIES.get(game, MAX_PLAYERS) if game in CLASSIC_GAMES
         else 4 if game in LUDO_GAMES
         else 3 if game in THREE_PLAYER_GAMES
         else MAX_PLAYERS
@@ -304,7 +312,9 @@ def _switch_room_game(room, game):
     if game in COLLAB_GAMES:
         room["started"] = True
     elif game in TWO_PLAYER_GAMES and len(room["players"]) == 2:
-        if game == "territory":
+        if game in DUEL_GAMES:
+            _start_classic(room)
+        elif game == "territory":
             _start_territory(room)
             _ensure_territory_loop(room["id"])
         elif game == "memory":
@@ -336,6 +346,8 @@ def _player(room, player_id):
 def _safe_state(room, player_id):
     state = dict(room["state"])
     game = room["game"]
+    if game in CLASSIC_GAMES:
+        state = _classic_safe_state(game, room["state"], player_id)
 
     if game == "memory":
         raw = room["state"]
@@ -818,6 +830,20 @@ def _valid_battleship_ship(cells, expected_length):
         return ordered == list(range(ordered[0], ordered[0] + expected_length))
     return False
 
+
+
+def _start_classic(room):
+    """Start a server-authoritative classic game for the current room members."""
+    try:
+        room["state"] = _create_classic_state(
+            room["game"], [player["id"] for player in room["players"]]
+        )
+    except ValueError as error:
+        return str(error)
+    room["started"] = True
+    room["finished"] = False
+    room["rematch_ready"] = []
+    return None
 
 
 def _start_ludo(room):
@@ -1572,7 +1598,7 @@ def _start_monopoly(room):
 
 async def _handle_create(ws, data, name):
     game = str(data.get("game", ""))
-    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | MONOPOLY_GAMES | COLLAB_GAMES | LOBBY_GAMES | SKRIBBL_GAMES
+    allowed = TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | CLASSIC_GAMES | MONOPOLY_GAMES | COLLAB_GAMES | LOBBY_GAMES | SKRIBBL_GAMES
     if game not in allowed:
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
@@ -1687,7 +1713,9 @@ async def _handle_join(ws, data, name):
         room["players"].append({"id": pid, "name": name[:32] or f"Игрок {len(room['players']) + 1}", "ws": ws})
         room["last_active"] = _now()
         if room["game"] in TWO_PLAYER_GAMES and len(room["players"]) == MAX_PLAYERS:
-            if room["game"] == "territory":
+            if room["game"] in DUEL_GAMES:
+                _start_classic(room)
+            elif room["game"] == "territory":
                 _start_territory(room)
                 _ensure_territory_loop(room_id)
             elif room["game"] == "memory":
@@ -1861,6 +1889,8 @@ async def _handle_room_action(room, player_id, action, data):
                 room["started"] = True
             elif room["game"] in MONOPOLY_GAMES:
                 _start_monopoly(room)
+            elif room["game"] in CLASSIC_GAMES:
+                _start_classic(room)
             elif room["game"] == "ludo":
                 _start_ludo(room)
             elif room["game"] == "territory":
@@ -1909,6 +1939,8 @@ async def _handle_room_action(room, player_id, action, data):
         humans = [p for p in room["players"] if not p.get("bot")]
         if room["game"] == "memory" and len(humans) < 2:
             return "Для игры «Память» нужен второй игрок. Пригласи друга по ссылке."
+        if room["game"] in (CLASSIC_GAMES | LUDO_GAMES) and len(humans) < 2:
+            return "Для этой игры нужно минимум 2 игрока. Пригласи друга по ссылке."
         if room["game"] in MONOPOLY_GAMES and len(humans) < 2:
             return "Для «Монополии» нужно минимум 2 игрока. Пригласи друга по ссылке."
         solo_bot_counts = {
@@ -1952,6 +1984,10 @@ async def _handle_room_action(room, player_id, action, data):
             room["finished"] = False
         elif game in MONOPOLY_GAMES:
             error = _start_monopoly(room)
+            if error:
+                return error
+        elif game in CLASSIC_GAMES:
+            error = _start_classic(room)
             if error:
                 return error
         elif game == "ludo":
@@ -2200,6 +2236,22 @@ async def _handle_room_action(room, player_id, action, data):
         except LudoRuleError as error:
             return str(error)
 
+
+    if room["game"] in CLASSIC_GAMES:
+        try:
+            outcome = _handle_classic_action(room["game"], state, player_id, action, data)
+        except (ValueError, TypeError, KeyError) as error:
+            return str(error) or "Не удалось выполнить ход."
+        if outcome:
+            if outcome.get("draw"):
+                _set_result(room, draw=True, text=outcome.get("text") or "Ничья!")
+            else:
+                winner_id = outcome.get("winner")
+                winner = _player(room, winner_id) if winner_id else None
+                if winner_id:
+                    _set_result(room, winner_id, text=outcome.get("text") or f"Победил {winner['name'] if winner else 'игрок'}!")
+        room["last_active"] = _now()
+        return None
 
     if room["game"] == "four" and action == "four_drop":
         if state.get("turn") != player_id:
