@@ -37,8 +37,6 @@ def create_state(player_ids: list[str]) -> dict:
     hands = {pid: [] for pid in order}
     for index, card_id in enumerate(deck):
         hands[order[index % len(order)]].append(card_id)
-    for hand in hands.values():
-        hand.sort(key=lambda card_id: (RANK_INDEX[CARD_BY_ID[card_id]["rank"]], SUITS.index(CARD_BY_ID[card_id]["suit"])))
     return {
         "phase": "play", "order": order, "hands": hands,
         "turn": order[0], "required_rank": RANKS[0],
@@ -120,9 +118,6 @@ def handle_action(state: dict, player_id: str, action: str, data: dict):
             if not collected:
                 return "На столе нет карт для проверки."
             state["hands"][taker_id].extend(collected)
-            state["hands"][taker_id].sort(
-                key=lambda card_id: (RANK_INDEX[CARD_BY_ID[card_id]["rank"]], SUITS.index(CARD_BY_ID[card_id]["suit"]))
-            )
             state["last_reveal"] = {
                 "cards": card_details(played_ids), "claimed_rank": claimed_rank,
                 "truthful": truthful, "challenger_id": player_id,
