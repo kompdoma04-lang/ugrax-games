@@ -2753,7 +2753,7 @@ async def _handle_room_action(room, player_id, action, data):
         return None
 
     if room["game"] in (TWO_PLAYER_GAMES | PARTY_GAMES | THREE_PLAYER_GAMES | LUDO_GAMES | CLASSIC_GAMES | MONOPOLY_GAMES | SKRIBBL_GAMES) and action == "start_party":
-        if room["game"] not in {"dominoes", "dots"} and not _claim_host_if_disconnected(room, player_id):
+        if room["game"] not in {"dominoes", "dots", "pizdabol"} and not _claim_host_if_disconnected(room, player_id):
             return "Начать игру может только ведущий комнаты. Текущий ведущий ещё в сети."
         if room["started"]:
             return "Эта игра уже началась."
