@@ -2391,9 +2391,11 @@ function openGame(game){
     currentGame=game;showGamePanel();
     setGameTitle(game);$('gameSubtitle').textContent=labels[game][1];
     $('players').innerHTML='';$('shareArea').innerHTML='';
-    const aiAllowed=!['colorwheel','monopoly','territory','skribbl','checkers','dominoes','ludo','dots','pizdabol'].includes(game);
+    const aiAllowed=!['colorwheel','monopoly','territory','skribbl','checkers','dominoes','ludo','dots'].includes(game);
     const inviteOnlyText=game==='pizdabol'?'Для «Пиздабола» нужно от 2 до 6 игроков.':game==='monopoly'?'Для «Монополии» нужно минимум 2 игрока.':game==='territory'?'Можно начать одному как тренировку или пригласить друга.':game==='colorwheel'?'Для «Цветовой барабана» нужно минимум 2 игрока.':(game==='chess'||game==='checkers')?'Для этой игры нужны 2 игрока.':'Для этой игры нужно от 2 до 4 игроков.';
-    const aiIntro=game==='ttt'
+    const aiIntro=game==='pizdabol'
+      ?'Сыграй против UGRAX ИИ: он будет выкладывать карты, блефовать и проверять твои ходы.'
+      :game==='ttt'
       ?'Сразись с сильным компьютерным соперником. Он всегда выбирает оптимальный ход.'
       :game==='chess'
         ?'Сразись с UGRAX Chess Engine — он просчитывает продолжения и ищет тактические возможности.'
@@ -2784,10 +2786,10 @@ function renderPartyLobby(){
   const soloTtt=count===1&&currentGame==='ttt';
   const equalStart=currentGame==='dominoes'||currentGame==='dots';
   if(currentGame==='pizdabol'){
-    const canStartPizdabol=count>=2&&count<=6;
-    const startLabel=canStartPizdabol?'▶ Начать игру':'Нужен второй игрок';
-    html+='<div class="choices"><button class="primary" '+(canStartPizdabol?'':'disabled title="Пригласи ещё одного игрока"')+' onclick="action({action:\'start_party\'})">'+startLabel+'</button></div>';
-    if(count<2)html+='<div class="notice">Для начала «Пиздабола» нужны минимум 2 игрока. Скопируй ссылку-приглашение и позови друга.</div>';
+    const canStartPizdabol=count===1||(count>=2&&count<=6);
+    const startLabel=count===1?'🤖 Играть с ИИ':(canStartPizdabol?'▶ Начать игру':'Максимум 6 игроков');
+    html+='<div class="choices"><button class="primary" '+(canStartPizdabol?'':'disabled title="В «Пиздаболе» максимум 6 игроков"')+' onclick="action({action:\'start_party\'})">'+startLabel+'</button></div>';
+    if(count===1)html+='<div class="notice">Можешь начать один: к тебе подключится UGRAX ИИ. Или пригласи друзей по ссылке.</div>';
     else if(count>6)html+='<div class="notice">В «Пиздаболе» максимум 6 игроков. Убери лишних участников из комнаты.</div>';
   }else if(manualStart&&(canLead||equalStart)&&canStart&&!memoryNeedsOpponent){
     const startLabel=soloTtt?'🤖 Играть против сильного ИИ':(!isHost&&canTakeHost?'↗ Стать ведущим и начать':'▶ Начать игру');

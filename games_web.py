@@ -33,6 +33,7 @@ from territory_engine import (
     step as _step_territory,
 )
 from pizdabol_engine import (
+    CARD_BY_ID as _PIZDABOL_CARD_BY_ID,
     create_state as _create_pizdabol_state,
     handle_action as _handle_pizdabol_action,
     safe_state as _safe_pizdabol_state,
@@ -974,7 +975,7 @@ def _safe_state(room, player_id):
         state = _classic_safe_state(game, room["state"], player_id)
 
     if game in CARD_GAMES:
-        return _safe_pizdabol_state(room["state"], player_id)
+        state = _safe_pizdabol_state(room["state"], player_id)
 
     if game == "memory":
         raw = room["state"]
@@ -2144,6 +2145,85 @@ def _queue_chess_ai(room_id):
         CHESS_AI_TASKS[room_id] = asyncio.create_task(_run_chess_ai(room_id))
 
 
+def _advance_pizdabol_ai(room, bots, humans, difficulty):
+    """Play Pizdabol turns through the regular server-authoritative rules engine."""
+    state = room["state"]
+    bot_ids = {player["id"] for player in bots}
+    rng = secrets.SystemRandom()
+
+    # Continue after a successful challenge if the bot wins the pile and keeps the turn.
+    for _ in range(3):
+        bot_id = state.get("turn")
+        if bot_id not in bot_ids or room.get("finished"):
+            break
+
+        if state.get("phase") == "play":
+            hand = list(state.get("hands", {}).get(bot_id, []))
+            if not hand:
+                break
+            required_rank = state.get("required_rank", "2")
+            matching = [
+                card_id for card_id in hand
+                if _PIZDABOL_CARD_BY_ID.get(card_id, {}).get("rank") == required_rank
+            ]
+            play_truthfully = bool(matching) and rng.randrange(100) < 84
+            candidates = matching if play_truthfully else [
+                card_id for card_id in hand if card_id not in matching
+            ]
+            if not candidates:
+                candidates = hand
+
+            count = 2 if len(candidates) > 1 and (
+                len(hand) <= 4 or rng.randrange(100) < 25
+            ) else 1
+            card_ids = rng.sample(candidates, min(count, len(candidates)))
+            outcome = _handle_pizdabol_action(
+                state, bot_id, "pizdabol_play", {"card_ids": card_ids}
+            )
+
+        elif state.get("phase") == "challenge":
+            last_play = state.get("last_play") or {}
+            actor_id = last_play.get("player_id")
+            played_ids = list(last_play.get("card_ids", []))
+            if not actor_id or actor_id in bot_ids or not played_ids:
+                break
+
+            claimed_rank = last_play.get("claimed_rank")
+            truthful = all(
+                _PIZDABOL_CARD_BY_ID.get(card_id, {}).get("rank") == claimed_rank
+                for card_id in played_ids
+            )
+            challenge_chance = {
+                "easy": (43 if not truthful else 5),
+                "medium": (72 if not truthful else 13),
+                "hard": (90 if not truthful else 22),
+            }.get(difficulty, 72 if not truthful else 13)
+            if len(state.get("hands", {}).get(actor_id, [])) <= 2:
+                challenge_chance = min(97, challenge_chance + 10)
+            bot_action = (
+                "pizdabol_challenge"
+                if rng.randrange(100) < challenge_chance
+                else "pizdabol_believe"
+            )
+            outcome = _handle_pizdabol_action(state, bot_id, bot_action, {})
+
+        else:
+            break
+
+        if isinstance(outcome, str):
+            break
+        if isinstance(outcome, dict) and outcome.get("winner"):
+            winner = _player(room, outcome["winner"])
+            winner_name = winner.get("name", "Игрок") if winner else "Игрок"
+            _set_result(
+                room, outcome["winner"],
+                text=f"{winner_name} победил! {outcome.get('text', '')}".strip(),
+            )
+            break
+
+    room["last_active"] = _now()
+
+
 def _advance_ai(room):
     """Apply one turn of each scripted computer opponent."""
     if not (room.get("ai_mode") or room.get("solo_ai_mode")) or room.get("finished"):
@@ -2217,6 +2297,9 @@ def _advance_ai(room):
             else:
                 side = "Орёл" if outcome == "heads" else "Решка"
                 _set_result(room, draw=True, text=f"Выпало {side} — никто не угадал.")
+
+    elif game == "pizdabol":
+        _advance_pizdabol_ai(room, bots, humans, difficulty)
 
     elif game == "animal":
         if state.get("phase") == "play":
@@ -2415,7 +2498,7 @@ async def _handle_create(ws, data, name):
         await _send(ws, {"type": "error", "message": "Неизвестная игра."})
         return None
     vs_ai = bool(data.get("vs_ai"))
-    if vs_ai and game in ({"colorwheel", "ludo", "monopoly", "territory", "lobby", "skribbl"} | CARD_GAMES | (CLASSIC_GAMES - {"chess"})):
+    if vs_ai and game in ({"colorwheel", "ludo", "monopoly", "territory", "lobby", "skribbl"} | (CLASSIC_GAMES - {"chess"})):
         await _send(ws, {"type": "error", "message": "В этой игре доступен режим с друзьями, но не с ИИ."})
         return None
 
@@ -2497,6 +2580,8 @@ async def _handle_create(ws, data, name):
                 room["state"] = _initial_game_state("blackwhite")
                 room["state"]["scores"] = {p["id"]: 0 for p in room["players"]}
                 room["started"] = True
+            elif game in CARD_GAMES:
+                _start_pizdabol(room)
             elif game == "battleship":
                 _start_battleship(room)
             elif game == "four":
@@ -2825,8 +2910,8 @@ async def _handle_room_action(room, player_id, action, data):
         humans = [p for p in room["players"] if not p.get("bot")]
         if room["game"] == "memory" and len(humans) < 2:
             return "Для игры «Память» нужен второй игрок. Пригласи друга по ссылке."
-        if room["game"] in CARD_GAMES and not 2 <= len(humans) <= CARD_GAME_MAX_PLAYERS:
-            return "Для «Пиздабола» нужно от 2 до 6 игроков."
+        if room["game"] in CARD_GAMES and not 1 <= len(humans) <= CARD_GAME_MAX_PLAYERS:
+            return "Для «Пиздабола» можно играть одному с ИИ или с 2–6 участниками."
         if room["game"] in (CLASSIC_GAMES | LUDO_GAMES) and len(humans) < 2:
             return "Для этой игры нужно минимум 2 игрока. Пригласи друга по ссылке."
         if room["game"] in MONOPOLY_GAMES and len(humans) < 2:
@@ -2834,7 +2919,7 @@ async def _handle_room_action(room, player_id, action, data):
         solo_bot_counts = {
             "ttt": 1, "rps": 1, "dice": 1, "coin": 1, "animal": 1,
             "mafia": 3, "crocodile": 1, "spy": 2, "four": 1,
-            "battleship": 1, "blackwhite": 1,
+            "battleship": 1, "blackwhite": 1, "pizdabol": 1,
         }
         bot_count = solo_bot_counts.get(room["game"], 0)
         if len(humans) == 1 and bot_count and not room.get("ai_mode"):
