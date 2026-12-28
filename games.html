@@ -2718,7 +2718,7 @@ function renderPartyLobby(){
   const hostMember=(roomState.players||[]).find(p=>String(p.id)===String(roomState.host));
   const isHost=String(roomState.you)===String(roomState.host);
   const canTakeHost=!hostMember||!hostMember.online;
-  const canLead=isHost||canTakeHost||currentGame==='pizdabol';
+  const canLead=isHost||canTakeHost;
   if(currentGame==='skribbl'){renderSkribblLobby();return;}
   const manualStart=MULTIPLAYER_GAMES.includes(currentGame)&&currentGame!=='pizdabol';
   const soloStartGames=['ttt','rps','dice','coin','animal','mafia','four','battleship','blackwhite','territory'];
