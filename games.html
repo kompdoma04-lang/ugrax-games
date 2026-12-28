@@ -4120,6 +4120,7 @@ let blockBlastSelectedSlot=null;
 let blockBlastLastAnimatedMoveId=null;
 let blockBlastDrag=null;
 let blockBlastHeldNode=null;
+let blockBlastSuppressClickUntil=0;
 
 function blockBlastPiecePreview(shape){
  const height=Math.max(...shape.map(p=>p[0]))+1,width=Math.max(...shape.map(p=>p[1]))+1;
@@ -4129,6 +4130,7 @@ function blockBlastPiecePreview(shape){
  return '<span class="blockblast-piece-preview" style="grid-template-columns:repeat('+width+',16px);grid-template-rows:repeat('+height+',16px)">'+html+'</span>';
 }
 function blockBlastSelect(slot){
+ if(Date.now()<blockBlastSuppressClickUntil)return;
  const state=roomState?.state||{};
  const used=state.used?.[roomState.you]||[];
  if(used.includes(slot))return;
@@ -4182,6 +4184,7 @@ function blockBlastStartDrag(event,slot){
  const used=state.used?.[roomState.you]||[];
  if(used.includes(slot)||roomState.finished)return;
  event.preventDefault();
+ blockBlastSuppressClickUntil=Date.now()+650;
  blockBlastSelectedSlot=slot;
  const shapeId=(state.pieces||[])[slot];
  const shape=BLOCKBLAST_SHAPES[shapeId]||[];
@@ -6484,5 +6487,6 @@ body[data-theme-mode="night"] #gamePanel .blackwhite-result.white{
 .blockblast-cell.placed{animation:blockBlastPlace .32s cubic-bezier(.2,.8,.2,1) both}
 @keyframes blockBlastPlace{0%{transform:scale(.68);opacity:.45;filter:brightness(1.7)}55%{transform:scale(1.08);opacity:1}78%{transform:scale(.97)}100%{transform:scale(1);opacity:1;filter:none}}
 @media(prefers-reduced-motion:reduce){.blockblast-piece,.blockblast-cell{transition:none!important}.blockblast-cell.placed{animation:none!important}}
+.blockblast-cell.preview-line{background:#fff!important;border-color:#fff!important;box-shadow:inset 0 0 0 2px #fff,0 0 13px #fff9;transform:scale(.94);z-index:1}
 </style></body>
 </html>
